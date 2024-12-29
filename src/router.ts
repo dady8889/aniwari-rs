@@ -1,11 +1,13 @@
 import { createRouter } from "@tanstack/react-router";
-import indexRoute from "./pages";
-import downloadsRoute from "./pages/downloads";
-import rootRoute from "./pages/root";
-import scheduleRoute from "./pages/schedule";
-import settingsRoute from "./pages/settings";
-import watchlistRoute from "./pages/watchlist";
-import browseRoute from "./pages/browse";
+import {
+  browseRoute,
+  downloadsRoute,
+  indexRoute,
+  rootRoute,
+  scheduleRoute,
+  settingsRoute,
+  watchlistRoute,
+} from "./routes";
 
 const routeTree = rootRoute.addChildren([
   indexRoute,
@@ -13,7 +15,7 @@ const routeTree = rootRoute.addChildren([
   scheduleRoute,
   settingsRoute,
   watchlistRoute,
-  browseRoute
+  browseRoute,
 ]);
 
 const router = createRouter({ routeTree });

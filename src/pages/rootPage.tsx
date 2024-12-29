@@ -1,9 +1,9 @@
 import Navbar from "@/components/navbar";
-import { Outlet, createRootRoute } from "@tanstack/react-router";
+import { Outlet } from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/router-devtools";
 
-const rootRoute = createRootRoute({
-  component: () => (
+const RootPage = () => {
+  return (
     <>
       <main className="flex flex-col flex-auto">
         <Outlet />
@@ -11,7 +11,7 @@ const rootRoute = createRootRoute({
       <Navbar className="ml-5" />
       <TanStackRouterDevtools />
     </>
-  ),
-});
+  );
+};
 
-export default rootRoute;
+export default RootPage;

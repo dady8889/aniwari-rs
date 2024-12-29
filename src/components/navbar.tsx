@@ -4,7 +4,7 @@ import { Button } from "./ui/button";
 const Navbar = ({ className }: { className: string }) => {
   return (
     <nav
-      className={`${className} flex flex-col justify-center w-[128px] h-full gap-5`}
+      className={`${className} flex flex-col justify-center w-[128px] h-full gap-5 py-5`}
     >
       <Button size={"nav"} variant={"nav"} asChild>
         <Link to="/watchlist">Watchlist</Link>

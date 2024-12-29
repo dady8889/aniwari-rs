@@ -1,0 +1,17 @@
+import { browseRoute } from "./browseRoute";
+import { downloadsRoute } from "./downloadsRoute";
+import { indexRoute } from "./indexRoute";
+import { rootRoute } from "./rootRoute";
+import { scheduleRoute } from "./scheduleRoute";
+import { settingsRoute } from "./settingsRoute";
+import { watchlistRoute } from "./watchlistRoute";
+
+export {
+  rootRoute,
+  indexRoute,
+  browseRoute,
+  downloadsRoute,
+  scheduleRoute,
+  settingsRoute,
+  watchlistRoute,
+};
