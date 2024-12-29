@@ -5,7 +5,7 @@ import { TanStackRouterDevtools } from "@tanstack/router-devtools";
 const RootPage = () => {
   return (
     <>
-      <main className="flex flex-col flex-auto">
+      <main className="flex flex-col flex-grow overflow-y-scroll bg-primary/5 p-5">
         <Outlet />
       </main>
       <Navbar className="ml-5" />
