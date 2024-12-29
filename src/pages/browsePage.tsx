@@ -4,11 +4,14 @@ import { Anime, JikanResponse } from "@dady8889/jikan-ts";
 import { useInjection } from "brandi-react";
 import { useState, useCallback } from "react";
 import { AnimeCard } from "@/components/animeCard";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 
 const BrowsePage = () => {
   const [foundAnime, setFoundAnime] = useState<JikanResponse<Anime[]> | null>({
     data: [],
   });
+
+  const [loading, setLoading] = useState(false);
 
   const jikanService = useInjection(TOKENS.jikanService);
   const handleChange = useCallback(
@@ -18,6 +21,7 @@ const BrowsePage = () => {
         return;
       }
 
+      setLoading(true);
       const response = await jikanService
         .client()
         .anime.getAnimeSearch({
@@ -31,6 +35,7 @@ const BrowsePage = () => {
         });
 
       if (!response) {
+        setLoading(false);
         setFoundAnime(response);
         return;
       }
@@ -44,6 +49,7 @@ const BrowsePage = () => {
           index === self.findIndex((a) => a.mal_id === anime.mal_id)
       );
 
+      setLoading(false);
       setFoundAnime(response);
     },
     [jikanService]
@@ -57,12 +63,22 @@ const BrowsePage = () => {
         onChange={(e) => handleChange(e.currentTarget.value)}
       />
 
-      <div className="flex flex-wrap gap-3 justify-center">
-        {foundAnime &&
-          foundAnime.data.map((anime) => (
-            <AnimeCard className="flex-1" anime={anime} key={anime.mal_id} />
-          ))}
-      </div>
+      <ScrollArea>
+        <div className="flex flex-wrap gap-3 justify-center">
+          {loading ? (
+            Array.from({ length: 8 }).map((_, index) => (
+              <AnimeCard key={index} />
+            ))
+          ) : foundAnime ? (
+            foundAnime.data.map((anime) => (
+              <AnimeCard anime={anime} key={anime.mal_id} />
+            ))
+          ) : (
+            <></>
+          )}
+        </div>
+        <ScrollBar orientation="vertical" />
+      </ScrollArea>
     </>
   );
 };
