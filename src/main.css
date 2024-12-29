@@ -8,8 +8,8 @@
   line-height: 24px;
   font-weight: 400;
 
-  color: #0f0f0f;
-  background-color: #f6f6f6;
+  color: var(--foreground);
+  background-color: var(--background);
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -21,6 +21,11 @@
 html, body, #root {
   height: 100%;
   width: 100%;
+}
+
+#root {
+  display: flex;
+  flex-direction: row;
 }
 
 @layer base {
