@@ -7,11 +7,20 @@ const Navbar = ({ className }: { className: string }) => {
       className={`${className} flex flex-col justify-center w-[128px] h-full gap-5`}
     >
       <Button size={"nav"} variant={"nav"} asChild>
-        <Link to="/">List</Link>
+        <Link to="/watchlist">Watchlist</Link>
       </Button>
-      <Button size={"nav"}>Schedule</Button>
-      <Button size={"nav"}>Downloads</Button>
-      <Button size={"nav"}>Settings</Button>
+      <Button size={"nav"} variant={"nav"} asChild>
+        <Link to="/schedule">Schedule</Link>
+      </Button>
+      <Button size={"nav"} variant={"nav"} asChild>
+        <Link to="/browse">Browse</Link>
+      </Button>
+      <Button size={"nav"} variant={"nav"} asChild>
+        <Link to="/downloads">Downloads</Link>
+      </Button>
+      <Button size={"nav"} variant={"nav"} asChild>
+        <Link to="/settings">Settings</Link>
+      </Button>
     </nav>
   );
 };
