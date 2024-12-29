@@ -8,7 +8,7 @@ const RootPage = () => {
       <main className="flex flex-col flex-grow bg-primary/5 p-5">
         <Outlet />
       </main>
-      <Navbar className="ml-5" />
+      <Navbar className="mx-5" />
       <TanStackRouterDevtools />
     </>
   );
