@@ -18,12 +18,18 @@ function App() {
       <main className="">
         <h1>Welcome to Tauri + React</h1>
         <p>Click on the Tauri, Vite, and React logos to learn more.</p>
-        <Input onChange={(e) => setName(e.currentTarget.value)} placeholder="Enter a name..." />
-        <Button onClick={() => greet()}>Greet</Button>
+        <Input
+          onChange={(e) => setName(e.currentTarget.value)}
+          placeholder="Enter a name..."
+        />
+        <Button
+          onClick={greet}
+        >
+          Greet
+        </Button>
         <p>{greetMsg}</p>
       </main>
-      <nav className="bg-black">
-      </nav>
+      <nav className="bg-black"></nav>
     </div>
   );
 }
