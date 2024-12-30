@@ -11,14 +11,16 @@ const cardSize: React.CSSProperties = {
   minWidth: `${ANIME_CARD_WIDTH}px`,
   maxHeight: `${ANIME_CARD_HEIGHT}px`,
   maxWidth: `${ANIME_CARD_WIDTH}px`,
-}
+};
 
 export const AnimeCard = ({
   className,
   anime,
+  returnUrl,
 }: {
   className?: string;
   anime?: Anime;
+  returnUrl?: string;
 }) => {
   if (!anime) {
     return <Skeleton className={className} style={cardSize} />;
@@ -27,12 +29,14 @@ export const AnimeCard = ({
     <Link
       to="/anime/$id"
       params={{ id: anime.mal_id.toString() }}
-      className={cn(className, "text-primary-foreground relative overflow-hidden")}
+      search={{ returnUrl }}
+      className={cn(
+        className,
+        "text-primary-foreground relative overflow-hidden"
+      )}
       style={cardSize}
     >
-      <div
-        className="absolute rounded-xl top-0 left-0 h-full w-full bg-gradient-to-t from-primary via-transparent"
-      ></div>
+      <div className="absolute rounded-xl top-0 left-0 h-full w-full bg-gradient-to-t from-primary via-transparent"></div>
       <img
         className="z-0 rounded-xl h-full w-full object-cover"
         src={anime.images.jpg.image_url}

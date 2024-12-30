@@ -1,5 +1,5 @@
 import { Input } from "@/components/ui/input";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ANIME_CARD_HEIGHT,
   ANIME_CARD_WIDTH,
@@ -9,6 +9,8 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useDebouncedCallback } from "use-debounce";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useSearchAnime } from "@/hooks/useSearchAnime";
+import { useLocation, useNavigate, useSearch } from "@tanstack/react-router";
+import { browseRoute } from "@/routes";
 
 // Hook to dynamically calculate the number of columns based on the width of the container
 const useColumns = (
@@ -49,9 +51,15 @@ const BrowsePage = () => {
   const animeItemWidth = ANIME_CARD_WIDTH + gridPadding;
   const defaultLoadingRows = 3;
 
-  const [searchText, setSearchText] = useState("");
+  const searchInputFieldRef = useRef<HTMLInputElement>(null);
   const scrollViewPortRef = useRef<HTMLDivElement>(null);
   const columns = useColumns(animeItemWidth, scrollViewPortRef);
+
+  const location = useLocation();
+  const navigate = useNavigate({ from: browseRoute.fullPath });
+  const searchParams: { searchText?: string } = useSearch({ strict: false });
+  const [searchText, setSearchText] = useState("");
+
   const {
     animeList,
     currentPage,
@@ -60,10 +68,35 @@ const BrowsePage = () => {
     hasNextPage,
     isFetching,
     reset,
-  } = useSearchAnime(searchText);
+  } = useSearchAnime();
 
   const calculateRows = (itemLength: number) => Math.ceil(itemLength / columns);
   const fetchDebounced = useDebouncedCallback(fetchNextPage, debounceDelayMs);
+
+  const handleSearchTextChange = useCallback(async (text: string) => {
+    const animeName = text.trim();
+    setSearchText(animeName);
+    await navigate({
+      search: () => ({
+        searchText: animeName,
+      }),
+      replace: true,
+    });
+    reset();
+    if (animeName) {
+      await fetchDebounced(animeName);
+    }
+  }, []);
+
+  const handleInit = useCallback(async () => {
+    if (searchParams.searchText) {
+      if (searchInputFieldRef.current) {
+        searchInputFieldRef.current.value = searchParams.searchText;
+      }
+      setSearchText(searchParams.searchText);
+      await fetchNextPage(searchParams.searchText);
+    }
+  }, [searchParams]);
 
   const rowVirtualizer = useVirtualizer({
     count:
@@ -90,7 +123,7 @@ const BrowsePage = () => {
       hasNextPage &&
       !isFetching
     ) {
-      void fetchNextPage();
+      void fetchNextPage(searchText);
     }
   }, [
     isFetching,
@@ -101,19 +134,18 @@ const BrowsePage = () => {
     columns,
   ]);
 
+  // UseEffect to update search text when user navigates back
+  useEffect(() => {
+    void handleInit();
+  }, []);
+
   return (
     <div className="flex flex-col p-5 overflow-hidden">
       <Input
+        ref={searchInputFieldRef}
         className="mb-5"
         placeholder="Search MyAnimeList..."
-        onChange={async (e) => {
-          const animeName = e.currentTarget.value.trim();
-          setSearchText(animeName);
-          reset();
-          if (animeName) {
-            await fetchDebounced();
-          }
-        }}
+        onChange={async (e) => handleSearchTextChange(e.target.value)}
       />
 
       {error && (
@@ -154,7 +186,11 @@ const BrowsePage = () => {
                   } else {
                     const anime = animeList[animeIndex];
                     return anime ? (
-                      <AnimeCard anime={anime} key={anime.mal_id} />
+                      <AnimeCard
+                        anime={anime}
+                        returnUrl={location.href}
+                        key={anime.mal_id}
+                      />
                     ) : (
                       <AnimeCard className="invisible" key={animeIndex} />
                     );

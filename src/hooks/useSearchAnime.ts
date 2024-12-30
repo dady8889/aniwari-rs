@@ -3,7 +3,7 @@ import { Anime } from "@dady8889/jikan-ts";
 import { useInjection } from "brandi-react";
 import { useCallback, useState } from "react";
 
-export const useSearchAnime = (animeName: string) => {
+export const useSearchAnime = () => {
   const jikanService = useInjection(TOKENS.jikanService);
   const [isFetching, setIsFetching] = useState(false);
   const [currentPage, setCurrentPage] = useState(0);
@@ -11,7 +11,7 @@ export const useSearchAnime = (animeName: string) => {
   const [error, setError] = useState<Error | undefined>();
   const [animeList, setAnimeList] = useState<Anime[]>([]);
 
-  const fetchNextPage = useCallback(async () => {
+  const fetchNextPage = useCallback(async (animeName: string) => {
     setIsFetching(true);
     setError(undefined);
     await jikanService.searchAnime(animeName, currentPage + 1).fold(
@@ -28,7 +28,7 @@ export const useSearchAnime = (animeName: string) => {
         setError(error);
       }
     );
-  }, [animeName, currentPage]);
+  }, [currentPage]);
 
   const reset = useCallback(() => {
     setAnimeList([]);
