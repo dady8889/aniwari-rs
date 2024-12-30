@@ -1,5 +1,6 @@
 import { createRouter } from "@tanstack/react-router";
 import {
+  animeDetailRoute,
   browseRoute,
   downloadsRoute,
   indexRoute,
@@ -16,6 +17,7 @@ const routeTree = rootRoute.addChildren([
   settingsRoute,
   watchlistRoute,
   browseRoute,
+  animeDetailRoute,
 ]);
 
 const router = createRouter({ routeTree });

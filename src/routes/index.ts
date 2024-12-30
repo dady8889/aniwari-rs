@@ -1,3 +1,4 @@
+import { animeDetailRoute } from "./animeDetailRoute";
 import { browseRoute } from "./browseRoute";
 import { downloadsRoute } from "./downloadsRoute";
 import { indexRoute } from "./indexRoute";
@@ -14,4 +15,5 @@ export {
   scheduleRoute,
   settingsRoute,
   watchlistRoute,
+  animeDetailRoute
 };

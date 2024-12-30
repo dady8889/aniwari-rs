@@ -57,4 +57,13 @@ export class JikanService {
       })
     );
   }
+
+  getAnimeById(id: number) {
+    const fetchResult = Result.try(
+      () => this.client().anime.getAnimeById(id),
+      (error) => new ApiError("Failed to fetch anime data", { cause: error })
+    );
+
+    return Result.fromAsync(fetchResult);
+  }
 }
