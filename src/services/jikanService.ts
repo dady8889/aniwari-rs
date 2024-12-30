@@ -1,6 +1,11 @@
 import { BaseURL, JikanClient } from "@dady8889/jikan-ts";
 import axios from "axios";
 import axiosTauriApiAdapter from "axios-tauri-api-adapter";
+import { Result } from "typescript-result";
+
+export class ApiError extends Error {
+  readonly type = "api-error";
+}
 
 class JikanService {
   private _jikanClient;
@@ -23,6 +28,34 @@ class JikanService {
 
   client() {
     return this._jikanClient;
+  }
+
+  searchAnime(animeName: string, page?: number) {
+    const fetchResult = Result.try(
+      () =>
+        this.client().anime.getAnimeSearch({
+          q: animeName,
+          sort: "desc",
+          order_by: "mal_id",
+          page,
+        }),
+      (error) => new ApiError("Failed to fetch anime data", { cause: error })
+    );
+
+    return Result.fromAsync(
+      fetchResult.map((result) => {
+        // Sort from Jikan doesn't work correctly, need to do it manually
+        result.data.sort((a, b) => a.mal_id - b.mal_id);
+
+        // Duplicities, for some reason
+        result.data = result.data.filter(
+          (anime, index, self) =>
+            index === self.findIndex((a) => a.mal_id === anime.mal_id)
+        );
+
+        return result;
+      })
+    );
   }
 }
 

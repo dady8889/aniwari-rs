@@ -1,134 +1,83 @@
 import { Input } from "@/components/ui/input";
-import { TOKENS } from "@/services/ioc";
-import { Anime, JikanResponse } from "@dady8889/jikan-ts";
-import { useInjection } from "brandi-react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { AnimeCard } from "@/components/animeCard";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  ANIME_CARD_HEIGHT,
+  ANIME_CARD_WIDTH,
+  AnimeCard,
+} from "@/components/animeCard";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useDebouncedCallback } from "use-debounce";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import JikanService from "@/services/jikanService";
+import { useSearchAnime } from "@/hooks/useSearchAnime";
 
-const useColumns = (scrollViewPortRef: React.RefObject<HTMLDivElement>) => {
+const useColumns = (
+  columnWidth: number,
+  sizeReference: React.RefObject<HTMLDivElement>
+) => {
   const [columns, setColumns] = useState(3);
 
   useEffect(() => {
+    const refNode = sizeReference.current;
     const updateColumns = () => {
-      const width = scrollViewPortRef.current?.clientWidth || window.innerWidth;
-      const newColumns = Math.max(1, Math.floor(width / 225));
+      console.log(refNode?.clientWidth);
+      const width = refNode?.clientWidth || window.innerWidth;
+      const newColumns = Math.max(1, Math.floor(width / columnWidth));
       setColumns(newColumns);
     };
 
     const resizeObserver = new ResizeObserver(updateColumns);
-    if (scrollViewPortRef.current) {
-      resizeObserver.observe(scrollViewPortRef.current);
+    if (refNode) {
+      resizeObserver.observe(refNode);
     }
 
     updateColumns();
 
     return () => {
-      if (scrollViewPortRef.current) {
-        resizeObserver.unobserve(scrollViewPortRef.current);
+      if (refNode) {
+        resizeObserver.unobserve(refNode);
       }
     };
-  }, [scrollViewPortRef]);
+  }, [columnWidth, sizeReference]);
 
   return columns;
 };
 
-const useLoadAnimeData = (
-  jikanService: JikanService,
-  setFoundAnime: React.Dispatch<
-    React.SetStateAction<JikanResponse<Anime[]> | null>
-  >,
-  setLoading: React.Dispatch<React.SetStateAction<boolean>>,
-  foundAnime: JikanResponse<Anime[]> | null,
-  setPage: React.Dispatch<React.SetStateAction<number>>
-) => {
-  return useCallback(
-    async (animeName: string, page?: number) => {
-      if (!animeName) {
-        setPage(1);
-        setLoading(false);
-        setFoundAnime({ data: [] });
-        return;
-      }
-
-      setLoading(true);
-      const response = await jikanService
-        .client()
-        .anime.getAnimeSearch({
-          q: animeName,
-          sort: "desc",
-          order_by: "mal_id",
-          page,
-        })
-        .catch((reason) => {
-          console.error(reason);
-          return null;
-        });
-
-      if (!response) {
-        setPage(1);
-        setLoading(false);
-        setFoundAnime(response);
-        return;
-      }
-
-      // Sort from Jikan doesn't work correctly, need to do it manually
-      response?.data.sort((a, b) => a.mal_id - b.mal_id);
-
-      // Duplicities, for some reason
-      response.data = response.data.filter(
-        (anime, index, self) =>
-          index === self.findIndex((a) => a.mal_id === anime.mal_id)
-      );
-
-      // Append the data to the last loaded page
-      if (page && page > 1 && foundAnime?.data) {
-        response.data = [...foundAnime.data, ...response.data];
-      }
-
-      setFoundAnime(response);
-      setLoading(false);
-    },
-    [jikanService, foundAnime]
-  );
-};
-
 const BrowsePage = () => {
-  const [foundAnime, setFoundAnime] = useState<JikanResponse<Anime[]> | null>({
-    data: [],
-  });
+  const debounceDelayMs = 500;
+  const gridPadding = 20;
+  const animeItemHeight = ANIME_CARD_HEIGHT + gridPadding;
+  const animeItemWidth = ANIME_CARD_WIDTH + gridPadding * 2; // 225px + 20px padding
+  const defaultLoadingRows = 3;
 
-  const [loading, setLoading] = useState(false);
   const [searchText, setSearchText] = useState("");
-  const [page, setPage] = useState(1);
-
   const scrollViewPortRef = useRef<HTMLDivElement>(null);
-  const columns = useColumns(scrollViewPortRef);
+  const columns = useColumns(animeItemWidth, scrollViewPortRef);
+  const {
+    animeList,
+    currentPage,
+    error,
+    fetchNextPage,
+    hasNextPage,
+    isFetching,
+    reset,
+  } = useSearchAnime(searchText);
 
-  const jikanService = useInjection(TOKENS.jikanService);
-  const loadAnimeData = useLoadAnimeData(
-    jikanService,
-    setFoundAnime,
-    setLoading,
-    foundAnime,
-    setPage
-  );
-  const loadAnimeDataDebounced = useDebouncedCallback(loadAnimeData, 500);
+  const calculateRows = (itemLength: number) => Math.ceil(itemLength / columns);
+  const fetchDebounced = useDebouncedCallback(fetchNextPage, debounceDelayMs);
 
   const rowVirtualizer = useVirtualizer({
-    count: loading
-      ? 3
-      : foundAnime?.pagination?.has_next_page
-        ? Math.ceil((foundAnime.data.length + 1) / columns)
-        : Math.ceil((foundAnime?.data?.length ?? 0) / columns),
+    count:
+      isFetching || fetchDebounced.isPending()
+        ? calculateRows(animeList.length) + defaultLoadingRows
+        : hasNextPage
+          ? calculateRows(animeList.length + 1)
+          : calculateRows(animeList.length),
     getScrollElement: () => scrollViewPortRef.current,
-    estimateSize: () => 335,
+    estimateSize: () => animeItemHeight,
     overscan: 5,
   });
 
+  // UseEffect to fetch next page when user scrolls to the bottom
   useEffect(() => {
     const [lastItem] = [...rowVirtualizer.getVirtualItems()].reverse();
 
@@ -137,24 +86,16 @@ const BrowsePage = () => {
     }
 
     if (
-      foundAnime?.data &&
-      lastItem.index >= Math.ceil(foundAnime.data.length / columns) - 1 &&
-      foundAnime.pagination?.has_next_page &&
-      !loading
+      lastItem.index >= calculateRows(animeList.length) - 1 &&
+      hasNextPage &&
+      !isFetching
     ) {
-      const nextPage = page + 1;
-      loadAnimeData(searchText, nextPage)
-        ?.then(() => {
-          setPage(nextPage);
-        })
-        .catch((reason) => {
-          console.error(reason);
-        });
+      void fetchNextPage();
     }
   }, [
-    loading,
-    page,
-    foundAnime,
+    isFetching,
+    currentPage,
+    animeList,
     searchText,
     rowVirtualizer.getVirtualItems(),
     columns,
@@ -167,19 +108,19 @@ const BrowsePage = () => {
         placeholder="Search MyAnimeList..."
         onChange={async (e) => {
           const animeName = e.currentTarget.value.trim();
-          setFoundAnime({ data: [] });
-
-          // If the input is empty, skip loading
+          setSearchText(animeName);
+          reset();
           if (animeName) {
-            setSearchText(animeName);
-            setLoading(true);
-            await loadAnimeDataDebounced(animeName);
-          } else {
-            setPage(1);
-            setLoading(false);
+            await fetchDebounced();
           }
         }}
       />
+
+      {error && (
+        <div className="bg-destructive text-destructive-foreground text-center mb-5">
+          {error.message}
+        </div>
+      )}
 
       <ScrollArea ref={scrollViewPortRef}>
         <div
@@ -191,8 +132,7 @@ const BrowsePage = () => {
         >
           {rowVirtualizer.getVirtualItems().map((virtualRow) => {
             const isLoaderRow =
-              virtualRow.index >
-              Math.ceil((foundAnime?.data?.length ?? 0) / columns) - 1;
+              virtualRow.index > calculateRows(animeList.length) - 1;
 
             return (
               <div
@@ -203,20 +143,20 @@ const BrowsePage = () => {
                   top: 0,
                   left: 0,
                   width: "100%",
-                  height: `${virtualRow.size + 20}px`,
-                  transform: `translateY(${virtualRow.start + virtualRow.index * 20}px)`,
+                  height: `${virtualRow.size}px`,
+                  transform: `translateY(${virtualRow.start}px)`,
                 }}
               >
                 {Array.from({ length: columns }).map((_, colIndex) => {
+                  const animeIndex = virtualRow.index * columns + colIndex;
                   if (isLoaderRow) {
-                    return <AnimeCard />;
+                    return <AnimeCard key={animeIndex} />;
                   } else {
-                    const animeIndex = virtualRow.index * columns + colIndex;
-                    const anime = foundAnime?.data[animeIndex];
+                    const anime = animeList[animeIndex];
                     return anime ? (
                       <AnimeCard anime={anime} key={anime.mal_id} />
                     ) : (
-                      <AnimeCard className="invisible" />
+                      <AnimeCard className="invisible" key={animeIndex} />
                     );
                   }
                 })}
