@@ -1,5 +1,5 @@
 import { Container, token } from "brandi";
-import JikanService from "./jikanService";
+import { JikanService } from "./jikanService";
 
 export const TOKENS = {
   jikanService: token<JikanService>("jikanClient"),

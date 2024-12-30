@@ -7,12 +7,12 @@ export class ApiError extends Error {
   readonly type = "api-error";
 }
 
-class JikanService {
+export class JikanService {
   private _jikanClient;
 
   constructor() {
     this._jikanClient = new JikanClient({
-      enableLogging: true,
+      enableLogging: process.env.NODE_ENV === "development",
       axiosInstanceFactory: () => {
         return axios.create({
           timeout: 30000,
@@ -58,5 +58,3 @@ class JikanService {
     );
   }
 }
-
-export default JikanService;

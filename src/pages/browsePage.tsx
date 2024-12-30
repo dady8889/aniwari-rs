@@ -10,6 +10,7 @@ import { useDebouncedCallback } from "use-debounce";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useSearchAnime } from "@/hooks/useSearchAnime";
 
+// Hook to dynamically calculate the number of columns based on the width of the container
 const useColumns = (
   columnWidth: number,
   sizeReference: React.RefObject<HTMLDivElement>
@@ -19,7 +20,6 @@ const useColumns = (
   useEffect(() => {
     const refNode = sizeReference.current;
     const updateColumns = () => {
-      console.log(refNode?.clientWidth);
       const width = refNode?.clientWidth || window.innerWidth;
       const newColumns = Math.max(1, Math.floor(width / columnWidth));
       setColumns(newColumns);
