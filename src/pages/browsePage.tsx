@@ -46,7 +46,7 @@ const BrowsePage = () => {
   const debounceDelayMs = 500;
   const gridPadding = 20;
   const animeItemHeight = ANIME_CARD_HEIGHT + gridPadding;
-  const animeItemWidth = ANIME_CARD_WIDTH + gridPadding * 2; // 225px + 20px padding
+  const animeItemWidth = ANIME_CARD_WIDTH + gridPadding;
   const defaultLoadingRows = 3;
 
   const [searchText, setSearchText] = useState("");
@@ -102,7 +102,7 @@ const BrowsePage = () => {
   ]);
 
   return (
-    <>
+    <div className="flex flex-col p-5 overflow-hidden">
       <Input
         className="mb-5"
         placeholder="Search MyAnimeList..."
@@ -166,7 +166,7 @@ const BrowsePage = () => {
         </div>
         <ScrollBar orientation="vertical" />
       </ScrollArea>
-    </>
+    </div>
   );
 };
 
