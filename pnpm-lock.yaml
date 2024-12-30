@@ -104,6 +104,9 @@ importers:
       tailwindcss-animate:
         specifier: ^1.0.7
         version: 1.0.7(tailwindcss@3.4.17)
+      typescript-result:
+        specifier: ^3.1.0
+        version: 3.1.0
       use-debounce:
         specifier: ^10.0.4
         version: 10.0.4(react@18.3.1)
@@ -2224,6 +2227,10 @@ packages:
       eslint: ^8.57.0 || ^9.0.0
       typescript: '>=4.8.4 <5.8.0'
 
+  typescript-result@3.1.0:
+    resolution: {integrity: sha512-RDLMsA0AfpwCtYDvmvl8R6hyiMmd+0K2Qr3DX0UYn8KYZfstErUqtiqDSX9NgnGpm+SrCd7qgP9JfjDEmu1fgA==}
+    engines: {node: '>=18'}
+
   typescript@5.6.3:
     resolution: {integrity: sha512-hjcS1mhfuyi4WW8IWtjP7brDrG2cuDZukyrYrSauoXGNgx0S7zceP07adYkJycEr56BOUTNPzbInooiN3fn1qw==}
     engines: {node: '>=14.17'}
@@ -4324,6 +4331,8 @@ snapshots:
       typescript: 5.6.3
     transitivePeerDependencies:
       - supports-color
+
+  typescript-result@3.1.0: {}
 
   typescript@5.6.3: {}
 
