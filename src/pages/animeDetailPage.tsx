@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useGetAnime } from "@/hooks/useGetAnime";
 import { getTitle } from "@/lib/utils";
@@ -30,15 +31,28 @@ const AnimeDetailPage = () => {
               className="z-0 w-full h-full object-cover"
               src={anime.images.jpg.image_url}
             />
-            <p className="absolute text-shadow-sm shadow-primary text-xl text-left z-1 bottom-0 left-0 right-0 p-5">
+            <p className="absolute text-shadow-sm shadow-primary text-3xl text-left z-1 bottom-0 left-0 right-0 p-5">
               {getTitle(anime)}
             </p>
           </div>
           <Separator orientation="horizontal" />
-          <div className="bg-primary text-primary-foreground p-5 h-full">
+          <div className="flex flex-col flex-grow gap-5 bg-primary text-primary-foreground p-5">
+            <div className="flex gap-2">
+              {anime.genres.map((genre) => (
+                <Badge variant={"secondary"}>{genre.name}</Badge>
+              ))}
+            </div>
             <p className="overflow-ellipsis text-balance">{anime.synopsis}</p>
+            <h2 className="text-xl text-left">Alternative names</h2>
+            <div className="grid grid-flow-row grid-cols-[auto_1fr] gap-x-5">
+              {anime.titles.map((title) => (
+                <>
+                  <p>{title.type}</p>
+                  <p>{title.title}</p>
+                </>
+              ))}
+            </div>
           </div>
-          
         </>
       )}
     </>
