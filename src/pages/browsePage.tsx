@@ -6,12 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimeCard } from "@/components/animeCard";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useDebouncedCallback } from "use-debounce";
-import InfiniteScroll from "react-infinite-scroll-component";
 import { useVirtualizer } from "@tanstack/react-virtual";
-
-const loader = Array.from({ length: 8 }).map((_, index) => (
-  <AnimeCard key={index} />
-));
 
 const BrowsePage = () => {
   const [foundAnime, setFoundAnime] = useState<JikanResponse<Anime[]> | null>({
@@ -21,12 +16,35 @@ const BrowsePage = () => {
   const [loading, setLoading] = useState(false);
   const [searchText, setSearchText] = useState("");
   const [page, setPage] = useState(1);
+  const [columns, setColumns] = useState(3);
 
   const scrollViewPortRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const updateColumns = () => {
+      const width = scrollViewPortRef.current?.clientWidth || window.innerWidth;
+      const newColumns = Math.max(1, Math.floor(width / 225));
+      setColumns(newColumns);
+    };
+
+    const resizeObserver = new ResizeObserver(updateColumns);
+    if (scrollViewPortRef.current) {
+      resizeObserver.observe(scrollViewPortRef.current);
+    }
+
+    updateColumns();
+
+    return () => {
+      if (scrollViewPortRef.current) {
+        resizeObserver.unobserve(scrollViewPortRef.current);
+      }
+    };
+  }, [scrollViewPortRef]);
+
   const rowVirtualizer = useVirtualizer({
     count: foundAnime?.pagination?.has_next_page
-      ? foundAnime.data.length + 1
-      : (foundAnime?.data?.length ?? 0),
+      ? Math.ceil((foundAnime.data.length + 1) / columns)
+      : Math.ceil((foundAnime?.data?.length ?? 0) / columns),
     getScrollElement: () => scrollViewPortRef.current,
     estimateSize: () => 335,
     overscan: 5,
@@ -41,7 +59,7 @@ const BrowsePage = () => {
 
     if (
       foundAnime?.data &&
-      lastItem.index >= foundAnime.data.length - 1 &&
+      lastItem.index >= Math.ceil(foundAnime.data.length / columns) - 1 &&
       foundAnime.pagination?.has_next_page &&
       !loading
     ) {
@@ -55,7 +73,14 @@ const BrowsePage = () => {
           console.error(reason);
         });
     }
-  }, [loading, page, foundAnime, searchText, rowVirtualizer.getVirtualItems()]);
+  }, [
+    loading,
+    page,
+    foundAnime,
+    searchText,
+    rowVirtualizer.getVirtualItems(),
+    columns,
+  ]);
 
   const jikanService = useInjection(TOKENS.jikanService);
   const loadAnimeData = useCallback(
@@ -130,9 +155,7 @@ const BrowsePage = () => {
         }}
       />
 
-      <ScrollArea
-        ref={scrollViewPortRef}
-      >
+      <ScrollArea ref={scrollViewPortRef}>
         <div
           style={{
             height: `${rowVirtualizer.getTotalSize()}px`,
@@ -142,63 +165,41 @@ const BrowsePage = () => {
         >
           {rowVirtualizer.getVirtualItems().map((virtualRow) => {
             const isLoaderRow =
-              virtualRow.index > (foundAnime?.data?.length ?? 0) - 1;
+              virtualRow.index >
+              Math.ceil((foundAnime?.data?.length ?? 0) / columns) - 1;
 
             return (
               <div
                 key={virtualRow.index}
-                className="bg-black"
+                className="flex gap-5 justify-center"
                 style={{
                   position: "absolute",
                   top: 0,
                   left: 0,
                   width: "100%",
-                  height: `${virtualRow.size}px`,
-                  transform: `translateY(${virtualRow.start}px)`,
+                  height: `${virtualRow.size + 20}px`,
+                  transform: `translateY(${virtualRow.start + virtualRow.index * 20}px)`,
                 }}
               >
-                {isLoaderRow ? (
-                  <div className="bg-red-600"></div>
-                ) : (
-                  <AnimeCard
-                    anime={foundAnime?.data[virtualRow.index]}
-                    key={virtualRow.index}
-                  />
-                )}
+                {Array.from({ length: columns }).map((_, colIndex) => {
+                  if (isLoaderRow) {
+                    return <AnimeCard />;
+                  } else {
+                    const animeIndex = virtualRow.index * columns + colIndex;
+                    const anime = foundAnime?.data[animeIndex];
+                    return anime ? (
+                      <AnimeCard anime={anime} key={anime.mal_id} />
+                    ) : (
+                      <AnimeCard className="invisible" />
+                    );
+                  }
+                })}
               </div>
             );
           })}
         </div>
         <ScrollBar orientation="vertical" />
       </ScrollArea>
-
-      {/* <ScrollArea ref={scrollViewPortRef}>
-        <InfiniteScroll
-          className="flex flex-wrap gap-3 justify-center"
-          scrollableTarget={scrollViewPortRef}
-          next={async () => {
-            if (foundAnime?.pagination?.has_next_page) {
-              const nextPage = page + 1;
-              await loadAnimeData(searchText, nextPage);
-              setPage(nextPage);
-            }
-          }}
-          loader={loader}
-          hasMore={foundAnime?.pagination?.has_next_page ?? false}
-          dataLength={foundAnime?.data.length ?? 0}
-        >
-          {loading ? (
-            loader
-          ) : foundAnime ? (
-            foundAnime.data.map((anime) => (
-              <AnimeCard anime={anime} key={anime.mal_id} />
-            ))
-          ) : (
-            <></>
-          )}
-        </InfiniteScroll>
-        <ScrollBar orientation="vertical" id="scroll-area" />
-      </ScrollArea> */}
     </>
   );
 };

@@ -17,7 +17,7 @@ export const AnimeCard = ({
   anime?: Anime;
 }) => {
   if (!anime) {
-    return <Skeleton className={`${cardSize}`} />;
+    return <Skeleton className={`${className} ${cardSize}`} />;
   }
   return (
     <div
