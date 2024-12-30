@@ -7,18 +7,10 @@ import { AnimeCard } from "@/components/animeCard";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useDebouncedCallback } from "use-debounce";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import JikanService from "@/services/jikanService";
 
-const BrowsePage = () => {
-  const [foundAnime, setFoundAnime] = useState<JikanResponse<Anime[]> | null>({
-    data: [],
-  });
-
-  const [loading, setLoading] = useState(false);
-  const [searchText, setSearchText] = useState("");
-  const [page, setPage] = useState(1);
+const useColumns = (scrollViewPortRef: React.RefObject<HTMLDivElement>) => {
   const [columns, setColumns] = useState(3);
-
-  const scrollViewPortRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const updateColumns = () => {
@@ -41,49 +33,19 @@ const BrowsePage = () => {
     };
   }, [scrollViewPortRef]);
 
-  const rowVirtualizer = useVirtualizer({
-    count: foundAnime?.pagination?.has_next_page
-      ? Math.ceil((foundAnime.data.length + 1) / columns)
-      : Math.ceil((foundAnime?.data?.length ?? 0) / columns),
-    getScrollElement: () => scrollViewPortRef.current,
-    estimateSize: () => 335,
-    overscan: 5,
-  });
+  return columns;
+};
 
-  useEffect(() => {
-    const [lastItem] = [...rowVirtualizer.getVirtualItems()].reverse();
-
-    if (!lastItem) {
-      return;
-    }
-
-    if (
-      foundAnime?.data &&
-      lastItem.index >= Math.ceil(foundAnime.data.length / columns) - 1 &&
-      foundAnime.pagination?.has_next_page &&
-      !loading
-    ) {
-      console.log("Loading next page...");
-      const nextPage = page + 1;
-      loadAnimeData(searchText, nextPage)
-        ?.then(() => {
-          setPage(nextPage);
-        })
-        .catch((reason) => {
-          console.error(reason);
-        });
-    }
-  }, [
-    loading,
-    page,
-    foundAnime,
-    searchText,
-    rowVirtualizer.getVirtualItems(),
-    columns,
-  ]);
-
-  const jikanService = useInjection(TOKENS.jikanService);
-  const loadAnimeData = useCallback(
+const useLoadAnimeData = (
+  jikanService: JikanService,
+  setFoundAnime: React.Dispatch<
+    React.SetStateAction<JikanResponse<Anime[]> | null>
+  >,
+  setLoading: React.Dispatch<React.SetStateAction<boolean>>,
+  foundAnime: JikanResponse<Anime[]> | null,
+  setPage: React.Dispatch<React.SetStateAction<number>>
+) => {
+  return useCallback(
     async (animeName: string, page?: number) => {
       if (!animeName) {
         setPage(1);
@@ -132,7 +94,71 @@ const BrowsePage = () => {
     },
     [jikanService, foundAnime]
   );
+};
+
+const BrowsePage = () => {
+  const [foundAnime, setFoundAnime] = useState<JikanResponse<Anime[]> | null>({
+    data: [],
+  });
+
+  const [loading, setLoading] = useState(false);
+  const [searchText, setSearchText] = useState("");
+  const [page, setPage] = useState(1);
+
+  const scrollViewPortRef = useRef<HTMLDivElement>(null);
+  const columns = useColumns(scrollViewPortRef);
+
+  const jikanService = useInjection(TOKENS.jikanService);
+  const loadAnimeData = useLoadAnimeData(
+    jikanService,
+    setFoundAnime,
+    setLoading,
+    foundAnime,
+    setPage
+  );
   const loadAnimeDataDebounced = useDebouncedCallback(loadAnimeData, 500);
+
+  const rowVirtualizer = useVirtualizer({
+    count: loading
+      ? 3
+      : foundAnime?.pagination?.has_next_page
+        ? Math.ceil((foundAnime.data.length + 1) / columns)
+        : Math.ceil((foundAnime?.data?.length ?? 0) / columns),
+    getScrollElement: () => scrollViewPortRef.current,
+    estimateSize: () => 335,
+    overscan: 5,
+  });
+
+  useEffect(() => {
+    const [lastItem] = [...rowVirtualizer.getVirtualItems()].reverse();
+
+    if (!lastItem) {
+      return;
+    }
+
+    if (
+      foundAnime?.data &&
+      lastItem.index >= Math.ceil(foundAnime.data.length / columns) - 1 &&
+      foundAnime.pagination?.has_next_page &&
+      !loading
+    ) {
+      const nextPage = page + 1;
+      loadAnimeData(searchText, nextPage)
+        ?.then(() => {
+          setPage(nextPage);
+        })
+        .catch((reason) => {
+          console.error(reason);
+        });
+    }
+  }, [
+    loading,
+    page,
+    foundAnime,
+    searchText,
+    rowVirtualizer.getVirtualItems(),
+    columns,
+  ]);
 
   return (
     <>
@@ -141,6 +167,7 @@ const BrowsePage = () => {
         placeholder="Search MyAnimeList..."
         onChange={async (e) => {
           const animeName = e.currentTarget.value.trim();
+          setFoundAnime({ data: [] });
 
           // If the input is empty, skip loading
           if (animeName) {
@@ -150,7 +177,6 @@ const BrowsePage = () => {
           } else {
             setPage(1);
             setLoading(false);
-            setFoundAnime({ data: [] });
           }
         }}
       />
