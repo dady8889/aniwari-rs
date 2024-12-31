@@ -1,13 +1,16 @@
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGetAnime } from "@/hooks/useGetAnime";
 import { getTitle } from "@/lib/utils";
 import { animeDetailRoute } from "@/routes";
+import { Link, useSearch } from "@tanstack/react-router";
 import { useEffect } from "react";
 
 const AnimeDetailPage = () => {
   const { id } = animeDetailRoute.useParams();
+  const searchParams: { returnUrl?: string } = useSearch({ strict: false });
   const animeId = parseInt(id);
   const { anime, error, isFetching, fetch } = useGetAnime(animeId);
 
@@ -44,7 +47,7 @@ const AnimeDetailPage = () => {
           )}
 
           <Separator orientation="horizontal" />
-          <div className="flex flex-col flex-grow gap-5 bg-primary text-primary-foreground p-5">
+          <div className="relative flex flex-col flex-grow gap-5 bg-primary text-primary-foreground p-5">
             <div className="flex gap-2">
               {isFetching ? (
                 <Skeleton className="bg-secondary h-6 w-1/3" />
@@ -75,6 +78,15 @@ const AnimeDetailPage = () => {
                 </div>
               </>
             )}
+            <div className="flex absolute bottom-0 right-0 bg-secondary m-5 rounded-xl">
+              {searchParams.returnUrl && (
+                <Button variant="secondary" asChild>
+                  <Link to={searchParams.returnUrl}>Go back</Link>
+                </Button>
+              )}
+              <Separator orientation="vertical" />
+              <Button variant="secondary">Add to list</Button>
+            </div>
           </div>
         </>
       }
