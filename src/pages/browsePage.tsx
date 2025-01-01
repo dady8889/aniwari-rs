@@ -13,21 +13,14 @@ import { VirtualizedGrid } from "@/components/virtualizedGrid";
 
 const BrowsePage = () => {
   const debounceDelayMs = 500;
-  const gridPadding = 20;
-  const animeItemHeight = ANIME_CARD_HEIGHT + gridPadding;
-  const animeItemWidth = ANIME_CARD_WIDTH + gridPadding;
-  const defaultLoadingRows = 3;
 
   const searchInputFieldRef = useRef<HTMLInputElement>(null);
-
   const location = useLocation();
   const navigate = useNavigate({ from: browseRoute.fullPath });
   const searchParams: { searchText?: string } = useSearch({ strict: false });
   const [searchText, setSearchText] = useState("");
-
   const { animeList, error, fetchNextPage, hasNextPage, isFetching, reset } =
     useSearchAnime();
-
   const fetchDebounced = useDebouncedCallback(fetchNextPage, debounceDelayMs);
 
   const handleSearchTextChange = useCallback(async (text: string) => {
@@ -76,13 +69,13 @@ const BrowsePage = () => {
       )}
 
       <VirtualizedGrid
-        itemHeight={animeItemHeight}
-        itemWidth={animeItemWidth}
+        itemHeight={ANIME_CARD_HEIGHT}
+        itemWidth={ANIME_CARD_WIDTH}
         itemCount={animeList.length}
         overscan={2}
         forceRows={(rows) =>
           isFetching || fetchDebounced.isPending()
-            ? rows + defaultLoadingRows
+            ? rows + 3
             : hasNextPage
               ? rows + 1
               : rows
