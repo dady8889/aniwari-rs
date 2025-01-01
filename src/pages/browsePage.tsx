@@ -10,6 +10,7 @@ import { useSearchAnime } from "@/hooks/useSearchAnime";
 import { useLocation, useNavigate, useSearch } from "@tanstack/react-router";
 import { browseRoute } from "@/routes";
 import { VirtualizedGrid } from "@/components/virtualizedGrid";
+import { getTitle } from "@/lib/utils";
 
 const BrowsePage = () => {
   const debounceDelayMs = 500;
@@ -91,7 +92,12 @@ const BrowsePage = () => {
           } else {
             const anime = animeList.at(animeIndex);
             return anime ? (
-              <AnimeCard anime={anime} returnUrl={location.href} />
+              <AnimeCard
+                title={getTitle(anime)}
+                imageUrl={anime.images.jpg.image_url}
+                malId={anime.mal_id}
+                returnUrl={location.href}
+              />
             ) : (
               <AnimeCard className="invisible" />
             );

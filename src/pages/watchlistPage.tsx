@@ -1,4 +1,9 @@
-import { AnimeCard } from "@/components/animeCard";
+import {
+  ANIME_CARD_HEIGHT,
+  ANIME_CARD_WIDTH,
+  AnimeCard,
+} from "@/components/animeCard";
+import { VirtualizedGrid } from "@/components/virtualizedGrid";
 import { TOKENS } from "@/services/ioc";
 import { AnimeListStore } from "@/services/storeService";
 import { useInjection } from "brandi-react";
@@ -13,18 +18,31 @@ const WatchlistPage = () => {
   });
 
   return (
-    <>
-      {animeList.map((anime) => (
-        <AnimeCard
-          key={anime.malId}
-          anime={{
-            mal_id: anime.malId,
-            titles: [{ title: anime.title, type: "Default" }],
-            images: { jpg: { image_url: anime.imageUrl } },
-          }}
-        />
-      ))}
-    </>
+    <div className="flex flex-col p-5 overflow-hidden">
+      <VirtualizedGrid
+        itemCount={animeList.length}
+        itemHeight={ANIME_CARD_HEIGHT}
+        itemWidth={ANIME_CARD_WIDTH}
+        overscan={2}
+        component={(isLoaderRow, itemIndex) => {
+          if (isLoaderRow) {
+            return <AnimeCard />;
+          }
+          const anime = animeList.at(itemIndex);
+          if (!anime) {
+            return <AnimeCard className="invisible" />;
+          }
+          return (
+            <AnimeCard
+              key={anime.malId}
+              title={anime.title}
+              imageUrl={anime.imageUrl}
+              malId={anime.malId}
+            />
+          );
+        }}
+      />
+    </div>
   );
 };
 
