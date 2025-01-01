@@ -38,6 +38,11 @@ export class StoreService {
 
   async removeAnimeFromList(malId: number) {
     let animeList = await this.getAnimeList();
+    if (!animeList.some((a) => a.malId === malId)) {
+      console.error(`Anime ${malId} does not exist in the list`);
+      return;
+    }
+
     animeList = animeList.filter((a) => a.malId !== malId);
     await this.store.set(KEYS.ANIME_LIST, animeList);
   }

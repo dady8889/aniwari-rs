@@ -9,6 +9,7 @@ import { TOKENS } from "@/services/ioc";
 import { Link, useSearch } from "@tanstack/react-router";
 import { useInjection } from "brandi-react";
 import React, { useCallback, useEffect, useState } from "react";
+import { Plus, Trash2 } from "lucide-react";
 
 const AnimeDetailPage = () => {
   const storeService = useInjection(TOKENS.storeService);
@@ -16,6 +17,8 @@ const AnimeDetailPage = () => {
   const searchParams: { returnUrl?: string } = useSearch({ strict: false });
   const animeId = parseInt(id);
   const { anime, error, isFetching, fetch } = useGetAnime(animeId);
+  const [alreadyAdded, setAlreadyAdded] = useState(false);
+
   const handleAddToList = useCallback(async () => {
     if (!anime) {
       return;
@@ -28,7 +31,14 @@ const AnimeDetailPage = () => {
     });
     setAlreadyAdded(true);
   }, [anime]);
-  const [alreadyAdded, setAlreadyAdded] = useState(false);
+
+  const handleRemoveFromList = useCallback(async () => {
+    if (!anime) {
+      return;
+    }
+    await storeService.removeAnimeFromList(anime.mal_id);
+    setAlreadyAdded(false);
+  }, [anime]);
 
   useEffect(() => {
     void fetch();
@@ -109,13 +119,17 @@ const AnimeDetailPage = () => {
                 </Button>
               )}
               <Separator orientation="vertical" />
-              <Button
-                variant="secondary"
-                onClick={handleAddToList}
-                disabled={alreadyAdded}
-              >
-                Add to list
-              </Button>
+              {alreadyAdded ? (
+                <Button variant="secondary" onClick={handleRemoveFromList}>
+                  <Trash2 />
+                  Remove
+                </Button>
+              ) : (
+                <Button variant="secondary" onClick={handleAddToList}>
+                  <Plus />
+                  Add
+                </Button>
+              )}
             </div>
           </div>
         </>
