@@ -38,6 +38,7 @@ const WatchlistPage = () => {
               title={anime.title}
               imageUrl={anime.imageUrl}
               malId={anime.malId}
+              watchable={true}
             />
           );
         }}

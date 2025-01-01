@@ -1,6 +1,7 @@
 import { Skeleton } from "./ui/skeleton";
 import { cn } from "@/lib/utils";
 import { Link } from "@tanstack/react-router";
+import { Play, Settings, Trash2 } from "lucide-react";
 
 export const ANIME_CARD_HEIGHT = 335;
 export const ANIME_CARD_WIDTH = 225;
@@ -18,12 +19,14 @@ export const AnimeCard = ({
   imageUrl,
   className,
   returnUrl,
+  watchable,
 }: {
   title?: string;
   malId?: number;
   imageUrl?: string;
   className?: string;
   returnUrl?: string;
+  watchable?: boolean;
 }) => {
   if (!malId) {
     return (
@@ -49,6 +52,29 @@ export const AnimeCard = ({
       <p className="absolute text-shadow-sm shadow-primary text-xl text-center z-1 bottom-0 left-0 right-0 p-5">
         {title}
       </p>
+      {watchable && (
+        <div className="absolute rounded-xl top-0 left-0 h-full w-full bg-primary/60 hover:opacity-100 opacity-0">
+          <div
+            className="absolute top-0 left-0 bg-secondary h-[75px] w-[75px] rounded-tl-xl -m-[1px]"
+            style={{
+              clipPath: "polygon(0 100%, 100% 0, 0 0)",
+            }}
+          >
+            <Settings className="absolute text-secondary-foreground top-0 left-0 m-[5px] h-[32px] w-[32px]" />
+          </div>
+          <div
+            className="absolute top-0 right-0 bg-secondary h-[75px] w-[75px] rounded-tr-xl -m-[1px]"
+            style={{
+              clipPath: "polygon(100% 100%, 0 0, 100% 0)",
+            }}
+          >
+            <Trash2 className="absolute text-secondary-foreground top-0 right-0 m-[5px] h-[32px] w-[32px]" />
+          </div>
+          <div className="absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-[64px] w-[64px] transform -translate-x-1/2 -translate-y-1/2 rounded-xl">
+            <Play className="text-secondary-foreground m-auto h-[32px] w-[32px]"/>
+          </div>
+        </div>
+      )}
     </Link>
   );
 };
