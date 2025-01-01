@@ -5,18 +5,40 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useGetAnime } from "@/hooks/useGetAnime";
 import { getTitle } from "@/lib/utils";
 import { animeDetailRoute } from "@/routes";
+import { TOKENS } from "@/services/ioc";
 import { Link, useSearch } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useInjection } from "brandi-react";
+import React, { useCallback, useEffect, useState } from "react";
 
 const AnimeDetailPage = () => {
+  const storeService = useInjection(TOKENS.storeService);
   const { id } = animeDetailRoute.useParams();
   const searchParams: { returnUrl?: string } = useSearch({ strict: false });
   const animeId = parseInt(id);
   const { anime, error, isFetching, fetch } = useGetAnime(animeId);
+  const handleAddToList = useCallback(async () => {
+    if (!anime) {
+      return;
+    }
+    await storeService.addAnimeToList({
+      malId: anime.mal_id,
+      title: getTitle(anime),
+      imageUrl: anime.images.jpg.image_url,
+      hidden: false,
+    });
+    setAlreadyAdded(true);
+  }, [anime]);
+  const [alreadyAdded, setAlreadyAdded] = useState(false);
 
   useEffect(() => {
     void fetch();
   }, [id]);
+
+  useEffect(() => {
+    storeService.getAnimeList().then((animeList) => {
+      setAlreadyAdded(animeList.some((a) => a.malId === animeId));
+    }, console.error);
+  }, []);
 
   return (
     <>
@@ -54,7 +76,9 @@ const AnimeDetailPage = () => {
               ) : (
                 anime &&
                 anime.genres.map((genre) => (
-                  <Badge variant={"secondary"}>{genre.name}</Badge>
+                  <Badge key={genre.mal_id} variant={"secondary"}>
+                    {genre.name}
+                  </Badge>
                 ))
               )}
             </div>
@@ -70,22 +94,28 @@ const AnimeDetailPage = () => {
                 <div className="grid grid-flow-row grid-cols-[auto_1fr] gap-x-5">
                   {anime &&
                     anime.titles.map((title) => (
-                      <>
+                      <React.Fragment key={title.type + title.title}>
                         <p>{title.type}</p>
                         <p>{title.title}</p>
-                      </>
+                      </React.Fragment>
                     ))}
                 </div>
               </>
             )}
-            <div className="flex absolute bottom-0 right-0 bg-secondary m-5 rounded-xl">
+            <div className="flex absolute bottom-0 right-0 bg-secondary m-5 rounded-md">
               {searchParams.returnUrl && (
                 <Button variant="secondary" asChild>
                   <Link to={searchParams.returnUrl}>Go back</Link>
                 </Button>
               )}
               <Separator orientation="vertical" />
-              <Button variant="secondary">Add to list</Button>
+              <Button
+                variant="secondary"
+                onClick={handleAddToList}
+                disabled={alreadyAdded}
+              >
+                Add to list
+              </Button>
             </div>
           </div>
         </>
