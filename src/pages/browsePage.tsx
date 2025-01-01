@@ -20,8 +20,14 @@ const BrowsePage = () => {
   const navigate = useNavigate({ from: browseRoute.fullPath });
   const searchParams: { searchText?: string } = useSearch({ strict: false });
   const [searchText, setSearchText] = useState("");
-  const { animeList, error, fetchNextPage, hasNextPage, isFetching, reset } =
-    useSearchAnime();
+  const {
+    itemList: animeList,
+    error,
+    fetchNextPage,
+    hasNextPage,
+    isFetching,
+    reset,
+  } = useSearchAnime();
   const fetchDebounced = useDebouncedCallback(fetchNextPage, debounceDelayMs);
 
   const handleSearchTextChange = useCallback(async (text: string) => {

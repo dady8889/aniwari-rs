@@ -5,6 +5,7 @@ import { indexRoute } from "./indexRoute";
 import { rootRoute } from "./rootRoute";
 import { scheduleRoute } from "./scheduleRoute";
 import { settingsRoute } from "./settingsRoute";
+import { watchDetailRoute } from "./watchDetailRoute";
 import { watchlistRoute } from "./watchlistRoute";
 
 export {
@@ -15,5 +16,6 @@ export {
   scheduleRoute,
   settingsRoute,
   watchlistRoute,
-  animeDetailRoute
+  animeDetailRoute,
+  watchDetailRoute
 };

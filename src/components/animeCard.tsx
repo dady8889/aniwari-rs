@@ -1,12 +1,15 @@
 import { Skeleton } from "./ui/skeleton";
 import { cn } from "@/lib/utils";
+import { TOKENS } from "@/services/ioc";
 import { Link } from "@tanstack/react-router";
+import { useInjection } from "brandi-react";
 import { Play, Settings, Trash2 } from "lucide-react";
+import { useCallback } from "react";
 
 export const ANIME_CARD_HEIGHT = 335;
 export const ANIME_CARD_WIDTH = 225;
 
-const cardSize: React.CSSProperties = {
+export const cardSize: React.CSSProperties = {
   minHeight: `${ANIME_CARD_HEIGHT}px`,
   minWidth: `${ANIME_CARD_WIDTH}px`,
   maxHeight: `${ANIME_CARD_HEIGHT}px`,
@@ -28,6 +31,14 @@ export const AnimeCard = ({
   returnUrl?: string;
   watchable?: boolean;
 }) => {
+  const storeService = useInjection(TOKENS.storeService);
+  const handleDelete = useCallback(async () => {
+    if (!malId) {
+      return;
+    }
+    await storeService.removeAnimeFromList(malId);
+  }, [malId]);
+
   if (!malId) {
     return (
       <Skeleton className={cn(className, "rounded-xl")} style={cardSize} />
@@ -62,17 +73,25 @@ export const AnimeCard = ({
           >
             <Settings className="absolute text-secondary-foreground top-0 left-0 m-[5px] h-[32px] w-[32px]" />
           </div>
-          <div
+          <button
+            onClick={async (e) => {
+              e.preventDefault();
+              await handleDelete();
+            }}
             className="absolute top-0 right-0 bg-secondary h-[75px] w-[75px] rounded-tr-xl -m-[1px]"
             style={{
               clipPath: "polygon(100% 100%, 0 0, 100% 0)",
             }}
           >
             <Trash2 className="absolute text-secondary-foreground top-0 right-0 m-[5px] h-[32px] w-[32px]" />
-          </div>
-          <div className="absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-[64px] w-[64px] transform -translate-x-1/2 -translate-y-1/2 rounded-xl">
-            <Play className="text-secondary-foreground m-auto h-[32px] w-[32px]"/>
-          </div>
+          </button>
+          <Link
+            to="/watch/$id"
+            params={{ id: malId.toString() }}
+            className="absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-[64px] w-[64px] transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
+          >
+            <Play className="text-secondary-foreground m-auto h-[32px] w-[32px]" />
+          </Link>
         </div>
       )}
     </Link>

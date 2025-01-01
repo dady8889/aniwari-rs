@@ -7,6 +7,7 @@ import {
   rootRoute,
   scheduleRoute,
   settingsRoute,
+  watchDetailRoute,
   watchlistRoute,
 } from "./routes";
 
@@ -18,6 +19,7 @@ const routeTree = rootRoute.addChildren([
   watchlistRoute,
   browseRoute,
   animeDetailRoute,
+  watchDetailRoute,
 ]);
 
 const router = createRouter({ routeTree });
