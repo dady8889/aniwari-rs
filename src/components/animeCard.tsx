@@ -23,7 +23,7 @@ export const AnimeCard = ({
   returnUrl?: string;
 }) => {
   if (!anime) {
-    return <Skeleton className={className} style={cardSize} />;
+    return <Skeleton className={cn(className, "rounded-xl")} style={cardSize} />;
   }
   return (
     <Link
