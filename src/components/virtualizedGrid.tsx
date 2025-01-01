@@ -12,6 +12,7 @@ import { ScrollArea, ScrollBar } from "./ui/scroll-area";
  * @param {number} itemWidth - The width of each item in the list.
  * @param {number} itemCount - The total number of items in the list.
  * @param {number} overscan - The number of items to render beyond the visible area for smoother scrolling.
+ * @param {number} [gap] - Optional gap between items in grid.
  * @param {function} [forceRows] - Optional function to force a specific number of rows.
  * @param {function} [loader] - Optional function to load more items when the user scrolls to the bottom.
  * @param {function} [component] - Optional function to render each item. Receives a boolean indicating if it's a loader row and the item index.
@@ -23,6 +24,7 @@ export const VirtualizedGrid = ({
   itemWidth,
   itemCount,
   overscan,
+  gap,
   forceRows,
   loader,
   component,
@@ -31,12 +33,17 @@ export const VirtualizedGrid = ({
   itemWidth: number;
   itemCount: number;
   overscan: number;
+  gap?: number;
   forceRows?: (rows: number) => number;
   loader?: () => void;
   component?: (isLoaderRow: boolean, itemIndex: number) => React.ReactNode;
 }): JSX.Element => {
+  const padding = gap ?? 20;
+  const widthWithPadding = itemWidth + padding;
+  const heightWithPadding = itemHeight + padding;
+
   const scrollViewPortRef = useRef<HTMLDivElement>(null);
-  const columns = useColumns(itemWidth, scrollViewPortRef);
+  const columns = useColumns(widthWithPadding, scrollViewPortRef);
   const calculateRows = useCallback(
     (itemsCount: number) => {
       return Math.ceil(itemsCount / columns);
@@ -49,7 +56,7 @@ export const VirtualizedGrid = ({
       ? forceRows(calculateRows(itemCount))
       : calculateRows(itemCount),
     getScrollElement: () => scrollViewPortRef.current,
-    estimateSize: () => itemHeight,
+    estimateSize: () => heightWithPadding,
     overscan: overscan,
   });
 
@@ -83,7 +90,7 @@ export const VirtualizedGrid = ({
           return (
             <div
               key={virtualRow.index}
-              className="flex gap-5 justify-center"
+              className="flex justify-center"
               style={{
                 position: "absolute",
                 top: 0,
@@ -91,6 +98,7 @@ export const VirtualizedGrid = ({
                 width: "100%",
                 height: `${virtualRow.size}px`,
                 transform: `translateY(${virtualRow.start}px)`,
+                gap: `${padding}px`,
               }}
             >
               {Array.from({ length: columns }).map((_, colIndex) => {
