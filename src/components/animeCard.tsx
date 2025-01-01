@@ -57,7 +57,7 @@ export const AnimeCard = ({
     >
       <div className="absolute rounded-xl top-0 left-0 h-full w-full bg-gradient-to-t from-primary via-transparent"></div>
       <img
-        className="z-0 rounded-xl h-full w-full object-cover"
+        className="z-0 rounded-xl h-full w-full object-cover bg-primary"
         src={imageUrl}
       />
       <p className="absolute text-shadow-sm shadow-primary text-xl text-center z-1 bottom-0 left-0 right-0 p-5">
