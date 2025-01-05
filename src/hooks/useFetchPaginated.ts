@@ -1,4 +1,4 @@
-import { JikanResponse } from "@dady8889/jikan-ts";
+import { JikanResponse } from "@tutkli/jikan-ts";
 import { useCallback, useState } from "react";
 import { AsyncResult } from "typescript-result";
 

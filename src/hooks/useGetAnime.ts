@@ -1,5 +1,5 @@
 import { TOKENS } from "@/services/ioc";
-import { Anime } from "@dady8889/jikan-ts";
+import { Anime } from "@tutkli/jikan-ts";
 import { useInjection } from "brandi-react";
 import { useCallback, useState } from "react";
 

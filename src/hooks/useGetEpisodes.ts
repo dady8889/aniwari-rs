@@ -1,5 +1,5 @@
 import { TOKENS } from "@/services/ioc";
-import { AnimeEpisode, JikanResponse } from "@dady8889/jikan-ts";
+import { AnimeEpisode, JikanResponse } from "@tutkli/jikan-ts";
 import { useInjection } from "brandi-react";
 import { useFetchPaginated } from "./useFetchPaginated";
 import { ApiError } from "@/services/jikanService";

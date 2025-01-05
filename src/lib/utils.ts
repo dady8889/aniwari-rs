@@ -1,4 +1,4 @@
-import { Anime } from "@dady8889/jikan-ts";
+import { Anime } from "@tutkli/jikan-ts";
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 

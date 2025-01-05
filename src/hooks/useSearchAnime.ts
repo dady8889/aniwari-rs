@@ -1,7 +1,7 @@
 import { TOKENS } from "@/services/ioc";
 import { useInjection } from "brandi-react";
 import { useFetchPaginated } from "./useFetchPaginated";
-import { Anime, JikanResponse } from "@dady8889/jikan-ts";
+import { Anime, JikanResponse } from "@tutkli/jikan-ts";
 import { ApiError } from "@/services/jikanService";
 
 export const useSearchAnime = () => {

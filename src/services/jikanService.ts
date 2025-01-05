@@ -1,4 +1,4 @@
-import { BaseURL, JikanClient } from "@dady8889/jikan-ts";
+import { AnimeClient, BaseURL } from "@tutkli/jikan-ts";
 import axios from "axios";
 import axiosTauriApiAdapter from "axios-tauri-api-adapter";
 import { Result } from "typescript-result";
@@ -11,19 +11,19 @@ export class JikanService {
   private _jikanClient;
 
   constructor() {
-    this._jikanClient = new JikanClient({
-      enableLogging: process.env.NODE_ENV === "development",
-      axiosInstanceFactory: () => {
-        return axios.create({
+    this._jikanClient = {
+      anime: new AnimeClient({
+        enableLogging: process.env.NODE_ENV === "development",
+        axiosInstance: axios.create({
           timeout: 30000,
           adapter: axiosTauriApiAdapter,
           baseURL: BaseURL,
           headers: {
             "Content-Type": "application/json",
           },
-        });
-      },
-    });
+        }),
+      }),
+    };
   }
 
   client() {
@@ -40,7 +40,7 @@ export class JikanService {
           page,
         }),
       (error) =>
-        new ApiError("Failed to fetch anime data for query", { cause: error })
+        new ApiError("Failed to fetch anime data for query", { cause: error }),
     );
 
     return Result.fromAsync(
@@ -51,18 +51,18 @@ export class JikanService {
         // Duplicities, for some reason
         result.data = result.data.filter(
           (anime, index, self) =>
-            index === self.findIndex((a) => a.mal_id === anime.mal_id)
+            index === self.findIndex((a) => a.mal_id === anime.mal_id),
         );
 
         return result;
-      })
+      }),
     );
   }
 
   getAnimeById(id: number) {
     const fetchResult = Result.try(
       () => this.client().anime.getAnimeById(id),
-      (error) => new ApiError("Failed to fetch anime by id", { cause: error })
+      (error) => new ApiError("Failed to fetch anime by id", { cause: error }),
     );
 
     return Result.fromAsync(fetchResult);
@@ -71,7 +71,8 @@ export class JikanService {
   getEpisodes(page: number, id: number) {
     const fetchResult = Result.try(
       () => this.client().anime.getAnimeEpisodes(id, page),
-      (error) => new ApiError("Failed to fetch episodes data", { cause: error })
+      (error) =>
+        new ApiError("Failed to fetch episodes data", { cause: error }),
     );
 
     return Result.fromAsync(fetchResult);
