@@ -48,6 +48,12 @@
     display: flex;
     flex-direction: row;
   }
+
+  html,
+  body {
+    overscroll-behavior-y: none;
+    overscroll-behavior-x: none;
+  }
 }
 
 @layer base {
