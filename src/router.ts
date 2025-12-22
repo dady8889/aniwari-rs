@@ -9,6 +9,7 @@ import {
   settingsRoute,
   watchDetailRoute,
   watchlistRoute,
+  animeSettingsRoute,
 } from "./routes";
 
 const routeTree = rootRoute.addChildren([
@@ -20,6 +21,7 @@ const routeTree = rootRoute.addChildren([
   browseRoute,
   animeDetailRoute,
   watchDetailRoute,
+  animeSettingsRoute,
 ]);
 
 const router = createRouter({ routeTree });
