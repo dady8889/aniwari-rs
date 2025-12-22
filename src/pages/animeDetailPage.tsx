@@ -65,7 +65,7 @@ const AnimeDetailPage = () => {
             </div>
           ) : (
             <div className="bg-primary text-primary-foreground relative overflow-hidden w-full h-[25%]">
-              <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-t from-primary via-transparent"></div>
+              <div className="absolute top-0 left-0 w-full h-full bg-linear-to-t from-primary via-transparent"></div>
               {anime && (
                 <img
                   className="z-0 w-full h-full object-cover"
@@ -79,7 +79,7 @@ const AnimeDetailPage = () => {
           )}
 
           <Separator orientation="horizontal" />
-          <div className="relative flex flex-col flex-grow gap-5 bg-primary text-primary-foreground p-5">
+          <div className="relative flex flex-col grow gap-5 bg-primary text-primary-foreground p-5">
             <div className="flex gap-2">
               {isFetching ? (
                 <Skeleton className="bg-secondary h-6 w-1/3" />
@@ -97,7 +97,7 @@ const AnimeDetailPage = () => {
               <Skeleton className="bg-secondary h-1/3 w-3/4" />
             ) : (
               <>
-                <p className="overflow-ellipsis text-balance">
+                <p className="text-ellipsis text-balance">
                   {anime && anime.synopsis}
                 </p>
                 <h2 className="text-xl text-left">Alternative names</h2>

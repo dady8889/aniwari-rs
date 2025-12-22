@@ -55,7 +55,7 @@ export const AnimeCard = ({
       )}
       style={cardSize}
     >
-      <div className="absolute rounded-xl top-0 left-0 h-full w-full bg-gradient-to-t from-primary via-transparent"></div>
+      <div className="absolute rounded-xl top-0 left-0 h-full w-full bg-linear-to-t from-primary via-transparent"></div>
       <img
         className="z-0 rounded-xl h-full w-full object-cover bg-primary"
         src={imageUrl}
@@ -66,7 +66,7 @@ export const AnimeCard = ({
       {watchable && (
         <div className="absolute rounded-xl top-0 left-0 h-full w-full bg-primary/60 hover:opacity-100 opacity-0">
           <div
-            className="absolute top-0 left-0 bg-secondary h-[75px] w-[75px] rounded-tl-xl -m-[1px]"
+            className="absolute top-0 left-0 bg-secondary h-[75px] w-[75px] rounded-tl-xl -m-px"
             style={{
               clipPath: "polygon(0 100%, 100% 0, 0 0)",
             }}
@@ -78,7 +78,7 @@ export const AnimeCard = ({
               e.preventDefault();
               await handleDelete();
             }}
-            className="absolute top-0 right-0 bg-secondary h-[75px] w-[75px] rounded-tr-xl -m-[1px]"
+            className="absolute top-0 right-0 bg-secondary h-[75px] w-[75px] rounded-tr-xl -m-px"
             style={{
               clipPath: "polygon(100% 100%, 0 0, 100% 0)",
             }}
