@@ -44,41 +44,65 @@ export const AnimeCard = ({
       <Skeleton className={cn(className, "rounded-xl")} style={cardSize} />
     );
   }
-  return (
-    <Link
-      to="/anime/$id"
-      params={{ id: malId.toString() }}
-      search={{ returnUrl }}
-      className={cn(
-        className,
-        "text-primary-foreground relative overflow-hidden"
-      )}
-      style={cardSize}
-    >
+  const wrapper = (body: JSX.Element) =>
+    watchable ? (
+      <div
+        className={cn(
+          className,
+          "text-primary-foreground relative overflow-hidden",
+        )}
+        style={cardSize}
+      >
+        {body}
+      </div>
+    ) : (
+      <Link
+        to="/anime/$id"
+        params={{ id: malId.toString() }}
+        search={{ returnUrl }}
+        className={cn(
+          className,
+          "text-primary-foreground relative overflow-hidden",
+        )}
+        style={cardSize}
+      >
+        {body}
+      </Link>
+    );
+
+  return wrapper(
+    <>
       <div className="absolute rounded-xl top-0 left-0 h-full w-full bg-linear-to-t from-primary via-transparent"></div>
       <img
         className="z-0 rounded-xl h-full w-full object-cover bg-primary"
         src={imageUrl}
       />
-      <p className="absolute text-shadow-sm shadow-primary text-xl text-center z-1 bottom-0 left-0 right-0 p-5">
-        {title}
-      </p>
+      <Link
+        to="/anime/$id"
+        params={{ id: malId.toString() }}
+        search={{ returnUrl }}
+      >
+        <p className="absolute text-shadow-sm shadow-primary text-xl text-center z-1 bottom-0 left-0 right-0 p-5">
+          {title}
+        </p>
+      </Link>
+
       {watchable && (
         <div className="absolute rounded-xl top-0 left-0 h-full w-full bg-primary/60 hover:opacity-100 opacity-0">
-          <div
+          <button
             className="absolute top-0 left-0 bg-secondary h-[75px] w-[75px] rounded-tl-xl -m-px"
             style={{
               clipPath: "polygon(0 100%, 100% 0, 0 0)",
             }}
           >
             <Settings className="absolute text-secondary-foreground top-0 left-0 m-[5px] h-[32px] w-[32px]" />
-          </div>
+          </button>
           <button
             onClick={async (e) => {
               e.preventDefault();
               await handleDelete();
             }}
-            className="absolute top-0 right-0 bg-secondary h-[75px] w-[75px] rounded-tr-xl -m-px"
+            className="cursor-pointer absolute top-0 right-0 bg-secondary h-[75px] w-[75px] rounded-tr-xl -m-px"
             style={{
               clipPath: "polygon(100% 100%, 0 0, 100% 0)",
             }}
@@ -94,6 +118,6 @@ export const AnimeCard = ({
           </Link>
         </div>
       )}
-    </Link>
+    </>,
   );
 };
