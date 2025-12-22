@@ -15,7 +15,7 @@ export class StoreService {
   private store: LazyStore;
 
   constructor() {
-    this.store = new LazyStore("store.json", { autoSave: true });
+    this.store = new LazyStore("store.json", { autoSave: true, defaults: {} });
   }
 
   async addAnimeToList(anime: AnimeListStore) {

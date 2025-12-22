@@ -1,4 +1,4 @@
-import { AnimeClient, BaseURL } from "@tutkli/jikan-ts";
+import { AnimeClient, BASE_URL } from "@tutkli/jikan-ts";
 import axios from "axios";
 import axiosTauriApiAdapter from "axios-tauri-api-adapter";
 import { Result } from "typescript-result";
@@ -17,7 +17,7 @@ export class JikanService {
         axiosInstance: axios.create({
           timeout: 30000,
           adapter: axiosTauriApiAdapter,
-          baseURL: BaseURL,
+          baseURL: BASE_URL,
           headers: {
             "Content-Type": "application/json",
           },
