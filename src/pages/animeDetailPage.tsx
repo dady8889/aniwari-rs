@@ -6,15 +6,15 @@ import { useGetAnime } from "@/hooks/useGetAnime";
 import { getTitle } from "@/lib/utils";
 import { animeDetailRoute } from "@/routes";
 import { TOKENS } from "@/services/ioc";
-import { Link, useSearch } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { useInjection } from "brandi-react";
 import React, { useCallback, useEffect, useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Plus, Trash2 } from "lucide-react";
+import { ReturnArrow } from "@/components/returnArrow";
 
 const AnimeDetailPage = () => {
   const storeService = useInjection(TOKENS.storeService);
   const { id } = animeDetailRoute.useParams();
-  const searchParams: { returnUrl?: string } = useSearch({ strict: false });
   const animeId = parseInt(id);
   const { anime, error, isFetching, fetch } = useGetAnime(animeId);
   const [alreadyAdded, setAlreadyAdded] = useState(false);
@@ -75,6 +75,7 @@ const AnimeDetailPage = () => {
               <p className="absolute text-shadow-sm shadow-primary text-3xl text-left z-1 bottom-0 left-0 right-0 p-5">
                 {anime && getTitle(anime)}
               </p>
+              <ReturnArrow />
             </div>
           )}
 
@@ -113,12 +114,7 @@ const AnimeDetailPage = () => {
               </>
             )}
             <div className="flex absolute bottom-0 right-0 bg-secondary m-5 rounded-md">
-              {searchParams.returnUrl && (
-                <Button variant="secondary" asChild>
-                  <Link to={searchParams.returnUrl}>Go back</Link>
-                </Button>
-              )}
-              <Separator orientation="vertical" />
+              {/* <Separator orientation="vertical" /> */}
               {alreadyAdded ? (
                 <Button variant="secondary" onClick={handleRemoveFromList}>
                   <Trash2 />

@@ -102,7 +102,6 @@ const BrowsePage = () => {
                 title={getTitle(anime)}
                 imageUrl={anime.images.jpg.image_url}
                 malId={anime.mal_id}
-                returnUrl={location.href}
               />
             ) : (
               <AnimeCard className="invisible" />

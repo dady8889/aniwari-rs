@@ -21,14 +21,12 @@ export const AnimeCard = ({
   malId,
   imageUrl,
   className,
-  returnUrl,
   watchable,
 }: {
   title?: string;
   malId?: number;
   imageUrl?: string;
   className?: string;
-  returnUrl?: string;
   watchable?: boolean;
 }) => {
   const storeService = useInjection(TOKENS.storeService);
@@ -59,7 +57,6 @@ export const AnimeCard = ({
       <Link
         to="/anime/$id"
         params={{ id: malId.toString() }}
-        search={{ returnUrl }}
         className={cn(
           className,
           "text-primary-foreground relative overflow-hidden",
@@ -80,7 +77,6 @@ export const AnimeCard = ({
       <Link
         to="/anime/$id"
         params={{ id: malId.toString() }}
-        search={{ returnUrl }}
       >
         <p className="absolute text-shadow-sm shadow-primary text-xl text-center z-1 bottom-0 left-0 right-0 p-5">
           {title}

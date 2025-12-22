@@ -1,14 +1,26 @@
 import { ANIME_CARD_HEIGHT, ANIME_CARD_WIDTH } from "@/components/animeCard";
 import { EpisodeCard } from "@/components/episodeCard";
+import { ReturnArrow } from "@/components/returnArrow";
 import { VirtualizedGrid } from "@/components/virtualizedGrid";
 import { useGetAnime } from "@/hooks/useGetAnime";
 import { useGetEpisodes } from "@/hooks/useGetEpisodes";
 import { watchDetailRoute } from "@/routes";
-import { useEffect } from "react";
+import { AnimeEpisode } from "@tutkli/jikan-ts";
+import { useEffect, useState } from "react";
+
+interface Episode {
+  id: number;
+  mal_id?: number;
+  url?: string;
+  title_en?: string;
+  title_jp?: string;
+}
 
 const WatchDetailPage = () => {
   const { id } = watchDetailRoute.useParams();
   const animeId = parseInt(id);
+  const [actualEpisodeList, setActualEpisodeList] = useState<Episode[]>([]);
+
   const {
     anime,
     error: animeError,
@@ -16,8 +28,8 @@ const WatchDetailPage = () => {
     isFetching: isFetchingAnime,
   } = useGetAnime(animeId);
   const {
-    itemList: episodesList,
-    error: episodesError,
+    itemList: episodeList,
+    error: episodeError,
     fetchNextPage: fetchEpisodes,
     hasNextPage: hasMoreEpisodes,
     isFetching: isFetchingEpisodes,
@@ -29,24 +41,52 @@ const WatchDetailPage = () => {
     void fetchEpisodes(animeId);
   }, [id]);
 
-  // todo: we have to do something with One Piece here, 
+  useEffect(() => {
+    const animeEpisodeCount = anime?.episodes ?? 0;
+    const animeEpisodeList = episodeList.map(
+      (ep, idx): Episode => ({
+        id: idx + 1,
+        mal_id: ep.mal_id,
+        title_en: ep.title,
+        title_jp: ep.title_romanji,
+      }),
+    );
+    const episodesFetchCount = animeEpisodeList.length;
+
+    if (episodesFetchCount < animeEpisodeCount) {
+      for (
+        let i = episodesFetchCount + 1;
+        i <= animeEpisodeCount - episodesFetchCount;
+        i++
+      ) {
+        animeEpisodeList.push({
+          id: i,
+        });
+      }
+    }
+
+    setActualEpisodeList(animeEpisodeList);
+  }, [anime, episodeList]);
+
+  // todo: we have to do something with One Piece here,
   // it is impractical to load 1000 episodes from Jikan just to get the list
   //   const episodesCount = anime?.episodes || 0;
 
   return (
     <div className="flex flex-col p-5 overflow-hidden">
+      <ReturnArrow />
       {animeError && (
         <div className="bg-destructive text-destructive-foreground text-center mb-5">
           {animeError.message}
         </div>
       )}
-      {episodesError && (
+      {episodeError && (
         <div className="bg-destructive text-destructive-foreground text-center mb-5">
-          {episodesError.message}
+          {episodeError.message}
         </div>
       )}
       <VirtualizedGrid
-        itemCount={episodesList.length}
+        itemCount={actualEpisodeList.length}
         itemHeight={ANIME_CARD_HEIGHT}
         itemWidth={ANIME_CARD_WIDTH}
         overscan={2}
@@ -62,9 +102,9 @@ const WatchDetailPage = () => {
           if (isLoaderRow) {
             return <EpisodeCard />;
           } else {
-            const episode = episodesList.at(itemIndex);
+            const episode = actualEpisodeList.at(itemIndex);
             return episode ? (
-              <EpisodeCard episode={itemIndex + 1} />
+              <EpisodeCard episode={episode.id} title={episode.title_en} />
             ) : (
               <EpisodeCard className="invisible" />
             );
