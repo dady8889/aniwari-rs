@@ -7,7 +7,7 @@ import {
 } from "@/components/animeCard";
 import { useDebouncedCallback } from "use-debounce";
 import { useSearchAnime } from "@/hooks/useSearchAnime";
-import { useLocation, useNavigate, useSearch } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { browseRoute } from "@/routes";
 import { VirtualizedGrid } from "@/components/virtualizedGrid";
 import { getTitle } from "@/lib/utils";
@@ -16,7 +16,6 @@ const BrowsePage = () => {
   const debounceDelayMs = 500;
 
   const searchInputFieldRef = useRef<HTMLInputElement>(null);
-  const location = useLocation();
   const navigate = useNavigate({ from: browseRoute.fullPath });
   const searchParams: { searchText?: string } = useSearch({ strict: false });
   const [searchText, setSearchText] = useState("");

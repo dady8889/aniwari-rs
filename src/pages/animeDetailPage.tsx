@@ -6,10 +6,9 @@ import { useGetAnime } from "@/hooks/useGetAnime";
 import { getTitle } from "@/lib/utils";
 import { animeDetailRoute } from "@/routes";
 import { TOKENS } from "@/services/ioc";
-import { Link } from "@tanstack/react-router";
 import { useInjection } from "brandi-react";
 import React, { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { ReturnArrow } from "@/components/returnArrow";
 
 const AnimeDetailPage = () => {

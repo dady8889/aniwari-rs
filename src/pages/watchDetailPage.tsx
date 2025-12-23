@@ -5,7 +5,6 @@ import { VirtualizedGrid } from "@/components/virtualizedGrid";
 import { useGetAnime } from "@/hooks/useGetAnime";
 import { useGetEpisodes } from "@/hooks/useGetEpisodes";
 import { watchDetailRoute } from "@/routes";
-import { AnimeEpisode } from "@tutkli/jikan-ts";
 import { useEffect, useState } from "react";
 
 interface Episode {
@@ -67,10 +66,6 @@ const WatchDetailPage = () => {
 
     setActualEpisodeList(animeEpisodeList);
   }, [anime, episodeList]);
-
-  // todo: we have to do something with One Piece here,
-  // it is impractical to load 1000 episodes from Jikan just to get the list
-  //   const episodesCount = anime?.episodes || 0;
 
   return (
     <div className="flex flex-col p-5 overflow-hidden">
