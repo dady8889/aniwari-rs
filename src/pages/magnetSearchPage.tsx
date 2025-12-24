@@ -1,4 +1,5 @@
 import { ReturnArrow } from "@/components/returnArrow";
+import { TorrentBar } from "@/components/torrentBar";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { VirtualizedTable } from "@/components/virtualizedTable";
@@ -88,11 +89,7 @@ const MagnetSearchPage = () => {
           } else {
             const torrent = itemList.at(index);
             return torrent ? (
-              <div className="flex flex-nowrap whitespace-nowrap text-clip overflow-hidden">
-                <p className="max-w-3xl overflow-scroll no-scrollbar">
-                  {torrent.title}
-                </p>
-              </div>
+              <TorrentBar torrent={torrent} />
             ) : (
               <Skeleton className="h-8 w-full" />
             );

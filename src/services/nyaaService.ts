@@ -2,6 +2,7 @@ import axios from "axios";
 import axiosTauriApiAdapter from "axios-tauri-api-adapter";
 import { parse } from "node-html-parser";
 import { AsyncResult, Result } from "typescript-result";
+import { setupCache } from "axios-cache-interceptor";
 
 export enum SearchParams {
   query = "q",
@@ -71,6 +72,7 @@ export interface Torrent {
   seeders: number;
   leechers: number;
   totalDownloads: number;
+  sizeString: string;
 }
 
 export interface SearchOptions {
@@ -91,17 +93,19 @@ export interface SearchResponse {
 
 export class NyaaService {
   private _axiosInstance;
-  private _baseUrl = "https://nyaa.si/";
+  private _baseUrl = "https://nyaa.si";
 
   constructor() {
-    this._axiosInstance = axios.create({
-      timeout: 5000,
-      adapter: axiosTauriApiAdapter,
-      responseType: "text",
-      headers: {
-        "Content-Type": "text/html",
-      },
-    });
+    this._axiosInstance = setupCache(
+      axios.create({
+        timeout: 5000,
+        adapter: axiosTauriApiAdapter,
+        responseType: "text",
+        headers: {
+          "Content-Type": "text/html",
+        },
+      }),
+    );
   }
 
   parseSearchString(searchString: string, episode: number): string {
@@ -169,7 +173,7 @@ export class NyaaService {
         ?.split("=")[1];
       const titleLink = row.querySelector("td:nth-child(2) a:not(.comments)");
       const title = titleLink?.text ?? "";
-      const link = titleLink?.getAttribute("href") ?? "";
+      const link = this._baseUrl + (titleLink?.getAttribute("href") ?? "");
       const downloadLink =
         row
           .querySelector("td:nth-child(3) a:nth-child(1)")
@@ -228,6 +232,7 @@ export class NyaaService {
         seeders,
         leechers,
         totalDownloads,
+        sizeString,
       });
     });
 

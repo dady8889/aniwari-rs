@@ -28,7 +28,7 @@ export const useNyaaSearch = (query: string) => {
         setError(error);
       },
     );
-  }, [currentPage]);
+  }, [currentPage, query]);
 
   const reset = useCallback(() => {
     setItemList([]);
