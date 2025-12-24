@@ -13,9 +13,18 @@ export interface AnimeSettingStore {
   searchString?: string;
 }
 
+export interface EpisodeStore {
+  malId: number;
+  episodeId: number;
+  watched: boolean;
+  magnetUri?: string;
+  searchString?: string;
+}
+
 const KEYS = {
   ANIME_LIST: "animeList",
   ANIME_SETTING_LIST: "animeSettingList",
+  EPISODE_LIST: "episodeList",
 };
 
 export class StoreService {
@@ -89,6 +98,40 @@ export class StoreService {
     } else {
       animeSettings[animeSettingsIndex] = animeSetting;
       await this.store.set(KEYS.ANIME_SETTING_LIST, animeSettings);
+    }
+  }
+
+  async getEpisodeList(): Promise<EpisodeStore[]> {
+    const episodeList =
+      (await this.store.get<EpisodeStore[]>(KEYS.EPISODE_LIST)) ?? [];
+    return episodeList;
+  }
+
+  async getEpisode(
+    malId: number,
+    episodeId: number,
+  ): Promise<EpisodeStore | undefined> {
+    const episodeList = await this.getEpisodeList();
+    return episodeList.find(
+      (ep) => ep.malId === malId && ep.episodeId === episodeId,
+    );
+  }
+
+  async getAnimeEpisodes(malId: number): Promise<EpisodeStore[]> {
+    const episodeList = await this.getEpisodeList();
+    return episodeList.filter((ep) => ep.malId === malId);
+  }
+
+  async setEpisode(episode: EpisodeStore): Promise<void> {
+    const episodeList = await this.getEpisodeList();
+    const episodeIndex = episodeList.findIndex(
+      (ep) => ep.malId === episode.malId && ep.episodeId === episode.episodeId,
+    );
+    if (episodeIndex < 0) {
+      await this.store.set(KEYS.EPISODE_LIST, [...episodeList, episode]);
+    } else {
+      episodeList[episodeIndex] = episode;
+      await this.store.set(KEYS.EPISODE_LIST, episodeList);
     }
   }
 }

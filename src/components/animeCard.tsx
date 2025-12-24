@@ -105,7 +105,7 @@ export const AnimeCard = ({
             <Trash2 className="absolute text-secondary-foreground top-0 right-0 m-[5px] h-[32px] w-[32px]" />
           </button>
           <Link
-            to="/watch/$id"
+            to="/anime/$id/watch"
             params={{ id: malId.toString() }}
             className="absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-[64px] w-[64px] transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
           >

@@ -15,7 +15,7 @@ export class JikanService {
       anime: new AnimeClient({
         enableLogging: process.env.NODE_ENV === "development",
         axiosInstance: axios.create({
-          timeout: 30000,
+          timeout: 5000,
           adapter: axiosTauriApiAdapter,
           baseURL: BASE_URL,
           headers: {

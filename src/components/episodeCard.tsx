@@ -4,13 +4,17 @@ import { Skeleton } from "./ui/skeleton";
 import { Link } from "@tanstack/react-router";
 
 export const EpisodeCard = ({
+  malId,
   episode,
   className,
   title,
+  searchText,
 }: {
+  malId: number;
   episode?: number;
   className?: string;
   title?: string;
+  searchText?: string;
 }) => {
   if (!episode) {
     return (
@@ -19,7 +23,14 @@ export const EpisodeCard = ({
   }
   return (
     <Link
-      to="."
+      to="/anime/$id/search/$episode"
+      params={{
+        id: malId.toString(),
+        episode: episode.toString(),
+      }}
+      search={{
+        searchText,
+      }}
       className={cn(
         className,
         "flex flex-col justify-center bg-primary text-primary-foreground rounded-xl",

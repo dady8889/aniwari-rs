@@ -5,6 +5,9 @@ import { VirtualizedGrid } from "@/components/virtualizedGrid";
 import { useGetAnime } from "@/hooks/useGetAnime";
 import { useGetEpisodes } from "@/hooks/useGetEpisodes";
 import { watchDetailRoute } from "@/routes";
+import { TOKENS } from "@/services/ioc";
+import { AnimeSettingStore } from "@/services/storeService";
+import { useInjection } from "brandi-react";
 import { useEffect, useState } from "react";
 
 interface Episode {
@@ -16,9 +19,15 @@ interface Episode {
 }
 
 const WatchDetailPage = () => {
+  const storeService = useInjection(TOKENS.storeService);
+  const nyaaService = useInjection(TOKENS.nyaaService);
   const { id } = watchDetailRoute.useParams();
   const animeId = parseInt(id);
   const [actualEpisodeList, setActualEpisodeList] = useState<Episode[]>([]);
+  const [animeSetting, setAnimeSetting] = useState<AnimeSettingStore>({
+    malId: animeId,
+    mappingType: "single",
+  });
 
   const {
     anime,
@@ -38,6 +47,11 @@ const WatchDetailPage = () => {
   useEffect(() => {
     void fetchAnime();
     void fetchEpisodes(animeId);
+    void storeService.getAnimeSetting(animeId).then((x) => {
+      if (x) {
+        setAnimeSetting(x);
+      }
+    });
   }, [id]);
 
   useEffect(() => {
@@ -95,13 +109,24 @@ const WatchDetailPage = () => {
         }}
         component={(isLoaderRow, itemIndex) => {
           if (isLoaderRow) {
-            return <EpisodeCard />;
+            return <EpisodeCard malId={animeId} />;
           } else {
             const episode = actualEpisodeList.at(itemIndex);
             return episode ? (
-              <EpisodeCard episode={episode.id} title={episode.title_en} />
+              <EpisodeCard
+                malId={animeId}
+                episode={episode.id}
+                title={episode.title_en}
+                searchText={
+                  animeSetting.searchString &&
+                  nyaaService.parseSearchString(
+                    animeSetting.searchString,
+                    episode.id,
+                  )
+                }
+              />
             ) : (
-              <EpisodeCard className="invisible" />
+              <EpisodeCard malId={animeId} className="invisible" />
             );
           }
         }}
