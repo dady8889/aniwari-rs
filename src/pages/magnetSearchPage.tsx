@@ -66,6 +66,25 @@ const MagnetSearchPage = () => {
     void handleInit();
   }, []);
 
+  const onChosenCallback = useCallback(
+    async (torrent: Torrent) => {
+      let episode = await storeService.getEpisode(animeId, episodeId);
+      if (!episode) {
+        episode = {
+          malId: animeId,
+          episodeId: episodeId,
+          watched: false,
+          searchString: searchText,
+        };
+      }
+
+      episode.magnetUri = torrent.magnetLink;
+      await storeService.setEpisode(episode);
+      setChosenTorrent(torrent.magnetLink);
+    },
+    [storeService, animeId, episodeId, searchText],
+  );
+
   return (
     <div className="flex flex-col p-5 overflow-hidden">
       <ReturnArrow />
@@ -108,24 +127,7 @@ const MagnetSearchPage = () => {
               <TorrentBar
                 chosen={chosenTorrent === torrent.magnetLink}
                 torrent={torrent}
-                onChosen={async (torrent) => {
-                  let episode = await storeService.getEpisode(
-                    animeId,
-                    episodeId,
-                  );
-                  if (!episode) {
-                    episode = {
-                      malId: animeId,
-                      episodeId: episodeId,
-                      watched: false,
-                      searchString: searchText,
-                    };
-                  }
-
-                  episode.magnetUri = torrent.magnetLink;
-                  await storeService.setEpisode(episode);
-                  setChosenTorrent(torrent.magnetLink);
-                }}
+                onChosen={onChosenCallback}
               />
             ) : (
               <Skeleton className="h-8 w-full" />
