@@ -54,6 +54,21 @@
     overscroll-behavior-y: none;
     overscroll-behavior-x: none;
   }
+
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-100%);
+    }
+  }
+}
+
+@utility marquee {
+  display: inline-block;
+  will-change: transform;
+  animation: marquee 10s linear;
 }
 
 @layer base {
