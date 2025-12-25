@@ -6,7 +6,7 @@ import { useGetAnime } from "@/hooks/useGetAnime";
 import { useGetEpisodes } from "@/hooks/useGetEpisodes";
 import { watchDetailRoute } from "@/routes";
 import { TOKENS } from "@/services/ioc";
-import { AnimeSettingStore } from "@/services/storeService";
+import { AnimeSettingStore, EpisodeStore } from "@/services/storeService";
 import { useInjection } from "brandi-react";
 import { useEffect, useState } from "react";
 
@@ -16,6 +16,7 @@ interface Episode {
   url?: string;
   title_en?: string;
   title_jp?: string;
+  episodeStore?: EpisodeStore;
 }
 
 const WatchDetailPage = () => {
@@ -78,7 +79,18 @@ const WatchDetailPage = () => {
       }
     }
 
-    setActualEpisodeList(animeEpisodeList);
+    void storeService.getAnimeEpisodes(animeId).then((storedEpisodes) => {
+      const allDataList = animeEpisodeList.map((ep) => {
+        return {
+          ...ep,
+          episodeStore: storedEpisodes.find(
+            (storedEp) => storedEp.episodeId === ep.id,
+          ),
+        };
+      });
+
+      setActualEpisodeList(allDataList);
+    });
   }, [anime, episodeList]);
 
   return (
@@ -124,6 +136,8 @@ const WatchDetailPage = () => {
                     episode.id,
                   )
                 }
+                imageUrl={anime?.images.jpg.image_url}
+                magnetUri={episode.episodeStore?.magnetUri}
               />
             ) : (
               <EpisodeCard malId={animeId} className="invisible" />

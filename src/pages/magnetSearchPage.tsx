@@ -4,19 +4,29 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { VirtualizedTable } from "@/components/virtualizedTable";
 import { useNyaaSearch } from "@/hooks/useNyaaSearch";
+import { animeMagnetSearchRoute } from "@/routes";
+import { TOKENS } from "@/services/ioc";
+import { Torrent } from "@/services/nyaaService";
 import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useInjection } from "brandi-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDebouncedCallback } from "use-debounce";
 
 const MagnetSearchPage = () => {
   const debounceDelayMs = 500;
+  const storeService = useInjection(TOKENS.storeService);
 
   const searchInputFieldRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate({ from: "/anime/$id/search/$episode" });
+  const { id: animeIdParam, episode: episodeIdParam } =
+    animeMagnetSearchRoute.useParams();
+  const animeId = parseInt(animeIdParam);
+  const episodeId = parseInt(episodeIdParam);
   const searchParams: { searchText?: string } = useSearch({ strict: false });
   const [searchText, setSearchText] = useState("");
   const { itemList, error, fetchNextPage, hasNextPage, isFetching, reset } =
     useNyaaSearch(searchText);
+  const [chosenTorrent, setChosenTorrent] = useState<string | undefined>();
 
   const fetchDebounced = useDebouncedCallback(fetchNextPage, debounceDelayMs);
 
@@ -43,6 +53,12 @@ const MagnetSearchPage = () => {
       setSearchText(searchParams.searchText);
       await fetchDebounced();
     }
+
+    await storeService.getEpisode(animeId, episodeId).then((episode) => {
+      if (episode?.magnetUri) {
+        setChosenTorrent(episode.magnetUri);
+      }
+    });
   }, [searchParams]);
 
   // UseEffect to update search text when user navigates back
@@ -89,7 +105,28 @@ const MagnetSearchPage = () => {
           } else {
             const torrent = itemList.at(index);
             return torrent ? (
-              <TorrentBar torrent={torrent} />
+              <TorrentBar
+                chosen={chosenTorrent === torrent.magnetLink}
+                torrent={torrent}
+                onChosen={async (torrent) => {
+                  let episode = await storeService.getEpisode(
+                    animeId,
+                    episodeId,
+                  );
+                  if (!episode) {
+                    episode = {
+                      malId: animeId,
+                      episodeId: episodeId,
+                      watched: false,
+                      searchString: searchText,
+                    };
+                  }
+
+                  episode.magnetUri = torrent.magnetLink;
+                  await storeService.setEpisode(episode);
+                  setChosenTorrent(torrent.magnetLink);
+                }}
+              />
             ) : (
               <Skeleton className="h-8 w-full" />
             );
