@@ -34,7 +34,6 @@ const WatchDetailPage = () => {
     anime,
     error: animeError,
     fetch: fetchAnime,
-    isFetching: isFetchingAnime,
   } = useGetAnime(animeId);
   const {
     itemList: episodeList,
@@ -42,7 +41,6 @@ const WatchDetailPage = () => {
     fetchNextPage: fetchEpisodes,
     hasNextPage: hasMoreEpisodes,
     isFetching: isFetchingEpisodes,
-    reset: resetEpisodes,
   } = useGetEpisodes();
 
   useEffect(() => {

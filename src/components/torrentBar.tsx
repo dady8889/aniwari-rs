@@ -1,7 +1,7 @@
 import { Torrent } from "@/services/nyaaService";
 import { ArrowDown, ArrowUp, Link, Star } from "lucide-react";
 import { Button } from "./ui/button";
-import { useCallback, useRef, useState, useEffect } from "react";
+import { useCallback, useRef } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useOverflow } from "@/hooks/useOverflow";
 

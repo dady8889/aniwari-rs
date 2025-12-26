@@ -2,8 +2,9 @@ import { cn } from "@/lib/utils";
 import { cardSize } from "./animeCard";
 import { Skeleton } from "./ui/skeleton";
 import { Link } from "@tanstack/react-router";
-import { Download, Play, Settings } from "lucide-react";
-import { Button } from "./ui/button";
+import { Download, Settings } from "lucide-react";
+import { useCallback } from "react";
+import { invoke } from "@tauri-apps/api/core";
 
 export const EpisodeCard = ({
   malId,
@@ -22,6 +23,11 @@ export const EpisodeCard = ({
   imageUrl?: string;
   magnetUri?: string;
 }) => {
+  const downloadCallback = useCallback(async () => {
+    if (!magnetUri) return;
+    await invoke("get_torrent_info", { magnetUri });
+  }, [magnetUri]);
+
   if (!episode) {
     return (
       <Skeleton className={cn(className, "rounded-xl")} style={cardSize} />
@@ -43,7 +49,10 @@ export const EpisodeCard = ({
       <div className="absolute z-1 rounded-xl top-0 left-0 h-full w-full bg-primary/60 group-hover:opacity-100 opacity-0">
         {magnetUri ? (
           <>
-            <button className="cursor-pointer absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-[64px] w-[64px] transform -translate-x-1/2 -translate-y-1/2 rounded-xl">
+            <button
+              onClick={downloadCallback}
+              className="cursor-pointer absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-[64px] w-[64px] transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
+            >
               <Download className="text-secondary-foreground m-auto h-[32px] w-[32px]" />
             </button>
             <Link

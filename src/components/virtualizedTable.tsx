@@ -1,7 +1,6 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import React, { useEffect, useRef } from "react";
 import { ScrollArea, ScrollBar } from "./ui/scroll-area";
-import { cn } from "@/lib/utils";
 
 /**
  * VirtualizedTable component to render a table of items with virtualized rows.

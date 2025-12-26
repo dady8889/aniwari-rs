@@ -28,3 +28,5 @@ tauri-plugin-log = "2"
 log = "0.4"
 tracing = { version = "0.1", features = ["log"] }
 tauri-plugin-store = "2"
+lt-rs = { version = "0.1.3", features = ["static-libtorrent", "static-ssl"] }
+tempfile = "3.24.0"
