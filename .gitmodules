@@ -1,0 +1,3 @@
+[submodule "src-tauri/libtorrent-rasterbar-rs"]
+	path = src-tauri/libtorrent-rasterbar-rs
+	url = ../libtorrent-rasterbar-rs.git
