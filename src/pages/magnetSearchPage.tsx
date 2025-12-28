@@ -1,3 +1,4 @@
+import { FloatingNav } from "@/components/floatingNav";
 import { ReturnArrow } from "@/components/returnArrow";
 import { TorrentBar } from "@/components/torrentBar";
 import { Input } from "@/components/ui/input";
@@ -87,7 +88,9 @@ const MagnetSearchPage = () => {
 
   return (
     <div className="flex flex-col p-5 overflow-hidden">
-      <ReturnArrow />
+      <FloatingNav>
+        <ReturnArrow />
+      </FloatingNav>
 
       <Input
         ref={searchInputFieldRef}

@@ -10,7 +10,7 @@ export const ReturnArrow = (): JSX.Element => {
 
   return router.history.canGoBack() ? (
     <button
-      className="cursor-pointer absolute z-1 bottom-1/2 left-0 p-5 text-primary-foreground bg-accent-foreground rounded-e-full"
+      className="cursor-pointer p-5 text-primary-foreground bg-accent-foreground rounded-e-full"
       onClick={goBack}
     >
       <ArrowLeft size={32} />

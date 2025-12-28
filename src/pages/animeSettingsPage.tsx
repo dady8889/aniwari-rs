@@ -1,3 +1,4 @@
+import { FloatingNav } from "@/components/floatingNav";
 import { ReturnArrow } from "@/components/returnArrow";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -61,7 +62,9 @@ const AnimeSettingsPage = () => {
 
   return (
     <div>
-      <ReturnArrow />
+      <FloatingNav>
+        <ReturnArrow />
+      </FloatingNav>
       <div className="grid grid-cols-2 justify-self-center items-center p-5 max-w-3xl gap-5 border-b">
         <div>
           <Label variant="settingHeader">Mapping type</Label>

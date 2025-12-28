@@ -10,6 +10,7 @@ import { useInjection } from "brandi-react";
 import React, { useCallback, useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { ReturnArrow } from "@/components/returnArrow";
+import { FloatingNav } from "@/components/floatingNav";
 
 const AnimeDetailPage = () => {
   const storeService = useInjection(TOKENS.storeService);
@@ -74,7 +75,9 @@ const AnimeDetailPage = () => {
               <p className="absolute text-shadow-sm shadow-primary text-3xl text-left z-1 bottom-0 left-0 right-0 p-5">
                 {anime && getTitle(anime)}
               </p>
-              <ReturnArrow />
+              <FloatingNav>
+                <ReturnArrow />
+              </FloatingNav>
             </div>
           )}
 

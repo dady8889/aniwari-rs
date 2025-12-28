@@ -1,4 +1,6 @@
+import { ConfirmNavButton } from "@/components/confirmNavButton";
 import { FileInfoRow, FileInfoRowData } from "@/components/fileInfoRow";
+import { FloatingNav } from "@/components/floatingNav";
 import { ReturnArrow } from "@/components/returnArrow";
 import {
   Empty,
@@ -18,7 +20,9 @@ import { useCallback, useEffect, useState } from "react";
 export const SpinnerEmpty = () => {
   return (
     <Empty className="w-full">
-      <ReturnArrow />
+      <FloatingNav>
+        <ReturnArrow />
+      </FloatingNav>
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <Spinner className="size-8" />
@@ -78,11 +82,16 @@ const AnimeDownloadPage = (): JSX.Element => {
     [data],
   );
 
-  return isFetching ? (
+  return isFetching || itemList.length == 0 ? (
     <SpinnerEmpty />
   ) : (
     <div className="flex flex-col p-5 overflow-hidden">
-      <ReturnArrow />
+      <FloatingNav>
+        <>
+          <ReturnArrow />
+          <ConfirmNavButton />
+        </>
+      </FloatingNav>
 
       {error && (
         <div className="bg-destructive text-destructive-foreground text-center mb-5">

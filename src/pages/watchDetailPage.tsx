@@ -1,5 +1,6 @@
 import { ANIME_CARD_HEIGHT, ANIME_CARD_WIDTH } from "@/components/animeCard";
 import { EpisodeCard } from "@/components/episodeCard";
+import { FloatingNav } from "@/components/floatingNav";
 import { ReturnArrow } from "@/components/returnArrow";
 import { VirtualizedGrid } from "@/components/virtualizedGrid";
 import { useGetAnime } from "@/hooks/useGetAnime";
@@ -30,11 +31,7 @@ const WatchDetailPage = () => {
     mappingType: "single",
   });
 
-  const {
-    anime,
-    error: animeError,
-    fetch: fetchAnime,
-  } = useGetAnime(animeId);
+  const { anime, error: animeError, fetch: fetchAnime } = useGetAnime(animeId);
   const {
     itemList: episodeList,
     error: episodeError,
@@ -93,7 +90,9 @@ const WatchDetailPage = () => {
 
   return (
     <div className="flex flex-col p-5 overflow-hidden">
-      <ReturnArrow />
+      <FloatingNav>
+        <ReturnArrow />
+      </FloatingNav>
       {animeError && (
         <div className="bg-destructive text-destructive-foreground text-center mb-5">
           {animeError.message}
