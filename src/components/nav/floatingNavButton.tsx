@@ -1,8 +1,8 @@
-import { Check } from "lucide-react";
-
-export const ConfirmNavButton = ({
+export const FloatingNavButton = ({
+  children,
   onClick,
 }: {
+  children: JSX.Element;
   onClick?: () => void;
 }): JSX.Element => {
   return (
@@ -10,7 +10,7 @@ export const ConfirmNavButton = ({
       className="cursor-pointer p-5 text-primary-foreground bg-accent-foreground rounded-e-full"
       onClick={onClick}
     >
-      <Check size={32} />
+      {children}
     </button>
   );
 };

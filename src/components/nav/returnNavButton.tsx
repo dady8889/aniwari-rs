@@ -1,20 +1,18 @@
 import { useRouter } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useCallback } from "react";
+import { FloatingNavButton } from "./floatingNavButton";
 
-export const ReturnArrow = (): JSX.Element => {
+export const ReturnNavButton = (): JSX.Element => {
   const router = useRouter();
   const goBack = useCallback(() => {
     router.history.back();
   }, [router]);
 
   return router.history.canGoBack() ? (
-    <button
-      className="cursor-pointer p-5 text-primary-foreground bg-accent-foreground rounded-e-full"
-      onClick={goBack}
-    >
+    <FloatingNavButton onClick={goBack}>
       <ArrowLeft size={32} />
-    </button>
+    </FloatingNavButton>
   ) : (
     <></>
   );

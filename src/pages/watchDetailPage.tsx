@@ -1,7 +1,7 @@
 import { ANIME_CARD_HEIGHT, ANIME_CARD_WIDTH } from "@/components/animeCard";
 import { EpisodeCard } from "@/components/episodeCard";
-import { FloatingNav } from "@/components/floatingNav";
-import { ReturnArrow } from "@/components/returnArrow";
+import { FloatingNav } from "@/components/nav/floatingNav";
+import { ReturnNavButton } from "@/components/nav/returnNavButton";
 import { VirtualizedGrid } from "@/components/virtualizedGrid";
 import { useGetAnime } from "@/hooks/useGetAnime";
 import { useGetEpisodes } from "@/hooks/useGetEpisodes";
@@ -91,7 +91,7 @@ const WatchDetailPage = () => {
   return (
     <div className="flex flex-col p-5 overflow-hidden">
       <FloatingNav>
-        <ReturnArrow />
+        <ReturnNavButton />
       </FloatingNav>
       {animeError && (
         <div className="bg-destructive text-destructive-foreground text-center mb-5">

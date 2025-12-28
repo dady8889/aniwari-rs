@@ -1,5 +1,5 @@
-import { FloatingNav } from "@/components/floatingNav";
-import { ReturnArrow } from "@/components/returnArrow";
+import { FloatingNav } from "@/components/nav/floatingNav";
+import { ReturnNavButton } from "@/components/nav/returnNavButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -63,7 +63,7 @@ const AnimeSettingsPage = () => {
   return (
     <div>
       <FloatingNav>
-        <ReturnArrow />
+        <ReturnNavButton />
       </FloatingNav>
       <div className="grid grid-cols-2 justify-self-center items-center p-5 max-w-3xl gap-5 border-b">
         <div>

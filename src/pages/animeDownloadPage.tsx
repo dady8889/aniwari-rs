@@ -1,7 +1,7 @@
-import { ConfirmNavButton } from "@/components/confirmNavButton";
+import { ConfirmNavButton } from "@/components/nav/confirmNavButton";
 import { FileInfoRow, FileInfoRowData } from "@/components/fileInfoRow";
-import { FloatingNav } from "@/components/floatingNav";
-import { ReturnArrow } from "@/components/returnArrow";
+import { FloatingNav } from "@/components/nav/floatingNav";
+import { ReturnNavButton } from "@/components/nav/returnNavButton";
 import {
   Empty,
   EmptyHeader,
@@ -21,7 +21,7 @@ export const SpinnerEmpty = () => {
   return (
     <Empty className="w-full">
       <FloatingNav>
-        <ReturnArrow />
+        <ReturnNavButton />
       </FloatingNav>
       <EmptyHeader>
         <EmptyMedia variant="icon">
@@ -88,7 +88,7 @@ const AnimeDownloadPage = (): JSX.Element => {
     <div className="flex flex-col p-5 overflow-hidden">
       <FloatingNav>
         <>
-          <ReturnArrow />
+          <ReturnNavButton />
           <ConfirmNavButton />
         </>
       </FloatingNav>

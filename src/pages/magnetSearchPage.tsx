@@ -1,5 +1,5 @@
-import { FloatingNav } from "@/components/floatingNav";
-import { ReturnArrow } from "@/components/returnArrow";
+import { FloatingNav } from "@/components/nav/floatingNav";
+import { ReturnNavButton } from "@/components/nav/returnNavButton";
 import { TorrentBar } from "@/components/torrentBar";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -89,7 +89,7 @@ const MagnetSearchPage = () => {
   return (
     <div className="flex flex-col p-5 overflow-hidden">
       <FloatingNav>
-        <ReturnArrow />
+        <ReturnNavButton />
       </FloatingNav>
 
       <Input
