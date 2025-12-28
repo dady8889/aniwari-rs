@@ -8,7 +8,6 @@ import {
   EmptyMedia,
   EmptyTitle,
   EmptyDescription,
-  EmptyContent,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
@@ -16,6 +15,7 @@ import { VirtualizedTable } from "@/components/virtualizedTable";
 import { useGetTorrentInfo } from "@/hooks/useGetTorrentInfo";
 import { useParams, useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
+import { ErrorEmpty } from "@/components/errorEmpty";
 
 export const SpinnerEmpty = () => {
   return (
@@ -33,7 +33,6 @@ export const SpinnerEmpty = () => {
           URI.
         </EmptyDescription>
       </EmptyHeader>
-      <EmptyContent></EmptyContent>
     </Empty>
   );
 };
@@ -82,22 +81,16 @@ const AnimeDownloadPage = (): JSX.Element => {
     [data],
   );
 
-  return isFetching || itemList.length == 0 ? (
+  return error ? (
+    <ErrorEmpty error={error} />
+  ) : isFetching || itemList.length == 0 ? (
     <SpinnerEmpty />
   ) : (
-    <div className="flex flex-col p-5 overflow-hidden">
+    <div className="flex flex-col pl-26 py-5 overflow-hidden">
       <FloatingNav>
-        <>
-          <ReturnNavButton />
-          <ConfirmNavButton />
-        </>
+        <ReturnNavButton />
+        <ConfirmNavButton />
       </FloatingNav>
-
-      {error && (
-        <div className="bg-destructive text-destructive-foreground text-center mb-5">
-          {error.message}
-        </div>
-      )}
 
       <VirtualizedTable
         itemHeight={32}

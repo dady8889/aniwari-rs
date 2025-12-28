@@ -11,6 +11,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { browseRoute } from "@/routes";
 import { VirtualizedGrid } from "@/components/virtualizedGrid";
 import { getTitle } from "@/lib/utils";
+import { ErrorEmpty } from "@/components/errorEmpty";
 
 const BrowsePage = () => {
   const debounceDelayMs = 500;
@@ -59,7 +60,9 @@ const BrowsePage = () => {
     void handleInit();
   }, []);
 
-  return (
+  return error ? (
+    <ErrorEmpty error={error} />
+  ) : (
     <div className="flex flex-col p-5 overflow-hidden">
       <Input
         ref={searchInputFieldRef}
@@ -67,12 +70,6 @@ const BrowsePage = () => {
         placeholder="Search MyAnimeList..."
         onChange={async (e) => handleSearchTextChange(e.target.value)}
       />
-
-      {error && (
-        <div className="bg-destructive text-destructive-foreground text-center mb-5">
-          {error.message}
-        </div>
-      )}
 
       <VirtualizedGrid
         itemHeight={ANIME_CARD_HEIGHT}

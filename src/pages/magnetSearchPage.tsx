@@ -1,3 +1,4 @@
+import { ErrorEmpty } from "@/components/errorEmpty";
 import { FloatingNav } from "@/components/nav/floatingNav";
 import { ReturnNavButton } from "@/components/nav/returnNavButton";
 import { TorrentBar } from "@/components/torrentBar";
@@ -86,7 +87,9 @@ const MagnetSearchPage = () => {
     [storeService, animeId, episodeId, searchText],
   );
 
-  return (
+  return error ? (
+    <ErrorEmpty error={error} />
+  ) : (
     <div className="flex flex-col p-5 overflow-hidden">
       <FloatingNav>
         <ReturnNavButton />
@@ -98,12 +101,6 @@ const MagnetSearchPage = () => {
         placeholder="Search Nyaa..."
         onChange={async (e) => handleSearchTextChange(e.target.value)}
       />
-
-      {error && (
-        <div className="bg-destructive text-destructive-foreground text-center mb-5">
-          {error.message}
-        </div>
-      )}
 
       <VirtualizedTable
         itemHeight={32}

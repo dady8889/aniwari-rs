@@ -40,7 +40,7 @@ export class JikanService {
           page,
         }),
       (error) =>
-        new ApiError("Failed to fetch anime data for query", { cause: error }),
+        new ApiError("Failed to fetch anime data for query.", { cause: error }),
     );
 
     return Result.fromAsync(
@@ -62,7 +62,7 @@ export class JikanService {
   getAnimeById(id: number) {
     const fetchResult = Result.try(
       () => this.client().anime.getAnimeById(id),
-      (error) => new ApiError("Failed to fetch anime by id", { cause: error }),
+      (error) => new ApiError("Failed to fetch anime by ID.", { cause: error }),
     );
 
     return Result.fromAsync(fetchResult);
@@ -72,7 +72,7 @@ export class JikanService {
     const fetchResult = Result.try(
       () => this.client().anime.getAnimeEpisodes(id, page),
       (error) =>
-        new ApiError("Failed to fetch episodes data", { cause: error }),
+        new ApiError("Failed to fetch episodes data.", { cause: error }),
     );
 
     return Result.fromAsync(fetchResult);

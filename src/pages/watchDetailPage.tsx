@@ -1,5 +1,6 @@
 import { ANIME_CARD_HEIGHT, ANIME_CARD_WIDTH } from "@/components/animeCard";
 import { EpisodeCard } from "@/components/episodeCard";
+import { ErrorEmpty } from "@/components/errorEmpty";
 import { FloatingNav } from "@/components/nav/floatingNav";
 import { ReturnNavButton } from "@/components/nav/returnNavButton";
 import { VirtualizedGrid } from "@/components/virtualizedGrid";
@@ -88,21 +89,14 @@ const WatchDetailPage = () => {
     });
   }, [anime, episodeList]);
 
-  return (
+  return animeError || episodeError ? (
+    <ErrorEmpty errors={[animeError, episodeError]} />
+  ) : (
     <div className="flex flex-col p-5 overflow-hidden">
       <FloatingNav>
         <ReturnNavButton />
       </FloatingNav>
-      {animeError && (
-        <div className="bg-destructive text-destructive-foreground text-center mb-5">
-          {animeError.message}
-        </div>
-      )}
-      {episodeError && (
-        <div className="bg-destructive text-destructive-foreground text-center mb-5">
-          {episodeError.message}
-        </div>
-      )}
+
       <VirtualizedGrid
         itemCount={actualEpisodeList.length}
         itemHeight={ANIME_CARD_HEIGHT}
