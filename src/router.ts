@@ -11,6 +11,7 @@ import {
   watchlistRoute,
   animeSettingsRoute,
   animeMagnetSearchRoute,
+  animeDownloadRoute,
 } from "./routes";
 
 const routeTree = rootRoute.addChildren([
@@ -24,6 +25,7 @@ const routeTree = rootRoute.addChildren([
   watchDetailRoute,
   animeSettingsRoute,
   animeMagnetSearchRoute,
+  animeDownloadRoute
 ]);
 
 const router = createRouter({ routeTree });

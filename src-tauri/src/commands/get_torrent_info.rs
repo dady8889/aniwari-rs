@@ -1,8 +1,16 @@
 use libtorrent_rasterbar_rs::*;
 use tempfile::NamedTempFile;
 
+#[derive(serde::Serialize)]
+pub struct TorrentFileInfo {
+    name: String,
+    path: String,
+    size: u64,
+    info_hash: String,
+}
+
 #[tauri::command]
-pub async fn get_torrent_info(magnet_uri: String) -> Result<(), String> {
+pub async fn get_torrent_info(magnet_uri: String) -> Result<Vec<TorrentFileInfo>, String> {
     let path = NamedTempFile::new()
         .map_err(|_| "Cannot get random file")?
         .into_temp_path()
@@ -15,7 +23,7 @@ pub async fn get_torrent_info(magnet_uri: String) -> Result<(), String> {
         .add_magnet(&magnet_uri, &[("save_path", &path)])
         .map_err(|x| format!("Cannot add magnet link: {}", x.to_string()))?;
 
-    println!("added async: {:?}", &atp);
+    let mut files = Vec::<TorrentFileInfo>::new();
 
     loop {
         let handles = session.get_torrents();
@@ -24,11 +32,20 @@ pub async fn get_torrent_info(magnet_uri: String) -> Result<(), String> {
         }
 
         if let Some(found_torrent) = handles.iter().find(|x| x.info_hash == atp.info_hash) {
-            println!("{:?}", &found_torrent);
             session.remove_torrent(&found_torrent.info_hash, true);
+
+            for file in &found_torrent.files {
+                files.push(TorrentFileInfo {
+                    name: file.file_name.clone(),
+                    path: file.file_path.clone(),
+                    size: file.file_size,
+                    info_hash: found_torrent.info_hash.clone(),
+                });
+            }
+
             break;
         }
     }
 
-    Ok(())
+    Ok(files)
 }

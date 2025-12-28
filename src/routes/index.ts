@@ -1,4 +1,5 @@
 import { animeDetailRoute } from "./animeDetailRoute";
+import { animeDownloadRoute } from "./animeDownloadRoute";
 import { animeMagnetSearchRoute } from "./animeMagnetSearchRoute";
 import { animeSettingsRoute } from "./animeSettingsRoute";
 import { browseRoute } from "./browseRoute";
@@ -22,4 +23,5 @@ export {
   watchDetailRoute,
   animeSettingsRoute,
   animeMagnetSearchRoute,
+  animeDownloadRoute,
 };
