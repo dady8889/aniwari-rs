@@ -1,5 +1,4 @@
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGetAnime } from "@/hooks/useGetAnime";
@@ -8,12 +7,12 @@ import { animeDetailRoute } from "@/routes";
 import { TOKENS } from "@/services/ioc";
 import { useInjection } from "brandi-react";
 import React, { useCallback, useEffect, useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
 import { ReturnNavButton } from "@/components/nav/returnNavButton";
 import { FloatingNav } from "@/components/nav/floatingNav";
 import { cardSize } from "@/components/animeCard";
 import { RemoveNavButton } from "@/components/nav/removeNavButton";
 import { AddNavButton } from "@/components/nav/addNavButton";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 
 const AnimeDetailPage = () => {
   const storeService = useInjection(TOKENS.storeService);
@@ -54,7 +53,7 @@ const AnimeDetailPage = () => {
   }, []);
 
   return (
-    <div className="pl-26 mt-auto mb-auto overflow-auto no-scrollbar">
+    <ScrollArea className="pl-26 mt-auto mb-auto overflow-auto">
       {error && (
         <div className="bg-destructive text-destructive-foreground text-center mb-5">
           {error.message}
@@ -82,7 +81,7 @@ const AnimeDetailPage = () => {
           <Separator orientation="horizontal" />
 
           <div className="flex gap-5 p-5 w-full">
-            <div className="flex flex-col gap-5 w-3/4">
+            <div className="flex flex-col gap-5 w-3/4 2xl:max-w-11/12">
               <div className="flex gap-2">
                 {isFetching ? (
                   <>
@@ -137,7 +136,8 @@ const AnimeDetailPage = () => {
           </div>
         </>
       }
-    </div>
+      <ScrollBar orientation="vertical" />
+    </ScrollArea>
   );
 };
 
