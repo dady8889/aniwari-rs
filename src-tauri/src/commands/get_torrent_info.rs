@@ -1,6 +1,8 @@
 use libtorrent_rasterbar_rs::*;
 use tempfile::NamedTempFile;
 
+use crate::error::AniwariError;
+
 #[derive(serde::Serialize)]
 pub struct TorrentFileInfo {
     name: String,
@@ -10,18 +12,19 @@ pub struct TorrentFileInfo {
 }
 
 #[tauri::command]
-pub async fn get_torrent_info(magnet_uri: String) -> Result<Vec<TorrentFileInfo>, String> {
-    let path = NamedTempFile::new()
-        .map_err(|_| "Cannot get random file")?
-        .into_temp_path()
+pub async fn get_torrent_info(magnet_uri: String) -> Result<Vec<TorrentFileInfo>, AniwariError> {
+    let path_buf = NamedTempFile::new()
+        .map_err(|err| AniwariError::new("Cannot get random file.").with_cause(&err))?
+        .into_temp_path();
+    let path = path_buf
         .to_str()
-        .ok_or("Invalid temp file path")?
+        .ok_or("Invalid temp file path.")?
         .to_owned();
-    let session =
-        LTSession::default().map_err(|x| format!("Cannot build session: {}", x.to_string()))?;
+    let session = LTSession::default()
+        .map_err(|err| AniwariError::new("Cannot build session.").with_cause(&err))?;
     let atp = session
         .add_magnet(&magnet_uri, &[("save_path", &path)])
-        .map_err(|x| format!("Cannot add magnet link: {}", x.to_string()))?;
+        .map_err(|err| AniwariError::new("Cannot add magnet link.").with_cause(&err))?;
 
     let mut files = Vec::<TorrentFileInfo>::new();
 

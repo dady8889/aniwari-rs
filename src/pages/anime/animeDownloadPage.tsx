@@ -45,7 +45,6 @@ const AnimeDownloadPage = (): JSX.Element => {
   const { fetch, itemList, isFetching, error } = useGetTorrentInfo(magnetUri);
 
   useEffect(() => {
-    console.log("fetch called");
     void fetch();
   }, []);
 
