@@ -10,7 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { animeSettingsRoute } from "@/routes";
+import { animeSettingsRoute } from "@/routes/anime";
 import { TOKENS } from "@/services/ioc";
 import { AnimeSettingStore } from "@/services/storeService";
 import { useInjection } from "brandi-react";
@@ -22,8 +22,7 @@ const AnimeSettingsPage = () => {
   const debounceDelayMs = 500;
 
   const storeService = useInjection(TOKENS.storeService);
-  const { id } = animeSettingsRoute.useParams();
-  const animeId = parseInt(id);
+  const { animeId } = animeSettingsRoute.useParams();
   const [animeSetting, setAnimeSetting] = useState<AnimeSettingStore>({
     malId: animeId,
     mappingType: "single",

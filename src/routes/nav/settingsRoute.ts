@@ -1,9 +1,9 @@
 import { createRoute } from "@tanstack/react-router";
-import { rootRoute } from "./rootRoute";
-import SettingsPage from "@/pages/settingsPage";
+import SettingsPage from "@/pages/nav/settingsPage";
+import { navRoute } from "./root";
 
 export const settingsRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => navRoute,
   path: "/settings",
   component: SettingsPage,
 });

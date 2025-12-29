@@ -1,9 +1,10 @@
 import { createRoute } from "@tanstack/react-router";
-import { rootRoute } from "./rootRoute";
-import BrowsePage from "@/pages/browsePage";
+
+import BrowsePage from "@/pages/nav/browsePage";
+import { navRoute } from "./root";
 
 export const browseRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => navRoute,
   path: "/browse",
   component: BrowsePage,
 });

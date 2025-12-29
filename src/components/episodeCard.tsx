@@ -43,10 +43,10 @@ export const EpisodeCard = ({
         {magnetUri ? (
           <>
             <Link
-              to="/anime/$id/download/$episode"
+              to="/anime/$animeId/download/$episodeId"
               params={{
-                id: malId.toString(),
-                episode: episode.toString(),
+                animeId: malId,
+                episodeId: episode,
               }}
               search={{
                 magnetUri,
@@ -56,10 +56,10 @@ export const EpisodeCard = ({
               <Download className="text-secondary-foreground m-auto h-[32px] w-[32px]" />
             </Link>
             <Link
-              to="/anime/$id/search/$episode"
+              to="/anime/$animeId/search/$episodeId"
               params={{
-                id: malId.toString(),
-                episode: episode.toString(),
+                animeId: malId,
+                episodeId: episode,
               }}
               search={{
                 searchText,
@@ -74,10 +74,10 @@ export const EpisodeCard = ({
           </>
         ) : (
           <Link
-            to="/anime/$id/search/$episode"
+            to="/anime/$animeId/search/$episodeId"
             params={{
-              id: malId.toString(),
-              episode: episode.toString(),
+              animeId: malId,
+              episodeId: episode,
             }}
             search={{
               searchText,

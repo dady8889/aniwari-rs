@@ -6,7 +6,7 @@ import { ReturnNavButton } from "@/components/nav/returnNavButton";
 import { VirtualizedGrid } from "@/components/virtualizedGrid";
 import { useGetAnime } from "@/hooks/useGetAnime";
 import { useGetEpisodes } from "@/hooks/useGetEpisodes";
-import { watchDetailRoute } from "@/routes";
+import { animeDetailWatchRoute } from "@/routes/anime";
 import { TOKENS } from "@/services/ioc";
 import { AnimeSettingStore, EpisodeStore } from "@/services/storeService";
 import { useInjection } from "brandi-react";
@@ -21,11 +21,10 @@ interface Episode {
   episodeStore?: EpisodeStore;
 }
 
-const WatchDetailPage = () => {
+const AnimeWatchDetailPage = () => {
   const storeService = useInjection(TOKENS.storeService);
   const nyaaService = useInjection(TOKENS.nyaaService);
-  const { id } = watchDetailRoute.useParams();
-  const animeId = parseInt(id);
+  const { animeId } = animeDetailWatchRoute.useParams();
   const [actualEpisodeList, setActualEpisodeList] = useState<Episode[]>([]);
   const [animeSetting, setAnimeSetting] = useState<AnimeSettingStore>({
     malId: animeId,
@@ -49,7 +48,7 @@ const WatchDetailPage = () => {
         setAnimeSetting(x);
       }
     });
-  }, [id]);
+  }, [animeId]);
 
   useEffect(() => {
     const animeEpisodeCount = anime?.episodes ?? 0;
@@ -140,4 +139,4 @@ const WatchDetailPage = () => {
   );
 };
 
-export default WatchDetailPage;
+export default AnimeWatchDetailPage;

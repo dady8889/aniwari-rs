@@ -1,35 +1,45 @@
 import { createRouter } from "@tanstack/react-router";
+import { indexRoute, rootRoute } from "./routes";
 import {
-  animeDetailRoute,
   browseRoute,
   downloadsRoute,
-  indexRoute,
-  rootRoute,
+  navRoute,
   scheduleRoute,
   settingsRoute,
-  watchDetailRoute,
   watchlistRoute,
-  animeSettingsRoute,
-  animeMagnetSearchRoute,
+} from "./routes/nav";
+import {
+  animeDetailRoute,
+  animeDetailWatchRoute,
   animeDownloadRoute,
-} from "./routes";
+  animeMagnetSearchRoute,
+  animeRoute,
+  animeSettingsRoute,
+} from "./routes/anime";
+
+const navRouteTree = navRoute.addChildren([
+  browseRoute,
+  downloadsRoute,
+  scheduleRoute,
+  settingsRoute,
+  watchlistRoute,
+]);
+
+const animeRouteTree = animeRoute.addChildren([
+  animeDetailRoute,
+  animeDetailWatchRoute,
+  animeDownloadRoute,
+  animeMagnetSearchRoute,
+  animeSettingsRoute,
+]);
 
 const routeTree = rootRoute.addChildren([
   indexRoute,
-  downloadsRoute,
-  scheduleRoute,
-  settingsRoute,
-  watchlistRoute,
-  browseRoute,
-  animeDetailRoute,
-  watchDetailRoute,
-  animeSettingsRoute,
-  animeMagnetSearchRoute,
-  animeDownloadRoute
+  navRouteTree,
+  animeRouteTree,
 ]);
 
 const router = createRouter({ routeTree });
-
 declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router;

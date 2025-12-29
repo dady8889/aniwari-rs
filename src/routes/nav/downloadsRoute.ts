@@ -1,10 +1,9 @@
 import { createRoute } from "@tanstack/react-router";
-import { rootRoute } from "./rootRoute";
-import DownloadsPage from "@/pages/downloadsPage";
+import DownloadsPage from "@/pages/nav/downloadsPage";
+import { navRoute } from "./root";
 
 export const downloadsRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => navRoute,
   path: "/downloads",
   component: DownloadsPage,
 });
-

@@ -1,9 +1,9 @@
 import { createRoute } from "@tanstack/react-router";
-import { rootRoute } from "./rootRoute";
-import SchedulePage from "@/pages/schedulePage";
+import SchedulePage from "@/pages/nav/schedulePage";
+import { navRoute } from "./root";
 
 export const scheduleRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => navRoute,
   path: "/schedule",
   component: SchedulePage,
 });

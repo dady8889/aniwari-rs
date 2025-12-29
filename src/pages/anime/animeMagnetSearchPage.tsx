@@ -6,25 +6,22 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { VirtualizedTable } from "@/components/virtualizedTable";
 import { useNyaaSearch } from "@/hooks/useNyaaSearch";
-import { animeMagnetSearchRoute } from "@/routes";
+import { animeMagnetSearchRoute } from "@/routes/anime";
 import { TOKENS } from "@/services/ioc";
 import { Torrent } from "@/services/nyaaService";
-import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useInjection } from "brandi-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDebouncedCallback } from "use-debounce";
 
-const MagnetSearchPage = () => {
+const AnimeMagnetSearchPage = () => {
   const debounceDelayMs = 500;
   const storeService = useInjection(TOKENS.storeService);
 
   const searchInputFieldRef = useRef<HTMLInputElement>(null);
-  const navigate = useNavigate({ from: "/anime/$id/search/$episode" });
-  const { id: animeIdParam, episode: episodeIdParam } =
-    animeMagnetSearchRoute.useParams();
-  const animeId = parseInt(animeIdParam);
-  const episodeId = parseInt(episodeIdParam);
-  const searchParams: { searchText?: string } = useSearch({ strict: false });
+  const navigate = animeMagnetSearchRoute.useNavigate();
+  const { animeId, episodeId } = animeMagnetSearchRoute.useParams();
+  const searchParams: { searchText?: string } =
+    animeMagnetSearchRoute.useSearch();
   const [searchText, setSearchText] = useState("");
   const { itemList, error, fetchNextPage, hasNextPage, isFetching, reset } =
     useNyaaSearch(searchText);
@@ -139,4 +136,4 @@ const MagnetSearchPage = () => {
   );
 };
 
-export default MagnetSearchPage;
+export default AnimeMagnetSearchPage;

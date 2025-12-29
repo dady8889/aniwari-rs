@@ -3,7 +3,6 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGetAnime } from "@/hooks/useGetAnime";
 import { getTitle } from "@/lib/utils";
-import { animeDetailRoute } from "@/routes";
 import { TOKENS } from "@/services/ioc";
 import { useInjection } from "brandi-react";
 import React, { useCallback, useEffect, useState } from "react";
@@ -15,11 +14,11 @@ import { AddNavButton } from "@/components/nav/addNavButton";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { LinkNavButton } from "@/components/nav/linkNavButton";
 import { ErrorEmpty } from "@/components/errorEmpty";
+import { animeDetailRoute } from "@/routes/anime";
 
 const AnimeDetailPage = () => {
   const storeService = useInjection(TOKENS.storeService);
-  const { id } = animeDetailRoute.useParams();
-  const animeId = parseInt(id);
+  const { animeId } = animeDetailRoute.useParams();
   const { anime, error, isFetching, fetch } = useGetAnime(animeId);
   const [alreadyAdded, setAlreadyAdded] = useState(false);
 
@@ -46,7 +45,7 @@ const AnimeDetailPage = () => {
 
   useEffect(() => {
     void fetch();
-  }, [id]);
+  }, [animeId]);
 
   useEffect(() => {
     storeService.getAnimeList().then((animeList) => {

@@ -55,8 +55,8 @@ export const AnimeCard = ({
       </div>
     ) : (
       <Link
-        to="/anime/$id"
-        params={{ id: malId.toString() }}
+        to="/anime/$animeId"
+        params={{ animeId: malId }}
         className={cn(
           className,
           "text-primary-foreground relative overflow-hidden",
@@ -74,7 +74,7 @@ export const AnimeCard = ({
         className="z-0 rounded-xl h-full w-full object-cover bg-primary"
         src={imageUrl}
       />
-      <Link to="/anime/$id" params={{ id: malId.toString() }}>
+      <Link to="/anime/$animeId" params={{ animeId: malId }}>
         <p className="absolute text-shadow-sm shadow-primary text-xl text-center z-1 bottom-0 left-0 right-0 p-5">
           {title}
         </p>
@@ -83,8 +83,8 @@ export const AnimeCard = ({
       {watchable && (
         <div className="absolute rounded-xl top-0 left-0 h-full w-full bg-primary/60 hover:opacity-100 opacity-0">
           <Link
-            to="/anime/$id/settings"
-            params={{ id: malId.toString() }}
+            to="/anime/$animeId/settings"
+            params={{ animeId: malId }}
             className="cursor-pointer absolute top-0 left-0 bg-secondary h-[75px] w-[75px] rounded-tl-xl -m-px"
             style={{
               clipPath: "polygon(0 100%, 100% 0, 0 0)",
@@ -105,8 +105,8 @@ export const AnimeCard = ({
             <Trash2 className="absolute text-secondary-foreground top-0 right-0 m-[5px] h-[32px] w-[32px]" />
           </button>
           <Link
-            to="/anime/$id/watch"
-            params={{ id: malId.toString() }}
+            to="/anime/$animeId/watch"
+            params={{ animeId: malId }}
             className="absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-[64px] w-[64px] transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
           >
             <Play className="text-secondary-foreground m-auto h-[32px] w-[32px]" />

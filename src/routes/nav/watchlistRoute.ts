@@ -1,9 +1,9 @@
 import { createRoute } from "@tanstack/react-router";
-import { rootRoute } from "./rootRoute";
-import WatchlistPage from "@/pages/watchlistPage";
+import WatchlistPage from "@/pages/nav/watchlistPage";
+import { navRoute } from "./root";
 
 export const watchlistRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => navRoute,
   path: "/watchlist",
   component: WatchlistPage,
 });

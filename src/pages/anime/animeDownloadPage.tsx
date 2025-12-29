@@ -13,9 +13,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { VirtualizedTable } from "@/components/virtualizedTable";
 import { useGetTorrentInfo } from "@/hooks/useGetTorrentInfo";
-import { useParams, useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { ErrorEmpty } from "@/components/errorEmpty";
+import { animeDownloadRoute } from "@/routes/anime";
 
 export const SpinnerEmpty = () => {
   return (
@@ -38,18 +38,14 @@ export const SpinnerEmpty = () => {
 };
 
 const AnimeDownloadPage = (): JSX.Element => {
-  const { magnetUri }: { magnetUri?: string } = useSearch({
-    from: "/anime/$id/download/$episode",
-  });
-
-  const { episode } = useParams({
-    from: "/anime/$id/download/$episode",
-  });
+  const { magnetUri }: { magnetUri?: string } = animeDownloadRoute.useSearch();
+  const { episodeId } = animeDownloadRoute.useParams();
   const [data, setData] = useState<FileInfoRowData[]>([]);
 
   const { fetch, itemList, isFetching, error } = useGetTorrentInfo(magnetUri);
 
   useEffect(() => {
+    console.log("fetch called");
     void fetch();
   }, []);
 
@@ -57,7 +53,7 @@ const AnimeDownloadPage = (): JSX.Element => {
     const mappedData = itemList.map((m, idx): FileInfoRowData => {
       return {
         file: m.name,
-        episode: idx === 0 ? parseInt(episode) : -1,
+        episode: idx === 0 ? episodeId : -1,
       };
     });
     setData(mappedData);
@@ -107,7 +103,7 @@ const AnimeDownloadPage = (): JSX.Element => {
                 key={fileInfo.name}
                 data={data}
                 file={fileInfo.name}
-                episodes={[parseInt(episode)]}
+                episodes={[episodeId]}
                 onEpisodeSelected={handleRowChanged}
               />
             ) : (
