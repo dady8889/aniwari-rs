@@ -13,6 +13,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             commands::get_torrent_info::get_torrent_info,
+            commands::get_video_folder::get_video_folder
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

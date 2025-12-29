@@ -1,4 +1,10 @@
+import { getVideoFolder } from "@/lib/tauri";
 import { LazyStore } from "@tauri-apps/plugin-store";
+import { AsyncResult } from "typescript-result";
+
+export interface UserStore {
+  vaultPath: string;
+}
 
 export interface AnimeListStore {
   malId: number;
@@ -25,13 +31,32 @@ const KEYS = {
   ANIME_LIST: "animeList",
   ANIME_SETTING_LIST: "animeSettingList",
   EPISODE_LIST: "episodeList",
-};
+  USER: "user",
+} as const;
 
 export class StoreService {
-  private store: LazyStore;
+  private _store: LazyStore;
+  private _userStore: LazyStore;
+
+  static getDefaultVaultPath(): AsyncResult<string, Error> {
+    return getVideoFolder("Aniwari");
+  }
 
   constructor() {
-    this.store = new LazyStore("store.json", { autoSave: true, defaults: {} });
+    this._store = new LazyStore("store.json", { autoSave: true, defaults: {} });
+    this._userStore = new LazyStore("user.json", {
+      autoSave: true,
+      defaults: {},
+    });
+  }
+
+  async init(): Promise<void> {
+    const userStore = await this.getUserStore();
+    if (!userStore) {
+      await this.setUserStore({
+        vaultPath: await StoreService.getDefaultVaultPath().getOrDefault(""),
+      });
+    }
   }
 
   async addAnimeToList(anime: AnimeListStore): Promise<void> {
@@ -43,7 +68,7 @@ export class StoreService {
 
     animeList = [...animeList, anime];
 
-    await this.store.set(KEYS.ANIME_LIST, animeList);
+    await this._store.set(KEYS.ANIME_LIST, animeList);
     await this.setAnimeSetting({
       malId: anime.malId,
       mappingType: "single",
@@ -53,7 +78,7 @@ export class StoreService {
 
   async getAnimeList(): Promise<AnimeListStore[]> {
     const animeList =
-      (await this.store.get<AnimeListStore[]>(KEYS.ANIME_LIST)) ?? [];
+      (await this._store.get<AnimeListStore[]>(KEYS.ANIME_LIST)) ?? [];
     return animeList;
   }
 
@@ -70,12 +95,12 @@ export class StoreService {
     }
 
     animeList = animeList.filter((a) => a.malId !== malId);
-    await this.store.set(KEYS.ANIME_LIST, animeList);
+    await this._store.set(KEYS.ANIME_LIST, animeList);
   }
 
   async getAnimeSettingsList(): Promise<AnimeSettingStore[]> {
     const animeSettingList =
-      (await this.store.get<AnimeSettingStore[]>(KEYS.ANIME_SETTING_LIST)) ??
+      (await this._store.get<AnimeSettingStore[]>(KEYS.ANIME_SETTING_LIST)) ??
       [];
     return animeSettingList;
   }
@@ -91,19 +116,19 @@ export class StoreService {
       (setting) => setting.malId === animeSetting.malId,
     );
     if (animeSettingsIndex < 0) {
-      await this.store.set(KEYS.ANIME_SETTING_LIST, [
+      await this._store.set(KEYS.ANIME_SETTING_LIST, [
         ...animeSettings,
         animeSetting,
       ]);
     } else {
       animeSettings[animeSettingsIndex] = animeSetting;
-      await this.store.set(KEYS.ANIME_SETTING_LIST, animeSettings);
+      await this._store.set(KEYS.ANIME_SETTING_LIST, animeSettings);
     }
   }
 
   async getEpisodeList(): Promise<EpisodeStore[]> {
     const episodeList =
-      (await this.store.get<EpisodeStore[]>(KEYS.EPISODE_LIST)) ?? [];
+      (await this._store.get<EpisodeStore[]>(KEYS.EPISODE_LIST)) ?? [];
     return episodeList;
   }
 
@@ -128,10 +153,18 @@ export class StoreService {
       (ep) => ep.malId === episode.malId && ep.episodeId === episode.episodeId,
     );
     if (episodeIndex < 0) {
-      await this.store.set(KEYS.EPISODE_LIST, [...episodeList, episode]);
+      await this._store.set(KEYS.EPISODE_LIST, [...episodeList, episode]);
     } else {
       episodeList[episodeIndex] = episode;
-      await this.store.set(KEYS.EPISODE_LIST, episodeList);
+      await this._store.set(KEYS.EPISODE_LIST, episodeList);
     }
+  }
+
+  async getUserStore(): Promise<UserStore | undefined> {
+    return await this._userStore.get(KEYS.USER);
+  }
+
+  async setUserStore(userStore: UserStore): Promise<void> {
+    await this._userStore.set(KEYS.USER, userStore);
   }
 }

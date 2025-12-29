@@ -19,8 +19,6 @@ import { useCallback, useEffect, useState } from "react";
 import { useDebouncedCallback } from "use-debounce";
 
 const AnimeSettingsPage = () => {
-  const debounceDelayMs = 500;
-
   const storeService = useInjection(TOKENS.storeService);
   const { animeId } = animeSettingsRoute.useParams();
   const [animeSetting, setAnimeSetting] = useState<AnimeSettingStore>({
@@ -32,10 +30,7 @@ const AnimeSettingsPage = () => {
     await storeService.setAnimeSetting(animeSetting);
   }, [animeSetting, storeService]);
 
-  const saveSettingsDebounced = useDebouncedCallback(
-    saveSettings,
-    debounceDelayMs,
-  );
+  const saveSettingsDebounced = useDebouncedCallback(saveSettings, 500);
 
   const resetSearchString = useCallback(async () => {
     const anime = await storeService.getAnime(animeId);

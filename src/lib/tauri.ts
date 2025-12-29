@@ -17,3 +17,12 @@ export const getTorrentInfo = (
 
   return Result.fromAsyncCatching(promise);
 };
+
+export const getVideoFolder = (
+  subpath?: string,
+): AsyncResult<string, Error> => {
+  const promise: Promise<string> = invoke("get_video_folder", {
+    subpath: subpath ?? "",
+  });
+  return Result.fromAsyncCatching(promise);
+};

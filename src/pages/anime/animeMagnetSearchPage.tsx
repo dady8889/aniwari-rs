@@ -14,7 +14,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useDebouncedCallback } from "use-debounce";
 
 const AnimeMagnetSearchPage = () => {
-  const debounceDelayMs = 500;
   const storeService = useInjection(TOKENS.storeService);
 
   const searchInputFieldRef = useRef<HTMLInputElement>(null);
@@ -26,7 +25,7 @@ const AnimeMagnetSearchPage = () => {
     useNyaaSearch(searchText);
   const [chosenTorrent, setChosenTorrent] = useState<string | undefined>();
 
-  const fetchDebounced = useDebouncedCallback(fetchNextPage, debounceDelayMs);
+  const fetchDebounced = useDebouncedCallback(fetchNextPage, 500);
 
   const handleSearchTextChange = useCallback(async (text: string) => {
     const searchString = text.trim();

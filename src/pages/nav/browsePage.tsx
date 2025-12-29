@@ -13,8 +13,6 @@ import { ErrorEmpty } from "@/components/errorEmpty";
 import { browseRoute } from "@/routes/nav";
 
 const BrowsePage = () => {
-  const debounceDelayMs = 500;
-
   const searchInputFieldRef = useRef<HTMLInputElement>(null);
   const navigate = browseRoute.useNavigate();
   const searchParams = browseRoute.useSearch();
@@ -27,7 +25,7 @@ const BrowsePage = () => {
     isFetching,
     reset,
   } = useSearchAnime();
-  const fetchDebounced = useDebouncedCallback(fetchNextPage, debounceDelayMs);
+  const fetchDebounced = useDebouncedCallback(fetchNextPage, 500);
 
   const handleSearchTextChange = useCallback(async (text: string) => {
     const animeName = text.trim();

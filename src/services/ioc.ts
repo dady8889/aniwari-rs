@@ -14,3 +14,5 @@ export const container = new Container();
 container.bind(TOKENS.jikanService).toInstance(JikanService).inSingletonScope();
 container.bind(TOKENS.storeService).toInstance(StoreService).inSingletonScope();
 container.bind(TOKENS.nyaaService).toInstance(NyaaService).inSingletonScope();
+
+await container.get(TOKENS.storeService).init();
