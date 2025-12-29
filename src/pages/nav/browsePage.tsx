@@ -17,7 +17,7 @@ const BrowsePage = () => {
 
   const searchInputFieldRef = useRef<HTMLInputElement>(null);
   const navigate = browseRoute.useNavigate();
-  const searchParams: { searchText?: string } = browseRoute.useSearch();
+  const searchParams = browseRoute.useSearch();
   const [searchText, setSearchText] = useState("");
   const {
     itemList: animeList,

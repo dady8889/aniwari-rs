@@ -1,6 +1,6 @@
 import { createRoute } from "@tanstack/react-router";
 import AnimeDownloadPage from "@/pages/anime/animeDownloadPage";
-import { episodeIdParser } from "./schema";
+import { episodeIdParser, magnetUriParser } from "@/routes/schema";
 import { animeRoute } from "./root";
 
 export const animeDownloadRoute = createRoute({
@@ -10,4 +10,5 @@ export const animeDownloadRoute = createRoute({
   params: {
     parse: episodeIdParser,
   },
+  validateSearch: magnetUriParser,
 });

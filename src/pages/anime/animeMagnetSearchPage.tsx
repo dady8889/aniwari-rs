@@ -20,8 +20,7 @@ const AnimeMagnetSearchPage = () => {
   const searchInputFieldRef = useRef<HTMLInputElement>(null);
   const navigate = animeMagnetSearchRoute.useNavigate();
   const { animeId, episodeId } = animeMagnetSearchRoute.useParams();
-  const searchParams: { searchText?: string } =
-    animeMagnetSearchRoute.useSearch();
+  const searchParams = animeMagnetSearchRoute.useSearch();
   const [searchText, setSearchText] = useState("");
   const { itemList, error, fetchNextPage, hasNextPage, isFetching, reset } =
     useNyaaSearch(searchText);

@@ -38,7 +38,7 @@ export const SpinnerEmpty = () => {
 };
 
 const AnimeDownloadPage = (): JSX.Element => {
-  const { magnetUri }: { magnetUri?: string } = animeDownloadRoute.useSearch();
+  const { magnetUri } = animeDownloadRoute.useSearch();
   const { episodeId } = animeDownloadRoute.useParams();
   const [data, setData] = useState<FileInfoRowData[]>([]);
 
