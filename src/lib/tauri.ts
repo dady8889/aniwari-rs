@@ -13,7 +13,7 @@ export const getTorrentInfo = (
   magnetUri: string,
 ): AsyncResult<TorrentFileInfo[], Error> => {
   const promise: Promise<TorrentFileInfo[]> = invoke("get_torrent_info", {
-    magnetUri,
+    magnet_uri: magnetUri,
   }).then(
     (res) => res as TorrentFileInfo[],
     (err) => {
@@ -41,6 +41,43 @@ export const getVideoFolder = (
       throw new Error(`Failed to get video folder: ${err}`);
     },
   );
+
+  return Result.fromAsyncCatching(promise);
+};
+
+export const beginDownload = (
+  magnetUri: string,
+  vaultPath: string,
+  animeId: number,
+  animeTitle: string,
+): AsyncResult<void, Error> => {
+  const titleSafe = animeTitle.substring(0, 15);
+  const promise: Promise<void> = invoke("begin_download", {
+    magnet_uri: magnetUri,
+    vault_path: vaultPath,
+    anime_id: animeId,
+    anime_title: titleSafe,
+  }).then(undefined, (err) => {
+    void error(JSON.stringify(err));
+    console.error(err);
+    throw new Error("Failed to begin torrent download.", {
+      cause: err,
+    });
+  });
+
+  return Result.fromAsyncCatching(promise);
+};
+
+export const initSession = (vaultPath: string): AsyncResult<void, Error> => {
+  const promise: Promise<void> = invoke("init_session", {
+    vault_path: vaultPath,
+  }).then(undefined, (err) => {
+    void error(JSON.stringify(err));
+    console.error(err);
+    throw new Error("Failed to init torrent session.", {
+      cause: err,
+    });
+  });
 
   return Result.fromAsyncCatching(promise);
 };

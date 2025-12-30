@@ -50,13 +50,15 @@ export class StoreService {
     });
   }
 
-  async init(): Promise<void> {
+  async init(): Promise<StoreService> {
     const userStore = await this.getUserStore();
     if (!userStore) {
       await this.setUserStore({
         vaultPath: await StoreService.getDefaultVaultPath().getOrDefault(""),
       });
     }
+
+    return this;
   }
 
   async addAnimeToList(anime: AnimeListStore): Promise<void> {

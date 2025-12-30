@@ -30,3 +30,4 @@ tracing = { version = "0.1", features = ["log"] }
 tauri-plugin-store = "2"
 tempfile = "3.24.0"
 libtorrent-rasterbar-rs = { version = "0.1.0", path = "libtorrent-rasterbar-rs" }
+sanitise-file-name = "1.0.0"

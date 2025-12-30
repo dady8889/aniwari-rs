@@ -11,7 +11,7 @@ pub struct TorrentFileInfo {
     info_hash: String,
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "snake_case")]
 pub async fn get_torrent_info(magnet_uri: String) -> Result<Vec<TorrentFileInfo>, AniwariError> {
     let path_buf = NamedTempFile::new()
         .map_err(|err| AniwariError::new("Cannot get random file.").with_cause(&err))?

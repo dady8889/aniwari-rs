@@ -2,7 +2,7 @@ use tauri::{Manager, Runtime};
 
 use crate::error::AniwariError;
 
-#[tauri::command]
+#[tauri::command(rename_all = "snake_case")]
 pub fn get_video_folder<R: Runtime>(
     app: tauri::AppHandle<R>,
     subpath: String,

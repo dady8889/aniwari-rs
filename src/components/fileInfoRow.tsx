@@ -48,7 +48,7 @@ export const FileInfoRow = ({
       </div>
       <div className="flex items-center">
         <Select
-          value={value?.toString()}
+          value={value?.toString() ?? ""}
           onValueChange={(newValue) => {
             if (parseInt(newValue) !== value) {
               onEpisodeSelected?.(file, parseInt(newValue));

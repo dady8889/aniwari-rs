@@ -16,6 +16,10 @@ import { useGetTorrentInfo } from "@/hooks/useGetTorrentInfo";
 import { useCallback, useEffect, useState } from "react";
 import { ErrorEmpty } from "@/components/errorEmpty";
 import { animeDownloadRoute } from "@/routes/anime";
+import { beginDownload } from "@/lib/tauri";
+import { useInjection } from "brandi-react";
+import { TOKENS } from "@/services/ioc";
+import { useNavigate } from "@tanstack/react-router";
 
 export const SpinnerEmpty = () => {
   return (
@@ -38,9 +42,11 @@ export const SpinnerEmpty = () => {
 };
 
 const AnimeDownloadPage = (): JSX.Element => {
+  const storeService = useInjection(TOKENS.storeService);
   const { magnetUri } = animeDownloadRoute.useSearch();
-  const { episodeId } = animeDownloadRoute.useParams();
+  const { animeId, episodeId } = animeDownloadRoute.useParams();
   const [data, setData] = useState<FileInfoRowData[]>([]);
+  const navigate = useNavigate();
 
   const { fetch, itemList, isFetching, error } = useGetTorrentInfo(magnetUri);
 
@@ -76,6 +82,36 @@ const AnimeDownloadPage = (): JSX.Element => {
     [data],
   );
 
+  const handleConfirm = useCallback(async () => {
+    if (!magnetUri) {
+      throw new Error("Magnet URI is missing.");
+    }
+
+    const userStore = await storeService.getUserStore();
+    if (!userStore) {
+      throw new Error("User store not found. Restart the application.");
+    }
+
+    const animeStore = await storeService.getAnime(animeId);
+    if (!animeStore) {
+      throw new Error("Anime store not found. Re-add the anime to your list.");
+    }
+
+    await beginDownload(
+      magnetUri,
+      userStore.vaultPath,
+      animeId,
+      animeStore.title,
+    );
+
+    // await navigate({
+    //   to: "/anime/$animeId/watch",
+    //   params: {
+    //     animeId,
+    //   },
+    // });
+  }, [magnetUri, animeId, storeService]);
+
   return error ? (
     <ErrorEmpty error={error} />
   ) : isFetching || itemList.length == 0 ? (
@@ -84,7 +120,7 @@ const AnimeDownloadPage = (): JSX.Element => {
     <div className="flex flex-col pl-26 py-5 overflow-hidden">
       <FloatingNav>
         <ReturnNavButton />
-        <ConfirmNavButton />
+        <ConfirmNavButton onClick={handleConfirm} />
       </FloatingNav>
 
       <VirtualizedTable
