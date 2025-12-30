@@ -6,6 +6,7 @@ use tauri::Manager;
 mod commands;
 mod error;
 mod state;
+mod utils;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -45,7 +46,9 @@ pub fn run() {
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
-            commands::get_torrent_info::get_torrent_info,
+            commands::get_torrent_info::init_get_torrent_info,
+            commands::get_torrent_info::execute_get_torrent_info,
+            commands::get_torrent_info::cancel_get_torrent_info,
             commands::get_video_folder::get_video_folder,
             commands::begin_download::begin_download,
             commands::init_session::init_session

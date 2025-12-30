@@ -3,7 +3,7 @@ import { ReturnNavButton } from "@/components/nav/returnNavButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { getVideoFolder } from "@/lib/tauri";
+import { getVideoFolder, initSession } from "@/lib/tauri";
 import { TOKENS } from "@/services/ioc";
 import { UserStore } from "@/services/storeService";
 import { useInjection } from "brandi-react";
@@ -20,11 +20,17 @@ const SettingsPage = () => {
   }, [storeService]);
 
   const saveSettings = useCallback(async () => {
-    await storeService.setUserStore(
-      userStore ?? {
-        vaultPath: "",
-      },
-    );
+    const currentUserStore = await storeService.getUserStore();
+    if (!userStore) {
+      return;
+    }
+
+    await storeService.setUserStore(userStore);
+
+    // reinitialize session with new vault path
+    if (userStore.vaultPath !== currentUserStore?.vaultPath) {
+      await initSession(userStore.vaultPath);
+    }
   }, [userStore, storeService]);
 
   const saveSettingsDebounced = useDebouncedCallback(saveSettings, 500);
@@ -36,6 +42,17 @@ const SettingsPage = () => {
     });
     await saveSettingsDebounced();
   }, []);
+
+  const changeVaultPath = useCallback(
+    async (newPath: string) => {
+      setUserStore({
+        ...userStore,
+        vaultPath: newPath,
+      });
+      await saveSettingsDebounced();
+    },
+    [userStore],
+  );
 
   return (
     <div>
@@ -53,7 +70,7 @@ const SettingsPage = () => {
           <Input
             type="text"
             value={userStore?.vaultPath ?? ""}
-            onChange={saveSettingsDebounced}
+            onChange={(e) => changeVaultPath(e.target.value)}
           />
           <Button
             className="cursor-pointer"

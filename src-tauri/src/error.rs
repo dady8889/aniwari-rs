@@ -1,9 +1,17 @@
 use std::error::Error;
 
 #[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ErrorKind {
+    Generic,
+    OperationCancelled,
+}
+
+#[derive(serde::Serialize)]
 pub struct AniwariError {
     message: String,
     cause: Option<String>,
+    kind: ErrorKind,
 }
 
 impl From<&str> for AniwariError {
@@ -22,11 +30,21 @@ impl AniwariError {
         AniwariError {
             message: message.to_string(),
             cause: None,
+            kind: ErrorKind::Generic,
         }
+    }
+
+    pub fn operation_cancelled() -> Self {
+        AniwariError::new("Operation cancelled").kind(ErrorKind::OperationCancelled)
     }
 
     pub fn with_cause(mut self, cause: &dyn Error) -> Self {
         self.cause = Some(cause.to_string());
+        self
+    }
+
+    pub fn kind(mut self, kind: ErrorKind) -> Self {
+        self.kind = kind;
         self
     }
 }

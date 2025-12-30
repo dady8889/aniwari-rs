@@ -40,6 +40,8 @@ pub async fn init_session<R: Runtime>(
     )
     .map_err(|err| AniwariError::new("Cannot build session.").with_cause(&err))?;
 
+    session.resume();
+
     state.session = Some(session);
 
     Ok(())

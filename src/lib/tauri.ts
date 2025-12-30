@@ -2,6 +2,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { AsyncResult, Result } from "typescript-result";
 import { error } from "@tauri-apps/plugin-log";
 
+const sanitiseLength = (str: string) => str.substring(0, 15);
+
 export interface TorrentFileInfo {
   name: string;
   path: string;
@@ -9,21 +11,67 @@ export interface TorrentFileInfo {
   info_hash: string;
 }
 
-export const getTorrentInfo = (
+export interface AniwariError {
+  message: string;
+  cause?: string;
+  kind: "generic" | "operationCancelled";
+}
+
+export const initGetTorrentInfo = async (
   magnetUri: string,
-): AsyncResult<TorrentFileInfo[], Error> => {
-  const promise: Promise<TorrentFileInfo[]> = invoke("get_torrent_info", {
+  vaultPath: string,
+  animeId: number,
+  animeTitle: string,
+): Promise<number> => {
+  return await invoke("init_get_torrent_info", {
     magnet_uri: magnetUri,
+    vault_path: vaultPath,
+    anime_id: animeId,
+    anime_title: sanitiseLength(animeTitle),
   }).then(
-    (res) => res as TorrentFileInfo[],
-    (err) => {
+    (res) => res as number,
+    (err: AniwariError) => {
       void error(JSON.stringify(err));
       console.error(err);
-      throw new Error("Failed to get torrent info.", {
+      throw new Error("Failed to init torrent info.", {
         cause: err,
       });
     },
   );
+};
+
+export const executeGetTorrentInfo = (
+  rid: number,
+): AsyncResult<TorrentFileInfo[], Error> => {
+  const promise: Promise<TorrentFileInfo[]> = invoke(
+    "execute_get_torrent_info",
+    {
+      rid,
+    },
+  ).then(
+    (res) => res as TorrentFileInfo[],
+    (err: AniwariError) => {
+      void error(JSON.stringify(err));
+      console.error(err);
+      throw new Error("Failed to execute torrent info.", {
+        cause: err,
+      });
+    },
+  );
+
+  return Result.fromAsyncCatching(promise);
+};
+
+export const cancelGetTorrentInfo = (rid: number): AsyncResult<void, Error> => {
+  const promise: Promise<void> = invoke("cancel_get_torrent_info", {
+    rid,
+  }).then(undefined, (err: AniwariError) => {
+    void error(JSON.stringify(err));
+    console.error(err);
+    throw new Error("Failed to cancel get_torrent_info.", {
+      cause: err,
+    });
+  });
 
   return Result.fromAsyncCatching(promise);
 };
@@ -35,10 +83,12 @@ export const getVideoFolder = (
     subpath: subpath ?? "",
   }).then(
     (res) => res as string,
-    (err) => {
+    (err: AniwariError) => {
       void error(JSON.stringify(err));
       console.error(err);
-      throw new Error(`Failed to get video folder: ${err}`);
+      throw new Error("Failed to get video folder.", {
+        cause: err,
+      });
     },
   );
 
@@ -51,13 +101,12 @@ export const beginDownload = (
   animeId: number,
   animeTitle: string,
 ): AsyncResult<void, Error> => {
-  const titleSafe = animeTitle.substring(0, 15);
   const promise: Promise<void> = invoke("begin_download", {
     magnet_uri: magnetUri,
     vault_path: vaultPath,
     anime_id: animeId,
-    anime_title: titleSafe,
-  }).then(undefined, (err) => {
+    anime_title: sanitiseLength(animeTitle),
+  }).then(undefined, (err: AniwariError) => {
     void error(JSON.stringify(err));
     console.error(err);
     throw new Error("Failed to begin torrent download.", {
@@ -71,7 +120,7 @@ export const beginDownload = (
 export const initSession = (vaultPath: string): AsyncResult<void, Error> => {
   const promise: Promise<void> = invoke("init_session", {
     vault_path: vaultPath,
-  }).then(undefined, (err) => {
+  }).then(undefined, (err: AniwariError) => {
     void error(JSON.stringify(err));
     console.error(err);
     throw new Error("Failed to init torrent session.", {

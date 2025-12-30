@@ -20,6 +20,8 @@ import { beginDownload } from "@/lib/tauri";
 import { useInjection } from "brandi-react";
 import { TOKENS } from "@/services/ioc";
 import { useNavigate } from "@tanstack/react-router";
+import { useAnimeStore } from "@/hooks/useAnimeStore";
+import { useUserStore } from "@/hooks/useUserStore";
 
 export const SpinnerEmpty = () => {
   return (
@@ -42,17 +44,25 @@ export const SpinnerEmpty = () => {
 };
 
 const AnimeDownloadPage = (): JSX.Element => {
+  const navigate = useNavigate();
   const storeService = useInjection(TOKENS.storeService);
   const { magnetUri } = animeDownloadRoute.useSearch();
   const { animeId, episodeId } = animeDownloadRoute.useParams();
+  const { animeStore } = useAnimeStore(animeId);
+  const { userStore } = useUserStore();
   const [data, setData] = useState<FileInfoRowData[]>([]);
-  const navigate = useNavigate();
-
-  const { fetch, itemList, isFetching, error } = useGetTorrentInfo(magnetUri);
+  const { fetch, itemList, isFetching, error } = useGetTorrentInfo();
 
   useEffect(() => {
-    void fetch();
-  }, []);
+    const vaultPath = userStore?.vaultPath;
+    const animeTitle = animeStore?.title;
+
+    if (!magnetUri || !vaultPath || !animeTitle) {
+      return;
+    }
+
+    void fetch(magnetUri, vaultPath, animeId, animeTitle);
+  }, [magnetUri, animeStore, animeId, userStore]);
 
   useEffect(() => {
     const mappedData = itemList.map((m, idx): FileInfoRowData => {
@@ -104,12 +114,12 @@ const AnimeDownloadPage = (): JSX.Element => {
       animeStore.title,
     );
 
-    // await navigate({
-    //   to: "/anime/$animeId/watch",
-    //   params: {
-    //     animeId,
-    //   },
-    // });
+    await navigate({
+      to: "/anime/$animeId/watch",
+      params: {
+        animeId,
+      },
+    });
   }, [magnetUri, animeId, storeService]);
 
   return error ? (

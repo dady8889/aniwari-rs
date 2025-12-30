@@ -1,11 +1,8 @@
-use std::{path::Path, sync::Mutex};
-
-use libtorrent_rasterbar_rs::{LTSession, SaveStateFlags};
 use log::trace;
-use sanitise_file_name::sanitise;
+use std::sync::Mutex;
 use tauri::State;
 
-use crate::{error::AniwariError, state::AppState};
+use crate::{error::AniwariError, state::AppState, utils::generate_anime_download_path};
 
 #[tauri::command(rename_all = "snake_case")]
 pub async fn begin_download(
@@ -19,14 +16,7 @@ pub async fn begin_download(
         return Err(AniwariError::new("Invalid anime ID."));
     }
 
-    let folder_title = format!("[{}] {}", anime_id, sanitise(&anime_title));
-    let vault_path = Path::new(&vault_path);
-    let anime_path = vault_path
-        .join(folder_title)
-        .to_str()
-        .ok_or("Invalid download path.")?
-        .to_owned();
-
+    let anime_path = generate_anime_download_path(&vault_path, anime_id, &anime_title)?;
     trace!("Download path: {}", anime_path);
 
     let mut state_ref = state

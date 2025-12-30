@@ -1,7 +1,9 @@
-use libtorrent_rasterbar_rs::*;
-use tempfile::NamedTempFile;
+use std::sync::{mpsc, Arc, Mutex};
 
-use crate::error::AniwariError;
+use log::trace;
+use tauri::{Manager, Resource, State, WebviewWindow};
+
+use crate::{error::AniwariError, state::AppState, utils::generate_anime_download_path};
 
 #[derive(serde::Serialize)]
 pub struct TorrentFileInfo {
@@ -11,26 +13,111 @@ pub struct TorrentFileInfo {
     info_hash: String,
 }
 
+pub struct TorrentInfoOperation {
+    pub magnet_uri: String,
+    pub anime_path: String,
+    pub sender: mpsc::Sender<()>,
+    pub receiver: Arc<Mutex<mpsc::Receiver<()>>>,
+}
+
+impl Resource for TorrentInfoOperation {}
+
 #[tauri::command(rename_all = "snake_case")]
-pub async fn get_torrent_info(magnet_uri: String) -> Result<Vec<TorrentFileInfo>, AniwariError> {
-    let path_buf = NamedTempFile::new()
-        .map_err(|err| AniwariError::new("Cannot get random file.").with_cause(&err))?
-        .into_temp_path();
-    let path = path_buf
-        .to_str()
-        .ok_or("Invalid temp file path.")?
-        .to_owned();
-    let session = LTSession::default()
-        .map_err(|err| AniwariError::new("Cannot build session.").with_cause(&err))?;
+pub async fn init_get_torrent_info(
+    webview: WebviewWindow,
+    magnet_uri: String,
+    vault_path: String,
+    anime_id: i32,
+    anime_title: String,
+) -> Result<u32, AniwariError> {
+    if anime_id < 0 {
+        return Err(AniwariError::new("Invalid anime ID."));
+    }
+
+    let (cancel_tx, cancel_rx) = mpsc::channel::<()>();
+
+    let mut resources_table = webview.resources_table();
+
+    let anime_path = generate_anime_download_path(&vault_path, anime_id, &anime_title)?;
+
+    let operation = TorrentInfoOperation {
+        magnet_uri,
+        anime_path,
+        sender: cancel_tx,
+        receiver: Arc::new(Mutex::new(cancel_rx)),
+    };
+
+    let rid = resources_table.add(operation);
+
+    trace!("init_get_torrent_info: rid={}", rid);
+
+    Ok(rid)
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn execute_get_torrent_info(
+    webview: WebviewWindow,
+    state: State<'_, Mutex<AppState>>,
+    rid: u32,
+) -> Result<Vec<TorrentFileInfo>, AniwariError> {
+    let (magnet_uri, anime_path, cancel_rx) = {
+        let resources_table = webview.resources_table();
+        let operation = resources_table
+            .get::<TorrentInfoOperation>(rid)
+            .map_err(|_| AniwariError::new("Resource not found"))?;
+        (
+            operation.magnet_uri.clone(),
+            operation.anime_path.clone(),
+            operation.receiver.clone(),
+        )
+    };
+
+    let mut state_ref = state
+        .lock()
+        .map_err(|err| AniwariError::new("Failed to lock app state.").with_cause(&err))?;
+
+    let session = state_ref
+        .session
+        .as_mut()
+        .ok_or("Session not initialized.")?;
+
     let atp = session
-        .add_magnet(&magnet_uri, &[("save_path", &path)])
+        .add_magnet(&magnet_uri, &[("save_path", &anime_path)])
         .map_err(|err| AniwariError::new("Cannot add magnet link.").with_cause(&err))?;
 
     let mut files = Vec::<TorrentFileInfo>::new();
 
     loop {
+        // Check if cancellation was requested
+        let rx_lock = cancel_rx
+            .lock()
+            .map_err(|err| AniwariError::new("Failed to lock receiver").with_cause(&err))?;
+        if rx_lock.try_recv().is_ok() {
+            drop(rx_lock);
+            trace!("execute_get_torrent_info: cancelling, rid={}", rid);
+
+            // Clean up the torrent if it was added
+            if let Some(found_torrent) = session
+                .get_torrents()
+                .iter()
+                .find(|x| x.info_hash == atp.info_hash)
+            {
+                session.remove_torrent(&found_torrent.info_hash, true);
+            }
+            // Clean up the resources
+            let mut resources_table = webview.resources_table();
+            let _ = resources_table.close(rid);
+            return Err(AniwariError::operation_cancelled());
+        }
+        drop(rx_lock);
+
         let handles = session.get_torrents();
         if handles.len() == 0 {
+            trace!(
+                "execute_get_torrent_info: no torrents found yet, rid={}",
+                rid
+            );
+            std::thread::sleep(std::time::Duration::from_secs(1));
             continue;
         }
 
@@ -48,7 +135,32 @@ pub async fn get_torrent_info(magnet_uri: String) -> Result<Vec<TorrentFileInfo>
 
             break;
         }
+
+        std::thread::sleep(std::time::Duration::from_secs(1));
     }
 
+    // Clean up the resources
+    let mut resources_table = webview.resources_table();
+    let _ = resources_table.close(rid);
+
     Ok(files)
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn cancel_get_torrent_info(webview: WebviewWindow, rid: u32) -> Result<(), AniwariError> {
+    trace!("cancel_get_torrent_info: rid={}", rid);
+
+    let mut resources_table = webview.resources_table();
+
+    let operation = resources_table
+        .get::<TorrentInfoOperation>(rid)
+        .map_err(|_| AniwariError::new("Resource not found or already consumed"))?;
+
+    // Send the cancellation signal
+    let _ = operation.sender.send(());
+
+    // Close the resource
+    let _ = resources_table.close(rid);
+
+    Ok(())
 }
