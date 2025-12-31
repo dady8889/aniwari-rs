@@ -1,6 +1,6 @@
 use log::trace;
-use std::sync::Mutex;
 use tauri::State;
+use tokio::sync::Mutex;
 
 use crate::{error::AniwariError, state::AppState, utils::generate_anime_download_path};
 
@@ -17,11 +17,8 @@ pub async fn begin_download(
     }
 
     let anime_path = generate_anime_download_path(&vault_path, anime_id, &anime_title)?;
-    trace!("Download path: {}", anime_path);
 
-    let mut state_ref = state
-        .lock()
-        .map_err(|err| AniwariError::new("Failed to lock app state.").with_cause(&err))?;
+    let mut state_ref = state.lock().await;
 
     let session = state_ref
         .session
@@ -32,33 +29,11 @@ pub async fn begin_download(
         .add_magnet(&magnet_uri, &[("save_path", &anime_path)])
         .map_err(|err| AniwariError::new("Cannot add magnet link.").with_cause(&err))?;
 
-    trace!("Started download for torrent: {:?}", atp);
-    drop(state_ref);
-
-    loop {
-        let mut state_ref = state
-            .lock()
-            .map_err(|err| AniwariError::new("Failed to lock app state.").with_cause(&err))?;
-
-        let session = state_ref
-            .session
-            .as_mut()
-            .ok_or("Session not initialized.")?;
-
-        let handles = session.get_torrents();
-        if handles.len() == 0 {
-            continue;
-        }
-
-        trace!("{:?}", &session.get_logs());
-
-        if let Some(found_torrent) = handles.iter().find(|x| x.info_hash == atp.info_hash) {
-            let handle = session.get_torrent_handle(&found_torrent.info_hash);
-            let status = handle.get_torrent_status();
-            trace!("{}: {}", &found_torrent.name, &status.progress);
-        }
-        std::thread::sleep(std::time::Duration::from_secs(1));
-    }
+    trace!(
+        "begin_download: started download for torrent={}, path={}",
+        atp.info_hash,
+        atp.save_path
+    );
 
     Ok(())
 }

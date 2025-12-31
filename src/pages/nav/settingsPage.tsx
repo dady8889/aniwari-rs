@@ -55,31 +55,26 @@ const SettingsPage = () => {
   );
 
   return (
-    <div>
-      <FloatingNav>
-        <ReturnNavButton />
-      </FloatingNav>
-      <div className="grid grid-cols-2 justify-self-center items-center p-5 max-w-3xl gap-5 border-b">
-        <div>
-          <Label variant="settingHeader">Vault path</Label>
-          <p className="text-sm">
-            Path to the directory where torrents are downloaded and played from.
-          </p>
-        </div>
-        <div className="flex gap-1">
-          <Input
-            type="text"
-            value={userStore?.vaultPath ?? ""}
-            onChange={(e) => changeVaultPath(e.target.value)}
-          />
-          <Button
-            className="cursor-pointer"
-            variant="outline"
-            onClick={resetVaultPath}
-          >
-            <RotateCcw />
-          </Button>
-        </div>
+    <div className="grid grid-cols-2 justify-self-center items-center p-5 max-w-3xl gap-5 border-b">
+      <div>
+        <Label variant="settingHeader">Vault path</Label>
+        <p className="text-sm">
+          Path to the directory where torrents are downloaded and played from.
+        </p>
+      </div>
+      <div className="flex gap-1">
+        <Input
+          type="text"
+          value={userStore?.vaultPath ?? ""}
+          onChange={(e) => changeVaultPath(e.target.value)}
+        />
+        <Button
+          className="cursor-pointer"
+          variant="outline"
+          onClick={resetVaultPath}
+        >
+          <RotateCcw />
+        </Button>
       </div>
     </div>
   );

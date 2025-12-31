@@ -15,11 +15,13 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { LinkNavButton } from "@/components/nav/linkNavButton";
 import { ErrorEmpty } from "@/components/errorEmpty";
 import { animeDetailRoute } from "@/routes/anime";
+import { useAnimeStore } from "@/hooks/useAnimeStore";
 
 const AnimeDetailPage = () => {
   const storeService = useInjection(TOKENS.storeService);
   const { animeId } = animeDetailRoute.useParams();
   const { anime, error, isFetching, fetch } = useGetAnime(animeId);
+  const { animeStore } = useAnimeStore(animeId);
   const [alreadyAdded, setAlreadyAdded] = useState(false);
 
   const handleAddToList = useCallback(async () => {
@@ -48,10 +50,8 @@ const AnimeDetailPage = () => {
   }, [animeId]);
 
   useEffect(() => {
-    storeService.getAnimeList().then((animeList) => {
-      setAlreadyAdded(animeList.some((a) => a.malId === animeId));
-    }, console.error);
-  }, []);
+    setAlreadyAdded(!!animeStore);
+  }, [animeStore]);
 
   return error ? (
     <ErrorEmpty error={error} />

@@ -2,6 +2,11 @@ import { getVideoFolder } from "@/lib/tauri";
 import { LazyStore } from "@tauri-apps/plugin-store";
 import { AsyncResult } from "typescript-result";
 
+export interface FileMappingStore {
+  file: string;
+  episode?: number;
+}
+
 export interface UserStore {
   vaultPath: string;
 }
@@ -25,6 +30,7 @@ export interface EpisodeStore {
   watched: boolean;
   magnetUri?: string;
   searchString?: string;
+  targetFile?: string;
 }
 
 const KEYS = {
@@ -168,5 +174,21 @@ export class StoreService {
 
   async setUserStore(userStore: UserStore): Promise<void> {
     await this._userStore.set(KEYS.USER, userStore);
+  }
+
+  async setEpisodeFileMapping(
+    malId: number,
+    episodeId: number,
+    targetFile?: string,
+  ): Promise<void> {
+    const episode = await this.getEpisode(malId, episodeId);
+    if (!episode) {
+      console.error(
+        `Episode ${malId} - ${episodeId} does not exist in the list`,
+      );
+      return;
+    }
+    episode.targetFile = targetFile;
+    await this.setEpisode(episode);
   }
 }

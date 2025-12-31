@@ -1,7 +1,7 @@
-use std::sync::Mutex;
-
 use crate::state::AppState;
+use log::trace;
 use tauri::Manager;
+use tokio::sync::Mutex;
 
 mod commands;
 mod error;
@@ -14,12 +14,35 @@ pub fn run() {
         .on_window_event(|window, event| match event {
             tauri::WindowEvent::CloseRequested { api: _, .. } => {
                 let app_handle = window.app_handle();
+
+                // we need to manually cancel all running background threads
+                // because we have implemented this mechanism using resources
+                // we can get all the handles to them and cancel them.
+                // for some reason, the impl for "close" function doesn't work
+                
+                for webview in window.webviews() {
+                    let resources = webview.resources_table();
+                    let names = resources
+                        .names()
+                        .filter(|x| {
+                            x.1.contains(std::any::type_name::<
+                                commands::get_torrent_info::TorrentInfoOperation,
+                            >())
+                        })
+                        .collect::<Vec<_>>();
+                    for (id, name) in names {
+                        trace!("run: clearing id={}, name={}", id, name);
+                        if let Ok(res) =
+                            resources.get::<commands::get_torrent_info::TorrentInfoOperation>(id)
+                        {
+                            _ = res.sender.send(());
+                        }
+                    }
+                }
                 let state = app_handle
                     .try_state::<Mutex<AppState>>()
                     .expect("Failed to get app state.");
-                let mut state = state
-                    .lock()
-                    .expect("Failed to lock app state during shutdown.");
+                let mut state = state.blocking_lock();
 
                 // this will effectively drop the torrent session because of the Drop trait
                 *state = AppState::default();

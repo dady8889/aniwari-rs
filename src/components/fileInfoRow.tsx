@@ -7,11 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "./ui/select";
-
-export interface FileInfoRowData {
-  file: string;
-  episode?: number;
-}
+import { FileMappingStore } from "@/services/storeService";
 
 export const FileInfoRow = ({
   file,
@@ -22,7 +18,7 @@ export const FileInfoRow = ({
   file: string;
   episodes: number[];
   onEpisodeSelected?: (file: string, episode: number) => void;
-  data: FileInfoRowData[];
+  data: FileMappingStore[];
 }): JSX.Element => {
   const containerRef = useRef<HTMLDivElement>(null);
   const { isOverflowing } = useOverflow(containerRef);

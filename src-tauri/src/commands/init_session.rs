@@ -1,7 +1,9 @@
-use std::{path::Path, sync::Mutex};
+use std::path::Path;
 
 use libtorrent_rasterbar_rs::{LTSession, SaveStateFlags};
+use log::trace;
 use tauri::{Manager, Runtime};
+use tokio::sync::Mutex;
 
 use crate::{error::AniwariError, state::AppState};
 
@@ -14,9 +16,7 @@ pub async fn init_session<R: Runtime>(
         .try_state::<Mutex<AppState>>()
         .ok_or("Failed to get app state.")?;
 
-    let mut state = state
-        .lock()
-        .map_err(|err| AniwariError::new("Failed to lock app state.").with_cause(&err))?;
+    let mut state = state.lock().await;
 
     let vault_path = Path::new(&vault_path);
     let session = LTSession::new(
@@ -43,6 +43,49 @@ pub async fn init_session<R: Runtime>(
     session.resume();
 
     state.session = Some(session);
+
+    let app_handle = app.app_handle().clone();
+    state.session_query_task = Some(tokio::spawn(async {
+        let app = app_handle;
+
+        loop {
+            {
+                let state = app.try_state::<Mutex<AppState>>().unwrap();
+                let mut state = state.lock().await;
+                let session = state.session.as_mut();
+
+                if let Some(session) = session {
+                    // let logs = session.get_logs();
+                    // for log in logs {
+                    //     trace!("lt: log: {:?}", log);
+                    // }
+
+                    let torrents = session.get_torrents();
+                    for torrent in torrents {
+                        trace!(
+                            "lt: torrent: infohash={}, name={}",
+                            torrent.info_hash,
+                            torrent.name
+                        );
+                    }
+
+                    let torrent_status = session.get_all_torrent_status();
+                    for status in torrent_status {
+                        trace!(
+                            "lt: torrent status: msg={}, has_metadata={}, infohash={}, state={}, name={}",
+                            status.errc,
+                            status.has_metadata,
+                            status.info_hash,
+                            status.state,
+                            status.name
+                        );
+                    }
+                }
+            }
+
+            tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+        }
+    }));
 
     Ok(())
 }

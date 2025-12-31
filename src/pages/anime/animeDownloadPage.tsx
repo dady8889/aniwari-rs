@@ -1,5 +1,5 @@
 import { ConfirmNavButton } from "@/components/nav/confirmNavButton";
-import { FileInfoRow, FileInfoRowData } from "@/components/fileInfoRow";
+import { FileInfoRow } from "@/components/fileInfoRow";
 import { FloatingNav } from "@/components/nav/floatingNav";
 import { ReturnNavButton } from "@/components/nav/returnNavButton";
 import {
@@ -22,6 +22,8 @@ import { TOKENS } from "@/services/ioc";
 import { useNavigate } from "@tanstack/react-router";
 import { useAnimeStore } from "@/hooks/useAnimeStore";
 import { useUserStore } from "@/hooks/useUserStore";
+import { FileMappingStore } from "@/services/storeService";
+import { useEpisodeStore } from "@/hooks/useEpisodeStore";
 
 export const SpinnerEmpty = () => {
   return (
@@ -44,13 +46,14 @@ export const SpinnerEmpty = () => {
 };
 
 const AnimeDownloadPage = (): JSX.Element => {
-  const navigate = useNavigate();
   const storeService = useInjection(TOKENS.storeService);
+  const navigate = useNavigate();
   const { magnetUri } = animeDownloadRoute.useSearch();
   const { animeId, episodeId } = animeDownloadRoute.useParams();
   const { animeStore } = useAnimeStore(animeId);
   const { userStore } = useUserStore();
-  const [data, setData] = useState<FileInfoRowData[]>([]);
+  const { episodeStore } = useEpisodeStore(animeId, episodeId);
+  const [fileMapping, setFileMapping] = useState<FileMappingStore[]>([]);
   const { fetch, itemList, isFetching, error } = useGetTorrentInfo();
 
   useEffect(() => {
@@ -65,54 +68,63 @@ const AnimeDownloadPage = (): JSX.Element => {
   }, [magnetUri, animeStore, animeId, userStore]);
 
   useEffect(() => {
-    const mappedData = itemList.map((m, idx): FileInfoRowData => {
+    let mappedData = itemList.map((m, idx): FileMappingStore => {
       return {
         file: m.name,
         episode: idx === 0 ? episodeId : -1,
       };
     });
-    setData(mappedData);
-  }, [itemList]);
+
+    if (episodeStore) {
+      const foundFile = itemList.find(
+        (m) => m.name === episodeStore.targetFile,
+      );
+      if (foundFile) {
+        mappedData = itemList.map((m): FileMappingStore => {
+          return {
+            file: m.name,
+            episode: m.name === foundFile.name ? episodeId : -1,
+          };
+        });
+      }
+    }
+
+    setFileMapping(mappedData);
+  }, [itemList, episodeStore]);
 
   const handleRowChanged = useCallback(
     (file: string, episode: number) => {
-      for (const [index, value] of data.entries()) {
+      for (const [index, value] of fileMapping.entries()) {
         if (value.episode === episode) {
-          data[index].episode = -1;
+          fileMapping[index].episode = -1;
         }
       }
 
-      const foundIndex = data.findIndex((m) => m.file === file);
+      const foundIndex = fileMapping.findIndex((m) => m.file === file);
       if (foundIndex >= 0) {
-        data[foundIndex].episode = episode;
+        fileMapping[foundIndex].episode = episode;
       }
 
-      setData([...data]);
+      setFileMapping([...fileMapping]);
     },
-    [data],
+    [fileMapping],
   );
 
   const handleConfirm = useCallback(async () => {
-    if (!magnetUri) {
-      throw new Error("Magnet URI is missing.");
+    const vaultPath = userStore?.vaultPath;
+    const animeTitle = animeStore?.title;
+
+    if (!magnetUri || !vaultPath || !animeTitle) {
+      return;
     }
 
-    const userStore = await storeService.getUserStore();
-    if (!userStore) {
-      throw new Error("User store not found. Restart the application.");
-    }
-
-    const animeStore = await storeService.getAnime(animeId);
-    if (!animeStore) {
-      throw new Error("Anime store not found. Re-add the anime to your list.");
-    }
-
-    await beginDownload(
-      magnetUri,
-      userStore.vaultPath,
+    await storeService.setEpisodeFileMapping(
       animeId,
-      animeStore.title,
+      episodeId,
+      fileMapping.find((m) => m.episode === episodeId)?.file,
     );
+
+    await beginDownload(magnetUri, vaultPath, animeId, animeTitle);
 
     await navigate({
       to: "/anime/$animeId/watch",
@@ -120,7 +132,7 @@ const AnimeDownloadPage = (): JSX.Element => {
         animeId,
       },
     });
-  }, [magnetUri, animeId, storeService]);
+  }, [magnetUri, animeId, userStore, animeStore, fileMapping]);
 
   return error ? (
     <ErrorEmpty error={error} />
@@ -146,7 +158,7 @@ const AnimeDownloadPage = (): JSX.Element => {
             return fileInfo ? (
               <FileInfoRow
                 key={fileInfo.name}
-                data={data}
+                data={fileMapping}
                 file={fileInfo.name}
                 episodes={[episodeId]}
                 onEpisodeSelected={handleRowChanged}

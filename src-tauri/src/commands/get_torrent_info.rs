@@ -1,7 +1,8 @@
-use std::sync::{mpsc, Arc, Mutex};
+use std::sync::{mpsc, Arc};
 
 use log::trace;
 use tauri::{Manager, Resource, State, WebviewWindow};
+use tokio::sync::Mutex;
 
 use crate::{error::AniwariError, state::AppState, utils::generate_anime_download_path};
 
@@ -72,9 +73,7 @@ pub async fn execute_get_torrent_info(
         )
     };
 
-    let mut state_ref = state
-        .lock()
-        .map_err(|err| AniwariError::new("Failed to lock app state.").with_cause(&err))?;
+    let mut state_ref = state.lock().await;
 
     let session = state_ref
         .session
@@ -88,36 +87,30 @@ pub async fn execute_get_torrent_info(
     let mut files = Vec::<TorrentFileInfo>::new();
 
     loop {
-        // Check if cancellation was requested
-        let rx_lock = cancel_rx
-            .lock()
-            .map_err(|err| AniwariError::new("Failed to lock receiver").with_cause(&err))?;
+        // read channel for cancellation requests
+        let rx_lock = cancel_rx.lock().await;
         if rx_lock.try_recv().is_ok() {
             drop(rx_lock);
-            trace!("execute_get_torrent_info: cancelling, rid={}", rid);
-
-            // Clean up the torrent if it was added
-            if let Some(found_torrent) = session
-                .get_torrents()
-                .iter()
-                .find(|x| x.info_hash == atp.info_hash)
-            {
-                session.remove_torrent(&found_torrent.info_hash, true);
-            }
-            // Clean up the resources
+            trace!(
+                "execute_get_torrent_info: cancelling, rid={}, infohash={}",
+                rid,
+                &atp.info_hash
+            );
+            session.remove_torrent(&atp.info_hash, true);
             let mut resources_table = webview.resources_table();
             let _ = resources_table.close(rid);
             return Err(AniwariError::operation_cancelled());
         }
         drop(rx_lock);
 
+        // continue with waiting for torrent handle
         let handles = session.get_torrents();
         if handles.len() == 0 {
             trace!(
                 "execute_get_torrent_info: no torrents found yet, rid={}",
                 rid
             );
-            std::thread::sleep(std::time::Duration::from_secs(1));
+            tokio::time::sleep(std::time::Duration::from_secs(1)).await;
             continue;
         }
 
@@ -136,7 +129,7 @@ pub async fn execute_get_torrent_info(
             break;
         }
 
-        std::thread::sleep(std::time::Duration::from_secs(1));
+        tokio::time::sleep(std::time::Duration::from_secs(1)).await;
     }
 
     // Clean up the resources
@@ -156,11 +149,8 @@ pub async fn cancel_get_torrent_info(webview: WebviewWindow, rid: u32) -> Result
         .get::<TorrentInfoOperation>(rid)
         .map_err(|_| AniwariError::new("Resource not found or already consumed"))?;
 
-    // Send the cancellation signal
-    let _ = operation.sender.send(());
-
-    // Close the resource
-    let _ = resources_table.close(rid);
+    _ = operation.sender.send(());
+    _ = resources_table.close(rid);
 
     Ok(())
 }
