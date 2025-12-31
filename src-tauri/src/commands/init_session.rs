@@ -72,7 +72,8 @@ pub async fn init_session<R: Runtime>(
                     let torrent_status = session.get_all_torrent_status();
                     for status in torrent_status {
                         trace!(
-                            "lt: torrent status: msg={}, has_metadata={}, infohash={}, state={}, name={}",
+                            "lt: torrent status: progress={}, msg={}, has_metadata={}, infohash={}, state={}, name={}",
+                            status.progress,
                             status.errc,
                             status.has_metadata,
                             status.info_hash,

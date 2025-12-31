@@ -1,5 +1,6 @@
 use std::sync::{mpsc, Arc};
 
+use libtorrent_rasterbar_rs::TorrentFlags;
 use log::trace;
 use tauri::{Manager, Resource, State, WebviewWindow};
 use tokio::sync::Mutex;
@@ -80,8 +81,19 @@ pub async fn execute_get_torrent_info(
         .as_mut()
         .ok_or("Session not initialized.")?;
 
+    // The add_torrent_params class has a flags field.
+    // It can be used to control what state the new torrent will be added in.
+    // Common flags to want to control are torrent_flags::paused and torrent_flags::auto_managed.
+    // In order to add a magnet link that will just download the metadata, but no payload, set the torrent_flags::upload_mode flag.
+
     let atp = session
-        .add_magnet(&magnet_uri, &[("save_path", &anime_path)])
+        .add_magnet(
+            &magnet_uri,
+            &[
+                ("save_path", &anime_path),
+                ("flags", &TorrentFlags::upload_mode.bits().to_string()),
+            ],
+        )
         .map_err(|err| AniwariError::new("Cannot add magnet link.").with_cause(&err))?;
 
     let mut files = Vec::<TorrentFileInfo>::new();
