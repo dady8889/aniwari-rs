@@ -1,6 +1,6 @@
 import { Skeleton } from "./ui/skeleton";
 import { cn } from "@/lib/utils";
-import { TOKENS } from "@/services/ioc";
+import { TOKENS } from "@/services/tokens";
 import { Link } from "@tanstack/react-router";
 import { useInjection } from "brandi-react";
 import { Play, Settings, Trash2 } from "lucide-react";

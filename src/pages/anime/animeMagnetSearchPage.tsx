@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { VirtualizedTable } from "@/components/virtualizedTable";
 import { useNyaaSearch } from "@/hooks/useNyaaSearch";
 import { animeMagnetSearchRoute } from "@/routes/anime";
-import { TOKENS } from "@/services/ioc";
+import { TOKENS } from "@/services/tokens";
 import { Torrent } from "@/services/nyaaService";
 import { useInjection } from "brandi-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -23,7 +23,7 @@ const AnimeMagnetSearchPage = () => {
   const [searchText, setSearchText] = useState("");
   const { itemList, error, fetchNextPage, hasNextPage, isFetching, reset } =
     useNyaaSearch(searchText);
-  const [chosenTorrent, setChosenTorrent] = useState<string | undefined>();
+  const [chosenInfoHash, setChosenInfoHash] = useState<string | undefined>();
 
   const fetchDebounced = useDebouncedCallback(fetchNextPage, 500);
 
@@ -52,8 +52,8 @@ const AnimeMagnetSearchPage = () => {
     }
 
     await storeService.getEpisode(animeId, episodeId).then((episode) => {
-      if (episode?.magnetUri) {
-        setChosenTorrent(episode.magnetUri);
+      if (episode) {
+        setChosenInfoHash(episode.infoHash);
       }
     });
   }, [searchParams]);
@@ -68,16 +68,22 @@ const AnimeMagnetSearchPage = () => {
       let episode = await storeService.getEpisode(animeId, episodeId);
       if (!episode) {
         episode = {
+          state: "unset",
           malId: animeId,
           episodeId: episodeId,
-          watched: false,
           searchString: searchText,
         };
       }
 
       episode.magnetUri = torrent.magnetLink;
+      episode.infoHash = torrent.infoHash;
+      episode.state = "prepared";
+      setChosenInfoHash(torrent.infoHash);
+
       await storeService.setEpisode(episode);
-      setChosenTorrent(torrent.magnetLink);
+      await navigate({
+        to: "/anime/$animeId/watch",
+      });
     },
     [storeService, animeId, episodeId, searchText],
   );
@@ -120,7 +126,7 @@ const AnimeMagnetSearchPage = () => {
             const torrent = itemList.at(index);
             return torrent ? (
               <TorrentBar
-                chosen={chosenTorrent === torrent.magnetLink}
+                chosen={chosenInfoHash === torrent.infoHash}
                 torrent={torrent}
                 onChosen={onChosenCallback}
               />

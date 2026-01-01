@@ -1,4 +1,4 @@
-import { TOKENS } from "@/services/ioc";
+import { TOKENS } from "@/services/tokens";
 import { AnimeEpisode, JikanResponse } from "@tutkli/jikan-ts";
 import { useInjection } from "brandi-react";
 import { useFetchPaginated } from "./useFetchPaginated";

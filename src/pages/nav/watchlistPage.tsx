@@ -4,7 +4,7 @@ import {
   AnimeCard,
 } from "@/components/animeCard";
 import { VirtualizedGrid } from "@/components/virtualizedGrid";
-import { TOKENS } from "@/services/ioc";
+import { TOKENS } from "@/services/tokens";
 import { AnimeListStore } from "@/services/storeService";
 import { useInjection } from "brandi-react";
 import { useEffect, useState } from "react";

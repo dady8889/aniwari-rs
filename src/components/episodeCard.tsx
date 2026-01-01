@@ -2,24 +2,29 @@ import { cn } from "@/lib/utils";
 import { cardSize } from "./animeCard";
 import { Skeleton } from "./ui/skeleton";
 import { Link } from "@tanstack/react-router";
-import { Download, Settings } from "lucide-react";
+import { Download, Play, Settings, X } from "lucide-react";
+import { EpisodeState } from "@/services/storeService";
 
 export const EpisodeCard = ({
   malId,
+  state,
   episode,
   className,
   title,
   searchText,
   imageUrl,
   magnetUri,
+  onCancel,
 }: {
   malId: number;
+  state: EpisodeState;
   episode?: number;
   className?: string;
   title?: string;
   searchText?: string;
   imageUrl?: string;
   magnetUri?: string;
+  onCancel?: () => void;
 }) => {
   if (!episode) {
     return (
@@ -40,39 +45,7 @@ export const EpisodeCard = ({
         src={imageUrl}
       />
       <div className="absolute z-1 rounded-xl top-0 left-0 h-full w-full bg-primary/60 group-hover:opacity-100 opacity-0">
-        {magnetUri ? (
-          <>
-            <Link
-              to="/anime/$animeId/download/$episodeId"
-              params={{
-                animeId: malId,
-                episodeId: episode,
-              }}
-              search={{
-                magnetUri,
-              }}
-              className="cursor-pointer absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-[64px] w-[64px] transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
-            >
-              <Download className="text-secondary-foreground m-auto h-[32px] w-[32px]" />
-            </Link>
-            <Link
-              to="/anime/$animeId/search/$episodeId"
-              params={{
-                animeId: malId,
-                episodeId: episode,
-              }}
-              search={{
-                searchText,
-              }}
-              className="cursor-pointer absolute top-0 left-0 bg-secondary h-[75px] w-[75px] rounded-tl-xl -m-px"
-              style={{
-                clipPath: "polygon(0 100%, 100% 0, 0 0)",
-              }}
-            >
-              <Settings className="absolute text-secondary-foreground top-0 left-0 m-[5px] h-[32px] w-[32px]" />
-            </Link>
-          </>
-        ) : (
+        {state == "unset" && (
           <Link
             to="/anime/$animeId/search/$episodeId"
             params={{
@@ -85,6 +58,55 @@ export const EpisodeCard = ({
             className="absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-[64px] w-[64px] transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
           >
             <Settings className="text-secondary-foreground m-auto h-[32px] w-[32px]" />
+          </Link>
+        )}
+        {state == "prepared" && magnetUri && (
+          <Link
+            to="/anime/$animeId/download/$episodeId"
+            params={{
+              animeId: malId,
+              episodeId: episode,
+            }}
+            search={{
+              magnetUri,
+            }}
+            className="cursor-pointer absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-[64px] w-[64px] transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
+          >
+            <Download className="text-secondary-foreground m-auto h-[32px] w-[32px]" />
+          </Link>
+        )}
+        {state == "downloading" && (
+          <button
+            onClick={onCancel}
+            className="cursor-pointer absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-[64px] w-[64px] transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
+          >
+            <X className="text-secondary-foreground m-auto h-[32px] w-[32px]" />
+          </button>
+        )}
+        {state == "pending" && (
+          <button
+            onClick={() => ({})}
+            className="cursor-pointer absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-[64px] w-[64px] transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
+          >
+            <Play className="text-secondary-foreground m-auto h-[32px] w-[32px]" />
+          </button>
+        )}
+        {(state == "pending" || state == "prepared") && (
+          <Link
+            to="/anime/$animeId/search/$episodeId"
+            params={{
+              animeId: malId,
+              episodeId: episode,
+            }}
+            search={{
+              searchText,
+            }}
+            className="cursor-pointer absolute top-0 left-0 bg-secondary h-[75px] w-[75px] rounded-tl-xl -m-px"
+            style={{
+              clipPath: "polygon(0 100%, 100% 0, 0 0)",
+            }}
+          >
+            <Settings className="absolute text-secondary-foreground top-0 left-0 m-[5px] h-[32px] w-[32px]" />
           </Link>
         )}
       </div>

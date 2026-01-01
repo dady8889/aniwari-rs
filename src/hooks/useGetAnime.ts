@@ -1,4 +1,4 @@
-import { TOKENS } from "@/services/ioc";
+import { TOKENS } from "@/services/tokens";
 import { Anime } from "@tutkli/jikan-ts";
 import { useInjection } from "brandi-react";
 import { useCallback, useState } from "react";

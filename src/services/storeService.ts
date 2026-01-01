@@ -24,11 +24,19 @@ export interface AnimeSettingStore {
   searchString?: string;
 }
 
+export type EpisodeState =
+  | "unset"
+  | "prepared"
+  | "downloading"
+  | "pending"
+  | "watched";
+
 export interface EpisodeStore {
+  state: EpisodeState;
   malId: number;
   episodeId: number;
-  watched: boolean;
   magnetUri?: string;
+  infoHash?: string;
   searchString?: string;
   targetFile?: string;
 }
@@ -148,6 +156,11 @@ export class StoreService {
     return episodeList.find(
       (ep) => ep.malId === malId && ep.episodeId === episodeId,
     );
+  }
+
+  async getEpisodeByInfoHash(infoHash: string) {
+    const episodeList = await this.getEpisodeList();
+    return episodeList.find((ep) => ep.infoHash === infoHash);
   }
 
   async getAnimeEpisodes(malId: number): Promise<EpisodeStore[]> {

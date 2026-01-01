@@ -7,10 +7,15 @@ import { VirtualizedGrid } from "@/components/virtualizedGrid";
 import { useGetAnime } from "@/hooks/useGetAnime";
 import { useGetEpisodes } from "@/hooks/useGetEpisodes";
 import { animeDetailWatchRoute } from "@/routes/anime";
-import { TOKENS } from "@/services/ioc";
-import { AnimeSettingStore, EpisodeStore } from "@/services/storeService";
+import { TOKENS } from "@/services/tokens";
+import {
+  AnimeSettingStore,
+  EpisodeState,
+  EpisodeStore,
+} from "@/services/storeService";
 import { useInjection } from "brandi-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { cancelDownload } from "@/lib/tauri";
 
 interface Episode {
   id: number;
@@ -24,12 +29,52 @@ interface Episode {
 const AnimeWatchDetailPage = () => {
   const storeService = useInjection(TOKENS.storeService);
   const nyaaService = useInjection(TOKENS.nyaaService);
+  const torrentService = useInjection(TOKENS.torrentService);
   const { animeId } = animeDetailWatchRoute.useParams();
   const [actualEpisodeList, setActualEpisodeList] = useState<Episode[]>([]);
   const [animeSetting, setAnimeSetting] = useState<AnimeSettingStore>({
     malId: animeId,
     mappingType: "single",
   });
+
+  useEffect(() => {
+    // check whether the state of torrent downloads haven't changed
+    const unsubscribe = torrentService.subscribe(async () => {
+      const currentStates = actualEpisodeList.map((ep) => ({
+        id: ep.id,
+        state: ep.episodeStore?.state,
+      }));
+      const nextStates = (await storeService.getAnimeEpisodes(animeId)).map(
+        (ep) => ({ id: ep.episodeId, state: ep.state }),
+      );
+      const changedStates: { id: number; state?: EpisodeState }[] = [];
+      for (const currentState of currentStates) {
+        const nextState = nextStates.find((e) => e.id === currentState.id);
+        if (nextState && currentState.state !== nextState?.state) {
+          changedStates.push(nextState);
+        }
+      }
+
+      if (changedStates.length > 0) {
+        for (const nextState of changedStates) {
+          const actualEpisodeIndex = actualEpisodeList.findIndex(
+            (ep) => ep.id === nextState?.id,
+          );
+          if (actualEpisodeIndex >= 0) {
+            const episodeStore = await storeService.getEpisode(
+              animeId,
+              nextState.id,
+            );
+            actualEpisodeList[actualEpisodeIndex].episodeStore = episodeStore;
+            setActualEpisodeList([...actualEpisodeList]);
+          }
+        }
+      }
+    });
+    return () => {
+      unsubscribe();
+    };
+  }, [torrentService, actualEpisodeList, setActualEpisodeList]);
 
   const { anime, error: animeError, fetch: fetchAnime } = useGetAnime(animeId);
   const {
@@ -39,6 +84,30 @@ const AnimeWatchDetailPage = () => {
     hasNextPage: hasMoreEpisodes,
     isFetching: isFetchingEpisodes,
   } = useGetEpisodes();
+
+  const handleCancelDownload = useCallback(
+    async (animeId: number, episodeId: number, infoHash?: string) => {
+      if (!infoHash) {
+        return;
+      }
+      await cancelDownload(infoHash);
+      const episodeStore = await storeService.getEpisode(animeId, episodeId);
+      if (episodeStore) {
+        episodeStore.state = "prepared";
+        await storeService.setEpisode(episodeStore);
+
+        // optimistic update
+        const actualEpisodeIndex = actualEpisodeList.findIndex(
+          (ep) => ep.id === episodeId,
+        );
+        if (actualEpisodeIndex >= 0) {
+          actualEpisodeList[actualEpisodeIndex].episodeStore = episodeStore;
+          setActualEpisodeList([...actualEpisodeList]);
+        }
+      }
+    },
+    [actualEpisodeList, storeService, setActualEpisodeList],
+  );
 
   useEffect(() => {
     void fetchAnime();
@@ -111,11 +180,19 @@ const AnimeWatchDetailPage = () => {
         }}
         component={(isLoaderRow, itemIndex) => {
           if (isLoaderRow) {
-            return <EpisodeCard malId={animeId} />;
+            return <EpisodeCard malId={animeId} state="unset" />;
           } else {
             const episode = actualEpisodeList.at(itemIndex);
             return episode ? (
               <EpisodeCard
+                onCancel={() =>
+                  handleCancelDownload(
+                    animeId,
+                    episode.id,
+                    episode.episodeStore?.infoHash,
+                  )
+                }
+                state={episode.episodeStore?.state ?? "unset"}
                 malId={animeId}
                 episode={episode.id}
                 title={episode.title_en}
@@ -130,7 +207,11 @@ const AnimeWatchDetailPage = () => {
                 magnetUri={episode.episodeStore?.magnetUri}
               />
             ) : (
-              <EpisodeCard malId={animeId} className="invisible" />
+              <EpisodeCard
+                malId={animeId}
+                state="unset"
+                className="invisible"
+              />
             );
           }
         }}

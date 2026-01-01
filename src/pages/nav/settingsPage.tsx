@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getVideoFolder, initSession } from "@/lib/tauri";
-import { TOKENS } from "@/services/ioc";
+import { TOKENS } from "@/services/tokens";
 import { UserStore } from "@/services/storeService";
 import { useInjection } from "brandi-react";
 import { RotateCcw } from "lucide-react";

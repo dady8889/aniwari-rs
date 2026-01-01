@@ -11,7 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { animeSettingsRoute } from "@/routes/anime";
-import { TOKENS } from "@/services/ioc";
+import { TOKENS } from "@/services/tokens";
 import { AnimeSettingStore } from "@/services/storeService";
 import { useInjection } from "brandi-react";
 import { RotateCcw } from "lucide-react";

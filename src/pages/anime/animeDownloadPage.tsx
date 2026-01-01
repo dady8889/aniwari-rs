@@ -18,7 +18,7 @@ import { ErrorEmpty } from "@/components/errorEmpty";
 import { animeDownloadRoute } from "@/routes/anime";
 import { beginDownload } from "@/lib/tauri";
 import { useInjection } from "brandi-react";
-import { TOKENS } from "@/services/ioc";
+import { TOKENS } from "@/services/tokens";
 import { useNavigate } from "@tanstack/react-router";
 import { useAnimeStore } from "@/hooks/useAnimeStore";
 import { useUserStore } from "@/hooks/useUserStore";
@@ -47,7 +47,7 @@ export const SpinnerEmpty = () => {
 
 const AnimeDownloadPage = (): JSX.Element => {
   const storeService = useInjection(TOKENS.storeService);
-  const navigate = useNavigate();
+  const navigate = animeDownloadRoute.useNavigate();
   const { magnetUri } = animeDownloadRoute.useSearch();
   const { animeId, episodeId } = animeDownloadRoute.useParams();
   const { animeStore } = useAnimeStore(animeId);
@@ -118,19 +118,19 @@ const AnimeDownloadPage = (): JSX.Element => {
       return;
     }
 
-    await storeService.setEpisodeFileMapping(
-      animeId,
-      episodeId,
-      fileMapping.find((m) => m.episode === episodeId)?.file,
-    );
+    const episodeStore = await storeService.getEpisode(animeId, episodeId);
+    if (episodeStore) {
+      episodeStore.targetFile = fileMapping.find(
+        (m) => m.episode === episodeId,
+      )?.file;
+      episodeStore.state = "downloading";
+      await storeService.setEpisode(episodeStore);
+    }
 
     await beginDownload(magnetUri, vaultPath, animeId, animeTitle);
 
     await navigate({
       to: "/anime/$animeId/watch",
-      params: {
-        animeId,
-      },
     });
   }, [magnetUri, animeId, userStore, animeStore, fileMapping]);
 

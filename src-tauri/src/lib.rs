@@ -74,6 +74,7 @@ pub fn run() {
             commands::get_torrent_info::cancel_get_torrent_info,
             commands::get_video_folder::get_video_folder,
             commands::begin_download::begin_download,
+            commands::cancel_download::cancel_download,
             commands::init_session::init_session
         ])
         .run(tauri::generate_context!())

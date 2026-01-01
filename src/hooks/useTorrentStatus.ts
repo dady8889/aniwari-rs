@@ -1,5 +1,5 @@
 import { TorrentStatusEvent } from "@/lib/tauri";
-import { TOKENS } from "@/services/ioc";
+import { TOKENS } from "@/services/tokens";
 import { useInjection } from "brandi-react";
 import { useEffect, useState } from "react";
 

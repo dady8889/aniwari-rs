@@ -3,7 +3,7 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGetAnime } from "@/hooks/useGetAnime";
 import { getTitle } from "@/lib/utils";
-import { TOKENS } from "@/services/ioc";
+import { TOKENS } from "@/services/tokens";
 import { useInjection } from "brandi-react";
 import React, { useCallback, useEffect, useState } from "react";
 import { ReturnNavButton } from "@/components/nav/returnNavButton";

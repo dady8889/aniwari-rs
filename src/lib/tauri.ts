@@ -148,3 +148,17 @@ export const initSession = (vaultPath: string): AsyncResult<void, Error> => {
 
   return Result.fromAsyncCatching(promise);
 };
+
+export const cancelDownload = (infoHash: string): AsyncResult<void, Error> => {
+  const promise: Promise<void> = invoke("cancel_download", {
+    info_hash: infoHash,
+  }).then(undefined, (err: AniwariError) => {
+    void error(JSON.stringify(err));
+    console.error(err);
+    throw new Error("Failed to cancel torrent download.", {
+      cause: err,
+    });
+  });
+
+  return Result.fromAsyncCatching(promise);
+};
