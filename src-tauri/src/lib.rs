@@ -19,7 +19,7 @@ pub fn run() {
                 // because we have implemented this mechanism using resources
                 // we can get all the handles to them and cancel them.
                 // for some reason, the impl for "close" function doesn't work
-                
+
                 for webview in window.webviews() {
                     let resources = webview.resources_table();
                     let names = resources
@@ -75,6 +75,7 @@ pub fn run() {
             commands::get_video_folder::get_video_folder,
             commands::begin_download::begin_download,
             commands::cancel_download::cancel_download,
+            commands::remove_torrent_data::remove_torrent_data,
             commands::init_session::init_session
         ])
         .run(tauri::generate_context!())

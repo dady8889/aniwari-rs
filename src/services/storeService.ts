@@ -5,6 +5,7 @@ import { AsyncResult } from "typescript-result";
 export interface FileMappingStore {
   file: string;
   episode?: number;
+  relativePath: string;
 }
 
 export interface UserStore {
@@ -158,9 +159,9 @@ export class StoreService {
     );
   }
 
-  async getEpisodeByInfoHash(infoHash: string) {
+  async getEpisodesByInfoHash(infoHash: string) {
     const episodeList = await this.getEpisodeList();
-    return episodeList.find((ep) => ep.infoHash === infoHash);
+    return episodeList.filter((ep) => ep.infoHash === infoHash);
   }
 
   async getAnimeEpisodes(malId: number): Promise<EpisodeStore[]> {

@@ -92,6 +92,7 @@ const BrowsePage = () => {
             const anime = animeList.at(animeIndex);
             return anime ? (
               <AnimeCard
+                key={anime.mal_id}
                 title={getTitle(anime)}
                 imageUrl={anime.images.jpg.image_url}
                 malId={anime.mal_id}

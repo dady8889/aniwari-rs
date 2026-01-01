@@ -126,6 +126,7 @@ const AnimeMagnetSearchPage = () => {
             const torrent = itemList.at(index);
             return torrent ? (
               <TorrentBar
+                key={torrent.infoHash}
                 chosen={chosenInfoHash === torrent.infoHash}
                 torrent={torrent}
                 onChosen={onChosenCallback}

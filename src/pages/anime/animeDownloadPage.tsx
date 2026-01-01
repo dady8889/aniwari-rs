@@ -19,7 +19,6 @@ import { animeDownloadRoute } from "@/routes/anime";
 import { beginDownload } from "@/lib/tauri";
 import { useInjection } from "brandi-react";
 import { TOKENS } from "@/services/tokens";
-import { useNavigate } from "@tanstack/react-router";
 import { useAnimeStore } from "@/hooks/useAnimeStore";
 import { useUserStore } from "@/hooks/useUserStore";
 import { FileMappingStore } from "@/services/storeService";
@@ -72,6 +71,7 @@ const AnimeDownloadPage = (): JSX.Element => {
       return {
         file: m.name,
         episode: idx === 0 ? episodeId : -1,
+        relativePath: m.path,
       };
     });
 
@@ -84,6 +84,7 @@ const AnimeDownloadPage = (): JSX.Element => {
           return {
             file: m.name,
             episode: m.name === foundFile.name ? episodeId : -1,
+            relativePath: m.path,
           };
         });
       }
@@ -122,7 +123,7 @@ const AnimeDownloadPage = (): JSX.Element => {
     if (episodeStore) {
       episodeStore.targetFile = fileMapping.find(
         (m) => m.episode === episodeId,
-      )?.file;
+      )?.relativePath;
       episodeStore.state = "downloading";
       await storeService.setEpisode(episodeStore);
     }

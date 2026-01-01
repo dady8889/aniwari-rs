@@ -149,13 +149,41 @@ export const initSession = (vaultPath: string): AsyncResult<void, Error> => {
   return Result.fromAsyncCatching(promise);
 };
 
-export const cancelDownload = (infoHash: string): AsyncResult<void, Error> => {
+export const cancelDownload = (
+  infoHash: string,
+  deleteFiles: boolean,
+): AsyncResult<void, Error> => {
   const promise: Promise<void> = invoke("cancel_download", {
     info_hash: infoHash,
+    delete_files: deleteFiles,
   }).then(undefined, (err: AniwariError) => {
     void error(JSON.stringify(err));
     console.error(err);
     throw new Error("Failed to cancel torrent download.", {
+      cause: err,
+    });
+  });
+
+  return Result.fromAsyncCatching(promise);
+};
+
+export const removeTorrentData = (
+  infoHash: string,
+  vaultPath: string,
+  animeId: number,
+  animeTitle: string,
+  relativePath: string,
+): AsyncResult<void, Error> => {
+  const promise: Promise<void> = invoke("remove_torrent_data", {
+    info_hash: infoHash,
+    vault_path: vaultPath,
+    anime_id: animeId,
+    anime_title: sanitiseLength(animeTitle),
+    relative_path: relativePath,
+  }).then(undefined, (err: AniwariError) => {
+    void error(JSON.stringify(err));
+    console.error(err);
+    throw new Error("Failed to remove torrent data.", {
       cause: err,
     });
   });

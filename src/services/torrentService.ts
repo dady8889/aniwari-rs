@@ -17,23 +17,26 @@ export class TorrentService {
     this._listeners = [];
     this._storeService = storeService;
 
-    void listen<TorrentStatusEvent>(
+    void listen<TorrentStatusEvent[]>(
       TAURI_EVENTS.torrentStatus,
       async (event) => {
-        this._torrentStatusCache = this._torrentStatusCache
-          .filter((x) => x.info_hash !== event.payload.info_hash)
-          .concat([event.payload]);
-        if (
-          event.payload.state == "finished" ||
-          event.payload.state == "seeding"
-        ) {
-          (await this._storeService.getEpisodeList())
-            .filter((e) => e.infoHash === event.payload.info_hash)
-            .forEach(async (e) => {
-              e.state = "pending";
-              await this._storeService.setEpisode(e);
-            });
+        const nextStatus = event.payload.sort((a, b) =>
+          a.info_hash.localeCompare(b.info_hash),
+        );
+
+        for (const event of nextStatus) {
+          if (event.state == "finished" || event.state == "seeding") {
+            (await this._storeService.getEpisodeList())
+              .filter((e) => e.infoHash === event.info_hash)
+              .forEach(async (e) => {
+                e.state = "pending";
+                await this._storeService.setEpisode(e);
+              });
+          }
         }
+
+        this._torrentStatusCache = nextStatus;
+
         this.emit();
       },
     );

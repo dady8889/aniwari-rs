@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 import { cardSize } from "./animeCard";
 import { Skeleton } from "./ui/skeleton";
 import { Link } from "@tanstack/react-router";
-import { Download, Play, Settings, X } from "lucide-react";
+import { Download, Play, Settings, Trash2, X } from "lucide-react";
 import { EpisodeState } from "@/services/storeService";
 
 export const EpisodeCard = ({
@@ -15,6 +15,7 @@ export const EpisodeCard = ({
   imageUrl,
   magnetUri,
   onCancel,
+  onDelete,
 }: {
   malId: number;
   state: EpisodeState;
@@ -25,6 +26,7 @@ export const EpisodeCard = ({
   imageUrl?: string;
   magnetUri?: string;
   onCancel?: () => void;
+  onDelete?: () => void;
 }) => {
   if (!episode) {
     return (
@@ -84,12 +86,23 @@ export const EpisodeCard = ({
           </button>
         )}
         {state == "pending" && (
-          <button
-            onClick={() => ({})}
-            className="cursor-pointer absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-[64px] w-[64px] transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
-          >
-            <Play className="text-secondary-foreground m-auto h-[32px] w-[32px]" />
-          </button>
+          <>
+            <button
+              onClick={() => ({})}
+              className="cursor-pointer absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-[64px] w-[64px] transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
+            >
+              <Play className="text-secondary-foreground m-auto h-[32px] w-[32px]" />
+            </button>
+            <button
+              onClick={onDelete}
+              className="cursor-pointer absolute top-0 right-0 bg-secondary h-[75px] w-[75px] rounded-tr-xl -m-px"
+              style={{
+                clipPath: "polygon(100% 100%, 0 0, 100% 0)",
+              }}
+            >
+              <Trash2 className="absolute text-secondary-foreground top-0 right-0 m-[5px] h-[32px] w-[32px]" />
+            </button>
+          </>
         )}
         {(state == "pending" || state == "prepared") && (
           <Link

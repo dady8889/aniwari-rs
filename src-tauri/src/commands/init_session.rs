@@ -3,7 +3,7 @@ use std::{path::Path, time::Duration};
 use libtorrent_rasterbar_rs::{LTSession, SaveStateFlags};
 use log::trace;
 use serde::Serialize;
-use tauri::{async_runtime, Emitter, Manager, Runtime};
+use tauri::{Emitter, EventTarget, Manager, Runtime, async_runtime};
 use tokio::{sync::Mutex, time};
 
 use crate::{error::AniwariError, state::AppState};
@@ -57,7 +57,9 @@ pub async fn init_session<R: Runtime>(
     let app_handle = app.app_handle().clone();
     state.session_query_task = Some(async_runtime::spawn(async move {
         let app = app_handle;
-        let mut interval = time::interval(Duration::from_millis(1000));
+        let mut interval = time::interval(Duration::from_secs(3));
+
+        trace!("init_session: initialized session_query_task");
 
         loop {
             {
@@ -82,47 +84,82 @@ pub async fn init_session<R: Runtime>(
                     // }
 
                     let torrent_status = session.get_all_torrent_status();
-                    for status in torrent_status.iter().fold(
-                        Vec::<&libtorrent_rasterbar_rs::TorrentStatus>::new(),
-                        |mut acc, x| {
-                            if !acc.iter().any(|f| f.info_hash == x.info_hash) {
-                                acc.push(x);
+                    let torrent_status_js = torrent_status
+                        .iter()
+                        .map(|t| TorrentStatus {
+                            info_hash: t.info_hash.clone(),
+                            name: t.name.clone(),
+                            progress: t.progress,
+                            state: match t.state {
+                                1 => "checking_files",
+                                2 => "downloading_metadata",
+                                3 => "downloading",
+                                4 => "finished",
+                                5 => "seeding",
+                                7 => "checking_resume_data",
+                                _ => "unknown",
                             }
-                            acc
-                        },
-                    ) {
-                        // the following trace causes big UI lags, don't run on release builds
-                        #[cfg(debug_assertions)]
+                            .to_string(),
+                        })
+                        .collect::<Vec<_>>();
+
+                    #[cfg(debug_assertions)]
+                    for status in &torrent_status {
                         trace!(
                             "lt: torrent status: progress={}, msg={}, has_metadata={}, infohash={}, state={}, name={}",
-                            status.progress.clone(),
-                            status.errc.clone(),
-                            status.has_metadata.clone(),
-                            status.info_hash.clone(),
-                            status.state.clone(),
-                            status.name.clone()
+                            status.progress,
+                            status.errc,
+                            status.has_metadata,
+                            status.info_hash,
+                            status.state,
+                            status.name
                         );
-
-                        app.emit(
-                            "torrent-status",
-                            TorrentStatus {
-                                info_hash: status.info_hash.clone(),
-                                name: status.name.clone(),
-                                progress: status.progress,
-                                state: match status.state {
-                                    1 => "checking_files",
-                                    2 => "downloading_metadata",
-                                    3 => "downloading",
-                                    4 => "finished",
-                                    5 => "seeding",
-                                    7 => "checking_resume_data",
-                                    _ => "unknown",
-                                }
-                                .to_string(),
-                            },
-                        )
-                        .unwrap();
                     }
+
+                    app.emit_to(EventTarget::app(), "torrent-status", torrent_status_js)
+                        .unwrap();
+
+                    // for status in torrent_status.iter().fold(
+                    //     Vec::<&libtorrent_rasterbar_rs::TorrentStatus>::new(),
+                    //     |mut acc, x| {
+                    //         if !acc.iter().any(|f| f.info_hash == x.info_hash) {
+                    //             acc.push(x);
+                    //         }
+                    //         acc
+                    //     },
+                    // ) {
+                    //     // the following trace causes big UI lags, don't run on release builds
+                    //     #[cfg(debug_assertions)]
+                    //     trace!(
+                    //         "lt: torrent status: progress={}, msg={}, has_metadata={}, infohash={}, state={}, name={}",
+                    //         status.progress.clone(),
+                    //         status.errc.clone(),
+                    //         status.has_metadata.clone(),
+                    //         status.info_hash.clone(),
+                    //         status.state.clone(),
+                    //         status.name.clone()
+                    //     );
+
+                    //     app.emit(
+                    //         "torrent-status",
+                    //         TorrentStatus {
+                    //             info_hash: status.info_hash.clone(),
+                    //             name: status.name.clone(),
+                    //             progress: status.progress,
+                    //             state: match status.state {
+                    //                 1 => "checking_files",
+                    //                 2 => "downloading_metadata",
+                    //                 3 => "downloading",
+                    //                 4 => "finished",
+                    //                 5 => "seeding",
+                    //                 7 => "checking_resume_data",
+                    //                 _ => "unknown",
+                    //             }
+                    //             .to_string(),
+                    //         },
+                    //     )
+                    //     .unwrap();
+                    // }
                 }
             }
         }

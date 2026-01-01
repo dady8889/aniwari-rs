@@ -15,7 +15,7 @@ import {
 } from "@/services/storeService";
 import { useInjection } from "brandi-react";
 import { useCallback, useEffect, useState } from "react";
-import { cancelDownload } from "@/lib/tauri";
+import { cancelDownload, removeTorrentData } from "@/lib/tauri";
 
 interface Episode {
   id: number;
@@ -90,7 +90,7 @@ const AnimeWatchDetailPage = () => {
       if (!infoHash) {
         return;
       }
-      await cancelDownload(infoHash);
+      await cancelDownload(infoHash, true);
       const episodeStore = await storeService.getEpisode(animeId, episodeId);
       if (episodeStore) {
         episodeStore.state = "prepared";
@@ -107,6 +107,44 @@ const AnimeWatchDetailPage = () => {
       }
     },
     [actualEpisodeList, storeService, setActualEpisodeList],
+  );
+
+  const handleDeleteEpisode = useCallback(
+    async (animeId: number, episodeId: number, infoHash?: string) => {
+      const vaultPath = (await storeService.getUserStore())?.vaultPath;
+      const episodeStore = await storeService.getEpisode(animeId, episodeId);
+      const animeStore = await storeService.getAnime(animeId);
+
+      if (
+        !vaultPath ||
+        !infoHash ||
+        !animeStore ||
+        !episodeStore ||
+        !episodeStore.targetFile
+      ) {
+        throw new Error("Invalid arguments for episode delete.");
+      }
+
+      await removeTorrentData(
+        infoHash,
+        vaultPath,
+        animeId,
+        animeStore.title,
+        episodeStore.targetFile,
+      );
+
+      episodeStore.state = "prepared";
+      await storeService.setEpisode(episodeStore);
+
+      const actualEpisodeIndex = actualEpisodeList.findIndex(
+        (ep) => ep.id === episodeId,
+      );
+      if (actualEpisodeIndex >= 0) {
+        actualEpisodeList[actualEpisodeIndex].episodeStore = episodeStore;
+        setActualEpisodeList([...actualEpisodeList]);
+      }
+    },
+    [storeService, actualEpisodeList, setActualEpisodeList],
   );
 
   useEffect(() => {
@@ -185,8 +223,16 @@ const AnimeWatchDetailPage = () => {
             const episode = actualEpisodeList.at(itemIndex);
             return episode ? (
               <EpisodeCard
+                key={episode.id}
                 onCancel={() =>
                   handleCancelDownload(
+                    animeId,
+                    episode.id,
+                    episode.episodeStore?.infoHash,
+                  )
+                }
+                onDelete={() =>
+                  handleDeleteEpisode(
                     animeId,
                     episode.id,
                     episode.episodeStore?.infoHash,

@@ -21,5 +21,6 @@ export const useTorrentStatus = () => {
 
   return {
     torrentStatus,
+    setTorrentStatus,
   };
 };

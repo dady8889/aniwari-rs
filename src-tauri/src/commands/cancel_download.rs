@@ -8,6 +8,7 @@ use crate::{error::AniwariError, state::AppState};
 pub async fn cancel_download(
     state: State<'_, Mutex<AppState>>,
     info_hash: String,
+    delete_files: bool,
 ) -> Result<(), AniwariError> {
     let mut state_ref = state.lock().await;
 
@@ -16,9 +17,12 @@ pub async fn cancel_download(
         .as_mut()
         .ok_or("Session not initialized.")?;
 
-    session.remove_torrent(&info_hash, true);
+    session.remove_torrent(&info_hash, delete_files);
 
-    trace!("cancel_download: cancelled torrent={}", &info_hash);
+    trace!(
+        "cancel_download: cancelled torrent={}, delete_files={}",
+        &info_hash, delete_files
+    );
 
     Ok(())
 }

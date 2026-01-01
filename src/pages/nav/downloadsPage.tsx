@@ -2,9 +2,20 @@ import { TorrentStatusRow } from "@/components/torrentStatusRow";
 import { Skeleton } from "@/components/ui/skeleton";
 import { VirtualizedTable } from "@/components/virtualizedTable";
 import { useTorrentStatus } from "@/hooks/useTorrentStatus";
+import { useCallback } from "react";
 
 const DownloadsPage = () => {
-  const { torrentStatus } = useTorrentStatus();
+  const { torrentStatus, setTorrentStatus } = useTorrentStatus();
+
+  const handleDelete = useCallback(
+    (infoHash: string) => {
+      // optimistic update
+      setTorrentStatus([
+        ...torrentStatus.filter((e) => e.info_hash !== infoHash),
+      ]);
+    },
+    [torrentStatus, setTorrentStatus],
+  );
 
   return (
     <div className="flex flex-col p-5 overflow-hidden">
@@ -20,6 +31,8 @@ const DownloadsPage = () => {
               title={torrent.name}
               progress={torrent.progress}
               state={torrent.state}
+              infoHash={torrent.info_hash}
+              onDelete={() => handleDelete(torrent.info_hash)}
             />
           ) : (
             <Skeleton className="h-8 w-full" />

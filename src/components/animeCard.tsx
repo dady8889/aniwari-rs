@@ -93,10 +93,7 @@ export const AnimeCard = ({
             <Settings className="absolute text-secondary-foreground top-0 left-0 m-[5px] h-[32px] w-[32px]" />
           </Link>
           <button
-            onClick={async (e) => {
-              e.preventDefault();
-              await handleDelete();
-            }}
+            onClick={handleDelete}
             className="cursor-pointer absolute top-0 right-0 bg-secondary h-[75px] w-[75px] rounded-tr-xl -m-px"
             style={{
               clipPath: "polygon(100% 100%, 0 0, 100% 0)",
