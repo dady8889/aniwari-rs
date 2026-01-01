@@ -1,5 +1,33 @@
+import { TorrentStatusRow } from "@/components/torrentStatusRow";
+import { Skeleton } from "@/components/ui/skeleton";
+import { VirtualizedTable } from "@/components/virtualizedTable";
+import { useTorrentStatus } from "@/hooks/useTorrentStatus";
+
 const DownloadsPage = () => {
-  return <></>;
+  const { torrentStatus } = useTorrentStatus();
+
+  return (
+    <div className="flex flex-col p-5 overflow-hidden">
+      <VirtualizedTable
+        itemHeight={32}
+        itemCount={torrentStatus.length}
+        overscan={2}
+        component={(_, index) => {
+          const torrent = torrentStatus.at(index);
+          return torrent ? (
+            <TorrentStatusRow
+              key={torrent.info_hash}
+              title={torrent.name}
+              progress={torrent.progress}
+              state={torrent.state}
+            />
+          ) : (
+            <Skeleton className="h-8 w-full" />
+          );
+        }}
+      />
+    </div>
+  );
 };
 
 export default DownloadsPage;

@@ -1,11 +1,21 @@
-use std::path::Path;
+use std::{path::Path, time::Duration};
 
 use libtorrent_rasterbar_rs::{LTSession, SaveStateFlags};
 use log::trace;
-use tauri::{Manager, Runtime};
-use tokio::sync::Mutex;
+use serde::Serialize;
+use tauri::{async_runtime, Emitter, Manager, Runtime};
+use tokio::{sync::Mutex, time};
 
 use crate::{error::AniwariError, state::AppState};
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "snake_case")]
+struct TorrentStatus {
+    info_hash: String,
+    name: String,
+    progress: f32,
+    state: String,
+}
 
 #[tauri::command(rename_all = "snake_case")]
 pub async fn init_session<R: Runtime>(
@@ -45,11 +55,13 @@ pub async fn init_session<R: Runtime>(
     state.session = Some(session);
 
     let app_handle = app.app_handle().clone();
-    state.session_query_task = Some(tokio::spawn(async {
+    state.session_query_task = Some(async_runtime::spawn(async move {
         let app = app_handle;
+        let mut interval = time::interval(Duration::from_millis(1000));
 
         loop {
             {
+                interval.tick().await;
                 let state = app.try_state::<Mutex<AppState>>().unwrap();
                 let mut state = state.lock().await;
                 let session = state.session.as_mut();
@@ -60,31 +72,59 @@ pub async fn init_session<R: Runtime>(
                     //     trace!("lt: log: {:?}", log);
                     // }
 
-                    let torrents = session.get_torrents();
-                    for torrent in torrents {
-                        trace!(
-                            "lt: torrent: infohash={}, name={}",
-                            torrent.info_hash,
-                            torrent.name
-                        );
-                    }
+                    // let torrents = session.get_torrents();
+                    // for torrent in torrents {
+                    //     trace!(
+                    //         "lt: torrent: infohash={}, name={}",
+                    //         torrent.info_hash,
+                    //         torrent.name
+                    //     );
+                    // }
 
                     let torrent_status = session.get_all_torrent_status();
-                    for status in torrent_status {
+                    for status in torrent_status.iter().fold(
+                        Vec::<&libtorrent_rasterbar_rs::TorrentStatus>::new(),
+                        |mut acc, x| {
+                            if !acc.iter().any(|f| f.info_hash == x.info_hash) {
+                                acc.push(x);
+                            }
+                            acc
+                        },
+                    ) {
+                        // the following trace causes big UI lags, don't run on release builds
+                        #[cfg(debug_assertions)]
                         trace!(
                             "lt: torrent status: progress={}, msg={}, has_metadata={}, infohash={}, state={}, name={}",
-                            status.progress,
-                            status.errc,
-                            status.has_metadata,
-                            status.info_hash,
-                            status.state,
-                            status.name
+                            status.progress.clone(),
+                            status.errc.clone(),
+                            status.has_metadata.clone(),
+                            status.info_hash.clone(),
+                            status.state.clone(),
+                            status.name.clone()
                         );
+
+                        app.emit(
+                            "torrent-status",
+                            TorrentStatus {
+                                info_hash: status.info_hash.clone(),
+                                name: status.name.clone(),
+                                progress: status.progress,
+                                state: match status.state {
+                                    1 => "checking_files",
+                                    2 => "downloading_metadata",
+                                    3 => "downloading",
+                                    4 => "finished",
+                                    5 => "seeding",
+                                    7 => "checking_resume_data",
+                                    _ => "unknown",
+                                }
+                                .to_string(),
+                            },
+                        )
+                        .unwrap();
                     }
                 }
             }
-
-            tokio::time::sleep(std::time::Duration::from_secs(1)).await;
         }
     }));
 

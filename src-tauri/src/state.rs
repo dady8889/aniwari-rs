@@ -1,8 +1,9 @@
 use libtorrent_rasterbar_rs::LTSession;
+use tauri::async_runtime;
 
 pub struct AppState {
     pub session: Option<LTSession>,
-    pub session_query_task: Option<tokio::task::JoinHandle<()>>,
+    pub session_query_task: Option<async_runtime::JoinHandle<()>>,
 }
 
 impl Default for AppState {

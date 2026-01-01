@@ -46,12 +46,12 @@ export const TorrentBar = ({
             Browse
           </Button>
         </div>
-        <p className="w-20">{torrent.sizeString}</p>
-        <p className="w-10 flex">
+        <p className="min-w-20">{torrent.sizeString}</p>
+        <p className="min-w-10 flex">
           <ArrowUp />
           {torrent.seeders}
         </p>
-        <p className="w-10 flex">
+        <p className="min-w-10 flex">
           <ArrowDown />
           {torrent.leechers}
         </p>

@@ -4,6 +4,24 @@ import { error } from "@tauri-apps/plugin-log";
 
 const sanitiseLength = (str: string) => str.substring(0, 15);
 
+export const TAURI_EVENTS = { torrentStatus: "torrent-status" };
+
+export type TorrentState =
+  | "checking_files"
+  | "downloading_metadata"
+  | "downloading"
+  | "finished"
+  | "seeding"
+  | "checking_resume_data"
+  | "unknown";
+
+export interface TorrentStatusEvent {
+  info_hash: string;
+  name: string;
+  progress: number;
+  state: TorrentState;
+}
+
 export interface TorrentFileInfo {
   name: string;
   path: string;
