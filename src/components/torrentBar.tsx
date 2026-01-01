@@ -29,14 +29,14 @@ export const TorrentBar = ({
     <div className="flex w-full pe-2 items-center">
       <div
         ref={containerRef}
-        className="flex-1 overflow-hidden whitespace-nowrap me-5"
+        className="flex-1 overflow-hidden whitespace-nowrap me-3"
       >
         <span className={isOverflowing ? "hover:marquee" : ""}>
           {torrent.title}
         </span>
       </div>
       <div className="flex items-center">
-        <div className="flex mr-4 bg-secondary rounded-md">
+        <div className="flex mr-1 bg-secondary rounded-md">
           <Button size={"sm"} variant="secondary" onClick={handleChooseTorrent}>
             {chosen ? <Star className="fill-accent-foreground" /> : <Star />}
             Choose
@@ -46,12 +46,12 @@ export const TorrentBar = ({
             Browse
           </Button>
         </div>
-        <p className="min-w-20">{torrent.sizeString}</p>
-        <p className="min-w-10 flex">
+        <p className="min-w-20 text-center">{torrent.sizeString}</p>
+        <p className="min-w-12 flex">
           <ArrowUp />
           {torrent.seeders}
         </p>
-        <p className="min-w-10 flex">
+        <p className="min-w-12 flex">
           <ArrowDown />
           {torrent.leechers}
         </p>
