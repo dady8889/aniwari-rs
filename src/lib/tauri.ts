@@ -190,3 +190,25 @@ export const removeTorrentData = (
 
   return Result.fromAsyncCatching(promise);
 };
+
+export const openAnime = (
+  vaultPath: string,
+  animeId: number,
+  animeTitle: string,
+  relativePath: string,
+): AsyncResult<void, Error> => {
+  const promise: Promise<void> = invoke("open_anime", {
+    vault_path: vaultPath,
+    anime_id: animeId,
+    anime_title: sanitiseLength(animeTitle),
+    relative_path: relativePath,
+  }).then(undefined, (err: AniwariError) => {
+    void error(JSON.stringify(err));
+    console.error(err);
+    throw new Error("Failed to open anime.", {
+      cause: err,
+    });
+  });
+
+  return Result.fromAsyncCatching(promise);
+};

@@ -4,3 +4,4 @@ pub mod begin_download;
 pub mod init_session;
 pub mod cancel_download;
 pub mod remove_torrent_data;
+pub mod open_anime;

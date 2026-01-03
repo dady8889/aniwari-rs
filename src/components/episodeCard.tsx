@@ -16,6 +16,7 @@ export const EpisodeCard = ({
   magnetUri,
   onCancel,
   onDelete,
+  onPlay,
 }: {
   malId: number;
   state: EpisodeState;
@@ -27,6 +28,7 @@ export const EpisodeCard = ({
   magnetUri?: string;
   onCancel?: () => void;
   onDelete?: () => void;
+  onPlay?: () => void;
 }) => {
   if (!episode) {
     return (
@@ -88,7 +90,7 @@ export const EpisodeCard = ({
         {state == "pending" && (
           <>
             <button
-              onClick={() => ({})}
+              onClick={onPlay}
               className="cursor-pointer absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-[64px] w-[64px] transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
             >
               <Play className="text-secondary-foreground m-auto h-[32px] w-[32px]" />

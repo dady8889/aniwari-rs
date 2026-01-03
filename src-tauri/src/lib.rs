@@ -76,7 +76,8 @@ pub fn run() {
             commands::begin_download::begin_download,
             commands::cancel_download::cancel_download,
             commands::remove_torrent_data::remove_torrent_data,
-            commands::init_session::init_session
+            commands::init_session::init_session,
+            commands::open_anime::open_anime
         ])
         .run(tauri::generate_context!())
         .expect("Error while running tauri application.");

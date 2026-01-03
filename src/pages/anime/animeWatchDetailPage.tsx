@@ -15,7 +15,7 @@ import {
 } from "@/services/storeService";
 import { useInjection } from "brandi-react";
 import { useCallback, useEffect, useState } from "react";
-import { cancelDownload, removeTorrentData } from "@/lib/tauri";
+import { cancelDownload, openAnime, removeTorrentData } from "@/lib/tauri";
 
 interface Episode {
   id: number;
@@ -147,6 +147,30 @@ const AnimeWatchDetailPage = () => {
     [storeService, actualEpisodeList, setActualEpisodeList],
   );
 
+  const handlePlayEpisode = useCallback(
+    async (animeId: number, episodeId: number) => {
+      const vaultPath = (await storeService.getUserStore())?.vaultPath;
+      const episodeStore = await storeService.getEpisode(animeId, episodeId);
+      const animeStore = await storeService.getAnime(animeId);
+
+      if (
+        !vaultPath ||
+        !animeStore ||
+        !episodeStore ||
+        !episodeStore.targetFile
+      ) {
+        throw new Error("Invalid arguments for anime open.");
+      }
+      await openAnime(
+        vaultPath,
+        animeId,
+        animeStore.title,
+        episodeStore.targetFile,
+      );
+    },
+    [],
+  );
+
   useEffect(() => {
     void fetchAnime();
     void fetchEpisodes(animeId);
@@ -238,6 +262,7 @@ const AnimeWatchDetailPage = () => {
                     episode.episodeStore?.infoHash,
                   )
                 }
+                onPlay={() => handlePlayEpisode(animeId, episode.id)}
                 state={episode.episodeStore?.state ?? "unset"}
                 malId={animeId}
                 episode={episode.id}

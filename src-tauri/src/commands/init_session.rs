@@ -118,48 +118,6 @@ pub async fn init_session<R: Runtime>(
 
                     app.emit_to(EventTarget::app(), "torrent-status", torrent_status_js)
                         .unwrap();
-
-                    // for status in torrent_status.iter().fold(
-                    //     Vec::<&libtorrent_rasterbar_rs::TorrentStatus>::new(),
-                    //     |mut acc, x| {
-                    //         if !acc.iter().any(|f| f.info_hash == x.info_hash) {
-                    //             acc.push(x);
-                    //         }
-                    //         acc
-                    //     },
-                    // ) {
-                    //     // the following trace causes big UI lags, don't run on release builds
-                    //     #[cfg(debug_assertions)]
-                    //     trace!(
-                    //         "lt: torrent status: progress={}, msg={}, has_metadata={}, infohash={}, state={}, name={}",
-                    //         status.progress.clone(),
-                    //         status.errc.clone(),
-                    //         status.has_metadata.clone(),
-                    //         status.info_hash.clone(),
-                    //         status.state.clone(),
-                    //         status.name.clone()
-                    //     );
-
-                    //     app.emit(
-                    //         "torrent-status",
-                    //         TorrentStatus {
-                    //             info_hash: status.info_hash.clone(),
-                    //             name: status.name.clone(),
-                    //             progress: status.progress,
-                    //             state: match status.state {
-                    //                 1 => "checking_files",
-                    //                 2 => "downloading_metadata",
-                    //                 3 => "downloading",
-                    //                 4 => "finished",
-                    //                 5 => "seeding",
-                    //                 7 => "checking_resume_data",
-                    //                 _ => "unknown",
-                    //             }
-                    //             .to_string(),
-                    //         },
-                    //     )
-                    //     .unwrap();
-                    // }
                 }
             }
         }
