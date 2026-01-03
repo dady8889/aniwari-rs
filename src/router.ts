@@ -15,6 +15,7 @@ import {
   animeMagnetSearchRoute,
   animeRoute,
   animeSettingsRoute,
+  animeWatchEpisodeRoute,
 } from "./routes/anime";
 
 const navRouteTree = navRoute.addChildren([
@@ -31,6 +32,7 @@ const animeRouteTree = animeRoute.addChildren([
   animeDownloadRoute,
   animeMagnetSearchRoute,
   animeSettingsRoute,
+  animeWatchEpisodeRoute,
 ]);
 
 const routeTree = rootRoute.addChildren([

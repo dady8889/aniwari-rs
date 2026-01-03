@@ -31,6 +31,7 @@ const AnimeWatchDetailPage = () => {
   const nyaaService = useInjection(TOKENS.nyaaService);
   const torrentService = useInjection(TOKENS.torrentService);
   const { animeId } = animeDetailWatchRoute.useParams();
+  const navigate = animeDetailWatchRoute.useNavigate();
   const [actualEpisodeList, setActualEpisodeList] = useState<Episode[]>([]);
   const [animeSetting, setAnimeSetting] = useState<AnimeSettingStore>({
     malId: animeId,
@@ -161,12 +162,20 @@ const AnimeWatchDetailPage = () => {
       ) {
         throw new Error("Invalid arguments for anime open.");
       }
+
       await openAnime(
         vaultPath,
         animeId,
         animeStore.title,
         episodeStore.targetFile,
       );
+
+      await navigate({
+        to: "/anime/$animeId/watch/$episodeId",
+        params: {
+          episodeId: episodeId,
+        },
+      });
     },
     [],
   );
@@ -224,7 +233,13 @@ const AnimeWatchDetailPage = () => {
   ) : (
     <div className="flex flex-col p-5 overflow-hidden">
       <FloatingNav>
-        <ReturnNavButton />
+        <ReturnNavButton
+          onClick={async () => {
+            await navigate({
+              to: "/watchlist",
+            });
+          }}
+        />
       </FloatingNav>
 
       <VirtualizedGrid
@@ -248,6 +263,7 @@ const AnimeWatchDetailPage = () => {
             return episode ? (
               <EpisodeCard
                 key={episode.id}
+                watched={episode.episodeStore?.whenFinished !== undefined}
                 onCancel={() =>
                   handleCancelDownload(
                     animeId,

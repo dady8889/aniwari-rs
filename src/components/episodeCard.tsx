@@ -17,9 +17,11 @@ export const EpisodeCard = ({
   onCancel,
   onDelete,
   onPlay,
+  watched,
 }: {
   malId: number;
   state: EpisodeState;
+  watched?: boolean;
   episode?: number;
   className?: string;
   title?: string;
@@ -35,6 +37,14 @@ export const EpisodeCard = ({
       <Skeleton className={cn(className, "rounded-xl")} style={cardSize} />
     );
   }
+
+  const tintClass =
+    watched === undefined
+      ? "bg-linear-to-t from-primary via-transparent to-primary"
+      : watched
+        ? "bg-linear-to-t from-primary via-transparent to-green-800/75"
+        : "bg-linear-to-t from-primary via-transparent to-yellow-800/75";
+
   return (
     <div
       className={cn(
@@ -43,7 +53,12 @@ export const EpisodeCard = ({
       )}
       style={cardSize}
     >
-      <div className="absolute rounded-xl top-0 left-0 h-full w-full bg-linear-to-t from-primary via-transparent to-primary"></div>
+      <div
+        className={cn(
+          tintClass,
+          "absolute rounded-xl top-0 left-0 h-full w-full",
+        )}
+      ></div>
       <img
         className="z-0 rounded-xl h-full w-full object-cover bg-primary"
         src={imageUrl}
@@ -87,7 +102,7 @@ export const EpisodeCard = ({
             <X className="text-secondary-foreground m-auto h-[32px] w-[32px]" />
           </button>
         )}
-        {state == "pending" && (
+        {(state == "pending" || state == "watched") && (
           <>
             <button
               onClick={onPlay}

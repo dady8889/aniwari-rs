@@ -20,6 +20,8 @@ export interface TorrentStatusEvent {
   name: string;
   progress: number;
   state: TorrentState;
+  paused: boolean;
+  seed_ratio: number;
 }
 
 export interface TorrentFileInfo {
@@ -206,6 +208,34 @@ export const openAnime = (
     void error(JSON.stringify(err));
     console.error(err);
     throw new Error("Failed to open anime.", {
+      cause: err,
+    });
+  });
+
+  return Result.fromAsyncCatching(promise);
+};
+
+export const pauseTorrent = (infoHash: string): AsyncResult<void, Error> => {
+  const promise: Promise<void> = invoke("pause_torrent", {
+    info_hash: infoHash,
+  }).then(undefined, (err: AniwariError) => {
+    void error(JSON.stringify(err));
+    console.error(err);
+    throw new Error("Failed to pause torrent.", {
+      cause: err,
+    });
+  });
+
+  return Result.fromAsyncCatching(promise);
+};
+
+export const resumeTorrent = (infoHash: string): AsyncResult<void, Error> => {
+  const promise: Promise<void> = invoke("resume_torrent", {
+    info_hash: infoHash,
+  }).then(undefined, (err: AniwariError) => {
+    void error(JSON.stringify(err));
+    console.error(err);
+    throw new Error("Failed to resume torrent.", {
       cause: err,
     });
   });

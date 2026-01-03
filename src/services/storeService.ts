@@ -40,6 +40,7 @@ export interface EpisodeStore {
   infoHash?: string;
   searchString?: string;
   targetFile?: string;
+  whenFinished?: Date;
 }
 
 const KEYS = {

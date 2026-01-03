@@ -1,0 +1,107 @@
+import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { useAnimeStore } from "@/hooks/useAnimeStore";
+import { openAnime } from "@/lib/tauri";
+import { animeWatchEpisodeRoute } from "@/routes/anime";
+import { TOKENS } from "@/services/tokens";
+import { useInjection } from "brandi-react";
+import { Tv, RotateCcw } from "lucide-react";
+import { useCallback } from "react";
+
+const AnimeWatchEpisodePage = () => {
+  const storeService = useInjection(TOKENS.storeService);
+  const { animeId, episodeId } = animeWatchEpisodeRoute.useParams();
+  const navigate = animeWatchEpisodeRoute.useNavigate();
+  const { animeStore } = useAnimeStore(animeId);
+
+  const handleFinish = useCallback(async () => {
+    const episodeStore = await storeService.getEpisode(animeId, episodeId);
+    if (!episodeStore) {
+      throw new Error("Invalid episode.");
+    }
+
+    episodeStore.state = "watched";
+    episodeStore.whenFinished = new Date();
+    await storeService.setEpisode(episodeStore);
+
+    await navigate({
+      to: "/anime/$animeId/watch",
+    });
+  }, [navigate]);
+
+  const handleCancel = useCallback(async () => {
+    await navigate({
+      to: "/anime/$animeId/watch",
+    });
+  }, [navigate]);
+
+  const handleStartAgain = useCallback(async () => {
+    const vaultPath = (await storeService.getUserStore())?.vaultPath;
+    const episodeStore = await storeService.getEpisode(animeId, episodeId);
+    const animeStore = await storeService.getAnime(animeId);
+
+    if (
+      !vaultPath ||
+      !animeStore ||
+      !episodeStore ||
+      !episodeStore.targetFile
+    ) {
+      throw new Error("Invalid arguments for anime open.");
+    }
+
+    await openAnime(
+      vaultPath,
+      animeId,
+      animeStore.title,
+      episodeStore.targetFile,
+    );
+  }, [storeService, animeId, episodeId]);
+
+  return (
+    <Empty className="w-full">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Tv className="size-8" />
+        </EmptyMedia>
+        <EmptyTitle>
+          You are currently watching {animeStore?.title} Episode {episodeId}
+        </EmptyTitle>
+        <EmptyDescription>
+          When you have finished, click below to save your progress and return
+          to your watchlist.
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <div className="flex gap-2">
+          <Button className="cursor-pointer" onClick={handleFinish}>
+            Finish
+          </Button>
+          <Button
+            className="cursor-pointer"
+            variant="outline"
+            onClick={handleStartAgain}
+          >
+            <RotateCcw />
+            Start again
+          </Button>
+          <Button
+            className="cursor-pointer"
+            variant="outline"
+            onClick={handleCancel}
+          >
+            Cancel
+          </Button>
+        </div>
+      </EmptyContent>
+    </Empty>
+  );
+};
+
+export default AnimeWatchEpisodePage;

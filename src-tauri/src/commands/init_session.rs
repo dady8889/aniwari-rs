@@ -1,6 +1,6 @@
-use std::{path::Path, time::Duration};
+use std::{ops::Div, path::Path, time::Duration};
 
-use libtorrent_rasterbar_rs::{LTSession, SaveStateFlags};
+use libtorrent_rasterbar_rs::{LTSession, SaveStateFlags, TorrentFlags};
 use log::trace;
 use serde::Serialize;
 use tauri::{Emitter, EventTarget, Manager, Runtime, async_runtime};
@@ -15,6 +15,8 @@ struct TorrentStatus {
     name: String,
     progress: f32,
     state: String,
+    paused: bool,
+    seed_ratio: f32,
 }
 
 #[tauri::command(rename_all = "snake_case")]
@@ -100,19 +102,26 @@ pub async fn init_session<R: Runtime>(
                                 _ => "unknown",
                             }
                             .to_string(),
+                            paused: TorrentFlags::from_bits(t.flags)
+                                .map(|flags| flags.contains(TorrentFlags::paused))
+                                .unwrap_or(false),
+                            seed_ratio: (t.all_time_upload as f32).div(t.all_time_download as f32),
                         })
                         .collect::<Vec<_>>();
 
                     #[cfg(debug_assertions)]
                     for status in &torrent_status {
                         trace!(
-                            "lt: torrent status: progress={}, msg={}, has_metadata={}, infohash={}, state={}, name={}",
+                            "lt: torrent status: progress={}, msg={}, has_metadata={}, infohash={}, state={}, name={}, total_download={}, total_upload={}, ratio={}",
                             status.progress,
                             status.errc,
                             status.has_metadata,
                             status.info_hash,
                             status.state,
-                            status.name
+                            status.name,
+                            status.all_time_download,
+                            status.all_time_upload,
+                            (status.all_time_upload as f32).div(status.all_time_download as f32)
                         );
                     }
 

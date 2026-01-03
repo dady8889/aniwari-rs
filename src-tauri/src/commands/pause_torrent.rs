@@ -1,0 +1,29 @@
+use log::trace;
+use tauri::State;
+use tokio::sync::Mutex;
+
+use crate::{error::AniwariError, state::AppState};
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn pause_torrent(
+    state: State<'_, Mutex<AppState>>,
+    info_hash: String,
+) -> Result<(), AniwariError> {
+    let mut state_ref = state.lock().await;
+
+    let session = state_ref
+        .session
+        .as_mut()
+        .ok_or("Session not initialized.")?;
+
+    let torrent_handle = session.get_torrent_handle(&info_hash);
+    if !torrent_handle.is_valid() {
+        return Err(AniwariError::new("Cannot pause torrent, handle not found."));
+    }
+
+    torrent_handle.pause();
+
+    trace!("pause_torrent: paused torrent={}", &info_hash);
+
+    Ok(())
+}

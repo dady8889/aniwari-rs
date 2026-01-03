@@ -3,14 +3,18 @@ import { ArrowLeft } from "lucide-react";
 import { useCallback } from "react";
 import { FloatingNavButton } from "./floatingNavButton";
 
-export const ReturnNavButton = (): JSX.Element => {
+export const ReturnNavButton = ({
+  onClick,
+}: {
+  onClick?: () => void;
+}): JSX.Element => {
   const router = useRouter();
   const goBack = useCallback(() => {
     router.history.back();
   }, [router]);
 
   return router.history.canGoBack() ? (
-    <FloatingNavButton onClick={goBack}>
+    <FloatingNavButton onClick={onClick ?? goBack}>
       <ArrowLeft size={32} />
     </FloatingNavButton>
   ) : (
