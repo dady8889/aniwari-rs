@@ -29,6 +29,9 @@ export class TorrentService {
             (await this._storeService.getEpisodeList())
               .filter((e) => e.infoHash === event.info_hash)
               .forEach(async (e) => {
+                if (e.state !== "downloading") {
+                  return;
+                }
                 e.state = "pending";
                 await this._storeService.setEpisode(e);
               });
