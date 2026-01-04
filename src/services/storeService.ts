@@ -10,6 +10,9 @@ export interface FileMappingStore {
 
 export interface UserStore {
   vaultPath: string;
+  maxSeedRatio?: number;
+  maxDownloadSpeed?: number;
+  maxUploadSpeed?: number;
 }
 
 export interface AnimeListStore {

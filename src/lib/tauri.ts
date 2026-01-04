@@ -137,9 +137,15 @@ export const beginDownload = (
   return Result.fromAsyncCatching(promise);
 };
 
-export const initSession = (vaultPath: string): AsyncResult<void, Error> => {
+export const initSession = (
+  vaultPath: string,
+  uploadRateLimit: number,
+  downloadRateLimit: number,
+): AsyncResult<void, Error> => {
   const promise: Promise<void> = invoke("init_session", {
     vault_path: vaultPath,
+    upload_rate_limit: uploadRateLimit,
+    download_rate_limit: downloadRateLimit,
   }).then(undefined, (err: AniwariError) => {
     void error(JSON.stringify(err));
     console.error(err);

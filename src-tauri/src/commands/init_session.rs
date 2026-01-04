@@ -1,4 +1,8 @@
-use std::{ops::Div, path::Path, time::Duration};
+use std::{
+    ops::{Div, Mul},
+    path::Path,
+    time::Duration,
+};
 
 use libtorrent_rasterbar_rs::{LTSession, SaveStateFlags, TorrentFlags};
 use log::trace;
@@ -23,6 +27,8 @@ struct TorrentStatus {
 pub async fn init_session<R: Runtime>(
     app: tauri::AppHandle<R>,
     vault_path: String,
+    upload_rate_limit: u32,
+    download_rate_limit: u32,
 ) -> Result<(), AniwariError> {
     let state = app
         .try_state::<Mutex<AppState>>()
@@ -34,7 +40,16 @@ pub async fn init_session<R: Runtime>(
     let session = LTSession::new(
         false,
         false,
-        &[],
+        &[
+            (
+                "download_rate_limit",
+                &download_rate_limit.mul(1000).to_string(),
+            ),
+            (
+                "upload_rate_limit",
+                &upload_rate_limit.mul(1000).to_string(),
+            ),
+        ],
         SaveStateFlags::save_dht_state.bits(),
         vault_path
             .join("session")

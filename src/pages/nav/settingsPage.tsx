@@ -25,31 +25,32 @@ const SettingsPage = () => {
 
     await storeService.setUserStore(userStore);
 
-    // reinitialize session with new vault path
-    if (userStore.vaultPath !== currentUserStore?.vaultPath) {
-      await initSession(userStore.vaultPath);
+    // reinitialize session with new session parameters
+    if (
+      userStore.vaultPath !== currentUserStore?.vaultPath ||
+      userStore.maxUploadSpeed !== currentUserStore?.maxUploadSpeed ||
+      userStore.maxDownloadSpeed !== currentUserStore?.maxDownloadSpeed
+    ) {
+      await initSession(
+        userStore.vaultPath,
+        userStore.maxUploadSpeed ?? 0,
+        userStore.maxDownloadSpeed ?? 0,
+      );
     }
   }, [userStore, storeService]);
 
   const saveSettingsDebounced = useDebouncedCallback(saveSettings, 500);
 
-  const resetVaultPath = useCallback(async () => {
-    setUserStore({
-      ...userStore,
-      vaultPath: await getVideoFolder("Aniwari").getOrThrow(),
-    });
-    await saveSettingsDebounced();
-  }, []);
-
-  const changeVaultPath = useCallback(
-    async (newPath: string) => {
-      setUserStore({
-        ...userStore,
-        vaultPath: newPath,
-      });
+  const setSetting = useCallback(
+    async (onSet: (userStore: UserStore) => void) => {
+      if (!userStore) {
+        return;
+      }
+      onSet(userStore);
+      setUserStore({ ...userStore });
       await saveSettingsDebounced();
     },
-    [userStore],
+    [userStore, setUserStore, saveSettingsDebounced],
   );
 
   return (
@@ -65,12 +66,95 @@ const SettingsPage = () => {
           <Input
             type="text"
             value={userStore?.vaultPath ?? ""}
-            onChange={(e) => changeVaultPath(e.target.value)}
+            onChange={(e) => setSetting((u) => (u.vaultPath = e.target.value))}
           />
           <Button
             className="cursor-pointer"
             variant="outline"
-            onClick={resetVaultPath}
+            onClick={() =>
+              setSetting(
+                async (u) =>
+                  (u.vaultPath = await getVideoFolder("Aniwari").getOrThrow()),
+              )
+            }
+          >
+            <RotateCcw />
+          </Button>
+        </div>
+        <div>
+          <Label variant="settingHeader">Seed auto-stop</Label>
+          <p className="text-sm">
+            Automatically pause torrents from seeding upon reaching at least the
+            target ratio.
+          </p>
+        </div>
+        <div className="flex gap-1">
+          <Input
+            type="number"
+            placeholder="Never"
+            value={userStore?.maxSeedRatio ?? ""}
+            step={0.1}
+            min={0}
+            onChange={(e) =>
+              setSetting((u) => (u.maxSeedRatio = parseFloat(e.target.value)))
+            }
+          />
+          <Button
+            className="cursor-pointer"
+            variant="outline"
+            onClick={() => setSetting((u) => (u.maxSeedRatio = undefined))}
+          >
+            <RotateCcw />
+          </Button>
+        </div>
+        <div>
+          <Label variant="settingHeader">Max. download speed</Label>
+          <p className="text-sm">
+            Sets the maximum download speed per whole session in kbps.
+          </p>
+        </div>
+        <div className="flex gap-1">
+          <Input
+            type="number"
+            placeholder="Unlimited"
+            value={userStore?.maxDownloadSpeed ?? ""}
+            step={1000}
+            min={0}
+            onChange={(e) =>
+              setSetting(
+                (u) => (u.maxDownloadSpeed = parseFloat(e.target.value)),
+              )
+            }
+          />
+          <Button
+            className="cursor-pointer"
+            variant="outline"
+            onClick={() => setSetting((u) => (u.maxDownloadSpeed = undefined))}
+          >
+            <RotateCcw />
+          </Button>
+        </div>
+        <div>
+          <Label variant="settingHeader">Max. upload speed</Label>
+          <p className="text-sm">
+            Sets the maximum upload speed per whole session in kbps.
+          </p>
+        </div>
+        <div className="flex gap-1">
+          <Input
+            type="number"
+            placeholder="Unlimited"
+            value={userStore?.maxUploadSpeed ?? ""}
+            step={1000}
+            min={0}
+            onChange={(e) =>
+              setSetting((u) => (u.maxUploadSpeed = parseFloat(e.target.value)))
+            }
+          />
+          <Button
+            className="cursor-pointer"
+            variant="outline"
+            onClick={() => setSetting((u) => (u.maxUploadSpeed = undefined))}
           >
             <RotateCcw />
           </Button>

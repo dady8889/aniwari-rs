@@ -20,10 +20,18 @@ await container
   .get(TOKENS.storeService)
   .init()
   .then(async (storeService) => {
-    const vaultPath = (await storeService.getUserStore())?.vaultPath;
-    if (!vaultPath) {
+    const userStore = await storeService.getUserStore();
+    if (!userStore) {
+      throw new Error("User store is not set.");
+    }
+
+    if (!userStore.vaultPath) {
       throw new Error("Vault path is not set.");
     }
 
-    await initSession(vaultPath);
+    await initSession(
+      userStore.vaultPath,
+      userStore.maxUploadSpeed ?? 0,
+      userStore.maxDownloadSpeed ?? 0,
+    );
   });

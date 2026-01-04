@@ -1,4 +1,4 @@
-import { TAURI_EVENTS, TorrentStatusEvent } from "@/lib/tauri";
+import { pauseTorrent, TAURI_EVENTS, TorrentStatusEvent } from "@/lib/tauri";
 import { listen } from "@tauri-apps/api/event";
 import { StoreService } from "./storeService";
 import { injected } from "brandi";
@@ -23,7 +23,10 @@ export class TorrentService {
         const nextStatus = event.payload.sort((a, b) =>
           a.info_hash.localeCompare(b.info_hash),
         );
+        const autoStopRatio = (await this._storeService.getUserStore())
+          ?.maxSeedRatio;
 
+        // process episode state changes
         for (const event of nextStatus) {
           if (event.state == "finished" || event.state == "seeding") {
             (await this._storeService.getEpisodeList())
@@ -36,10 +39,19 @@ export class TorrentService {
                 await this._storeService.setEpisode(e);
               });
           }
+
+          // check auto-stop of torrents during seed
+          if (
+            event.state == "seeding" &&
+            !event.paused &&
+            autoStopRatio &&
+            event.seed_ratio >= autoStopRatio
+          ) {
+            await pauseTorrent(event.info_hash);
+          }
         }
 
         this._torrentStatusCache = nextStatus;
-
         this.emit();
       },
     );
