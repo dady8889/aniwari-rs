@@ -69,15 +69,15 @@ pub async fn init_session<R: Runtime>(
         ],
         SaveStateFlags::save_dht_state.bits(),
         vault_path
-            .join("session")
+            .join(".session/session")
             .to_str()
             .ok_or("Invalid session path.")?,
         vault_path
-            .join("resume")
+            .join(".session")
             .to_str()
             .ok_or("Invalid resume path.")?,
         vault_path
-            .join("torrent")
+            .join(".session")
             .to_str()
             .ok_or("Invalid torrent path.")?,
         100,
@@ -103,20 +103,6 @@ pub async fn init_session<R: Runtime>(
                 let session = state.session.as_mut();
 
                 if let Some(session) = session {
-                    // let logs = session.get_logs();
-                    // for log in logs {
-                    //     trace!("lt: log: {:?}", log);
-                    // }
-
-                    // let torrents = session.get_torrents();
-                    // for torrent in torrents {
-                    //     trace!(
-                    //         "lt: torrent: infohash={}, name={}",
-                    //         torrent.info_hash,
-                    //         torrent.name
-                    //     );
-                    // }
-
                     let torrent_status = session.get_all_torrent_status();
                     let torrent_status_js = torrent_status
                         .iter()
