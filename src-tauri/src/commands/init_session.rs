@@ -8,7 +8,10 @@ use libtorrent_rasterbar_rs::{LTSession, SaveStateFlags, TorrentFlags};
 use log::trace;
 use serde::Serialize;
 use tauri::{Emitter, EventTarget, Manager, Runtime, async_runtime};
-use tokio::{sync::Mutex, time};
+use tokio::{
+    sync::Mutex,
+    time::{self, sleep},
+};
 
 use crate::{error::AniwariError, state::AppState};
 
@@ -30,11 +33,25 @@ pub async fn init_session<R: Runtime>(
     upload_rate_limit: u32,
     download_rate_limit: u32,
 ) -> Result<(), AniwariError> {
-    let state = app
+    let state: tauri::State<'_, Mutex<AppState>> = app
         .try_state::<Mutex<AppState>>()
         .ok_or("Failed to get app state.")?;
 
     let mut state = state.lock().await;
+
+    if state.session.is_some() {
+        trace!("init_session: cleaning up current session");
+
+        // stop session query thread from running
+        if let Some(task) = &state.session_query_task {
+            task.abort();
+        }
+
+        // clean previous session, then wait until session params are saved on disk
+        state.session = None;
+
+        sleep(time::Duration::from_millis(100)).await;
+    }
 
     let vault_path = Path::new(&vault_path);
     let session = LTSession::new(
@@ -74,7 +91,7 @@ pub async fn init_session<R: Runtime>(
     let app_handle = app.app_handle().clone();
     state.session_query_task = Some(async_runtime::spawn(async move {
         let app = app_handle;
-        let mut interval = time::interval(Duration::from_secs(3));
+        let mut interval = time::interval(Duration::from_secs(1));
 
         trace!("init_session: initialized session_query_task");
 

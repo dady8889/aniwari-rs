@@ -44,7 +44,7 @@ export class TorrentService {
           if (
             event.state == "seeding" &&
             !event.paused &&
-            autoStopRatio &&
+            autoStopRatio !== undefined &&
             event.seed_ratio >= autoStopRatio
           ) {
             await pauseTorrent(event.info_hash);

@@ -110,7 +110,7 @@ const SettingsPage = () => {
         <div>
           <Label variant="settingHeader">Max. download speed</Label>
           <p className="text-sm">
-            Sets the maximum download speed per whole session in kbps.
+            Sets the maximum download speed per whole session in kBps.
           </p>
         </div>
         <div className="flex gap-1">
@@ -137,7 +137,7 @@ const SettingsPage = () => {
         <div>
           <Label variant="settingHeader">Max. upload speed</Label>
           <p className="text-sm">
-            Sets the maximum upload speed per whole session in kbps.
+            Sets the maximum upload speed per whole session in kBps.
           </p>
         </div>
         <div className="flex gap-1">
