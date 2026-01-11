@@ -123,7 +123,11 @@ pub async fn init_session<R: Runtime>(
                             paused: TorrentFlags::from_bits(t.flags)
                                 .map(|flags| flags.contains(TorrentFlags::paused))
                                 .unwrap_or(false),
-                            seed_ratio: (t.all_time_upload as f32).div(t.all_time_download as f32),
+                            seed_ratio: if t.all_time_download > 0 {
+                                (t.all_time_upload as f32).div(t.all_time_download as f32)
+                            } else {
+                                0.0
+                            },
                         })
                         .collect::<Vec<_>>();
 
