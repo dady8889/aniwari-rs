@@ -58,8 +58,10 @@ export const TorrentStatusRow = ({
   const handleDelete = useCallback(async () => {
     const shouldDeleteFiles = state != "seeding" && state != "finished";
 
-    if (state == "downloading") {
-      const episodes = await storeService.getEpisodesByInfoHash(infoHash);
+    if (shouldDeleteFiles) {
+      const episodes = (
+        await storeService.getEpisodesByInfoHash(infoHash)
+      ).filter((ep) => ep.state == "downloading");
       for (const episode of episodes) {
         episode.state = "prepared";
         await storeService.setEpisode(episode);
