@@ -47,7 +47,7 @@ export const AnimeCard = ({
       <div
         className={cn(
           className,
-          "text-primary-foreground relative overflow-hidden",
+          "text-primary-foreground relative overflow-hidden group",
         )}
         style={cardSize}
       >
@@ -59,7 +59,7 @@ export const AnimeCard = ({
         params={{ animeId: malId }}
         className={cn(
           className,
-          "text-primary-foreground relative overflow-hidden",
+          "text-primary-foreground relative overflow-hidden group",
         )}
         style={cardSize}
       >
@@ -81,7 +81,7 @@ export const AnimeCard = ({
       </Link>
 
       {watchable && (
-        <div className="absolute rounded-xl top-0 left-0 h-full w-full bg-primary/60 hover:opacity-100 opacity-0">
+        <div tabIndex={-1} className="absolute rounded-xl top-0 left-0 h-full w-full bg-primary/60 group-focus-within:opacity-100 group-hover:opacity-100 opacity-0">
           <Link
             to="/anime/$animeId/settings"
             params={{ animeId: malId }}
