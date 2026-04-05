@@ -81,6 +81,14 @@ pub async fn execute_get_torrent_info(
         .as_mut()
         .ok_or("Session not initialized.")?;
 
+    // Snapshot hashes already in session before adding, so we know whether
+    // we own this torrent entry or if it was already there (e.g. downloading).
+    let pre_existing_hashes: std::collections::HashSet<String> = session
+        .get_torrents()
+        .into_iter()
+        .map(|t| t.info_hash)
+        .collect();
+
     // The add_torrent_params class has a flags field.
     // It can be used to control what state the new torrent will be added in.
     // Common flags to want to control are torrent_flags::paused and torrent_flags::auto_managed.
@@ -96,6 +104,15 @@ pub async fn execute_get_torrent_info(
         )
         .map_err(|err| AniwariError::new("Cannot add magnet link.").with_cause(&err))?;
 
+    let was_already_in_session = pre_existing_hashes.contains(&atp.info_hash);
+
+    trace!(
+        "execute_get_torrent_info: rid={}, infohash={}, was_already_in_session={}",
+        rid,
+        &atp.info_hash,
+        was_already_in_session
+    );
+
     let mut files = Vec::<TorrentFileInfo>::new();
 
     loop {
@@ -108,7 +125,9 @@ pub async fn execute_get_torrent_info(
                 rid,
                 &atp.info_hash
             );
-            session.remove_torrent(&atp.info_hash, true);
+            if !was_already_in_session {
+                session.remove_torrent(&atp.info_hash, false);
+            }
             let mut resources_table = webview.resources_table();
             let _ = resources_table.close(rid);
             return Err(AniwariError::operation_cancelled());
@@ -127,7 +146,9 @@ pub async fn execute_get_torrent_info(
         }
 
         if let Some(found_torrent) = handles.iter().find(|x| x.info_hash == atp.info_hash) {
-            session.remove_torrent(&found_torrent.info_hash, true);
+            if !was_already_in_session {
+                session.remove_torrent(&found_torrent.info_hash, false);
+            }
 
             for file in &found_torrent.files {
                 files.push(TorrentFileInfo {
