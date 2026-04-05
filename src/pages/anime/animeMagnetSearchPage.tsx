@@ -31,7 +31,8 @@ const AnimeMagnetSearchPage = () => {
     const searchString = text.trim();
     setSearchText(searchString);
     await navigate({
-      search: () => ({
+      search: (prev) => ({
+        ...prev,
         searchText: searchString,
       }),
       replace: true,
@@ -106,7 +107,7 @@ const AnimeMagnetSearchPage = () => {
         });
       }
     },
-    [storeService, animeId, episodeId, searchText, searchParams.isBatch],
+    [storeService, animeId, episodeId, searchText, searchParams],
   );
 
   return error ? (

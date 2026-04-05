@@ -23,7 +23,7 @@ export const TorrentBar = ({
 
   const handleChooseTorrent = useCallback(() => {
     onChosen?.(torrent);
-  }, [torrent]);
+  }, [torrent, onChosen]);
 
   return (
     <div className="flex w-full pe-2 items-center">

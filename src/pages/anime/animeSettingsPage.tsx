@@ -72,7 +72,7 @@ const AnimeSettingsPage = () => {
           </p>
         </div>
         <Select
-          value={animeSetting?.mappingType}
+          value={animeSetting?.mappingType ?? "single"}
           onValueChange={async (x) => {
             setAnimeSetting({
               ...animeSetting,
@@ -130,7 +130,7 @@ const AnimeSettingsPage = () => {
         <div className="flex gap-1">
           <Input
             type="text"
-            value={animeSetting?.searchString}
+            value={animeSetting?.searchString ?? ""}
             onChange={async (x) => {
               setAnimeSetting({
                 ...animeSetting,
