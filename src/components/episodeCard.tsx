@@ -66,7 +66,7 @@ export const EpisodeCard = ({
       <div tabIndex={-1} className="absolute z-1 rounded-xl top-0 left-0 h-full w-full bg-primary/60 group-focus-within:opacity-100 group-hover:opacity-100 opacity-0">
         {state == "unset" && (
           <Link
-            to="/anime/$animeId/search/$episodeId"
+            to="/anime/$animeId/search/{-$episodeId}"
             params={{
               animeId: malId,
               episodeId: episode,
@@ -81,7 +81,7 @@ export const EpisodeCard = ({
         )}
         {state == "prepared" && magnetUri && (
           <Link
-            to="/anime/$animeId/download/$episodeId"
+            to="/anime/$animeId/download/{-$episodeId}"
             params={{
               animeId: malId,
               episodeId: episode,
@@ -123,7 +123,7 @@ export const EpisodeCard = ({
         )}
         {(state == "pending" || state == "prepared") && (
           <Link
-            to="/anime/$animeId/search/$episodeId"
+            to="/anime/$animeId/search/{-$episodeId}"
             params={{
               animeId: malId,
               episodeId: episode,

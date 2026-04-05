@@ -26,6 +26,8 @@ export interface AnimeSettingStore {
   malId: number;
   mappingType: "batch" | "single";
   searchString?: string;
+  batchMagnetUri?: string;
+  batchInfoHash?: string;
 }
 
 export type EpisodeState =
@@ -44,6 +46,12 @@ export interface EpisodeStore {
   searchString?: string;
   targetFile?: string;
   whenFinished?: Date;
+}
+
+export interface TorrentInfo {
+  title: string;
+  magnetUri: string;
+  infoHash: string;
 }
 
 const KEYS = {

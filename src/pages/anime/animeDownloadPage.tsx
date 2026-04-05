@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { VirtualizedTable } from "@/components/virtualizedTable";
 import { useGetTorrentInfo } from "@/hooks/useGetTorrentInfo";
+import { useGetAnime } from "@/hooks/useGetAnime";
 import { useCallback, useEffect, useState } from "react";
 import { ErrorEmpty } from "@/components/errorEmpty";
 import { animeDownloadRoute } from "@/routes/anime";
@@ -21,7 +22,7 @@ import { useInjection } from "brandi-react";
 import { TOKENS } from "@/services/tokens";
 import { useAnimeStore } from "@/hooks/useAnimeStore";
 import { useUserStore } from "@/hooks/useUserStore";
-import { FileMappingStore } from "@/services/storeService";
+import { AnimeSettingStore, FileMappingStore } from "@/services/storeService";
 import { useEpisodeStore } from "@/hooks/useEpisodeStore";
 
 export const SpinnerEmpty = () => {
@@ -47,30 +48,48 @@ export const SpinnerEmpty = () => {
 const AnimeDownloadPage = (): JSX.Element => {
   const storeService = useInjection(TOKENS.storeService);
   const navigate = animeDownloadRoute.useNavigate();
-  const { magnetUri } = animeDownloadRoute.useSearch();
+  const { magnetUri, isBatch } = animeDownloadRoute.useSearch();
   const { animeId, episodeId } = animeDownloadRoute.useParams();
   const { animeStore } = useAnimeStore(animeId);
   const { userStore } = useUserStore();
   const { episodeStore } = useEpisodeStore(animeId, episodeId);
   const [fileMapping, setFileMapping] = useState<FileMappingStore[]>([]);
   const { fetch, itemList, isFetching, error } = useGetTorrentInfo();
+  const [animeSetting, setAnimeSetting] = useState<
+    AnimeSettingStore | undefined
+  >();
+  const { anime, fetch: fetchAnime } = useGetAnime(animeId);
+
+  useEffect(() => {
+    if (!isBatch) return;
+    void storeService.getAnimeSetting(animeId).then(setAnimeSetting);
+    void fetchAnime();
+  }, [isBatch, animeId]);
 
   useEffect(() => {
     const vaultPath = userStore?.vaultPath;
     const animeTitle = animeStore?.title;
+    const effectiveMagnetUri = isBatch
+      ? animeSetting?.batchMagnetUri
+      : magnetUri;
 
-    if (!magnetUri || !vaultPath || !animeTitle) {
+    if (!effectiveMagnetUri || !vaultPath || !animeTitle) {
       return;
     }
 
-    void fetch(magnetUri, vaultPath, animeId, animeTitle);
-  }, [magnetUri, animeStore, animeId, userStore]);
+    void fetch(effectiveMagnetUri, vaultPath, animeId, animeTitle);
+  }, [magnetUri, animeSetting, animeStore, animeId, userStore]);
 
   useEffect(() => {
     let mappedData = itemList.map((m, idx): FileMappingStore => {
       return {
         file: m.name,
-        episode: idx === 0 ? episodeId : -1,
+        episode:
+          isBatch && anime && idx < anime?.episodes
+            ? idx + 1
+            : idx === 0
+              ? episodeId
+              : -1,
         relativePath: m.path,
       };
     });
@@ -114,26 +133,69 @@ const AnimeDownloadPage = (): JSX.Element => {
   const handleConfirm = useCallback(async () => {
     const vaultPath = userStore?.vaultPath;
     const animeTitle = animeStore?.title;
+    const effectiveMagnetUri = isBatch
+      ? animeSetting?.batchMagnetUri
+      : magnetUri;
 
-    if (!magnetUri || !vaultPath || !animeTitle) {
+    if (!vaultPath || !animeTitle || !effectiveMagnetUri) {
       return;
     }
 
-    const episodeStore = await storeService.getEpisode(animeId, episodeId);
-    if (episodeStore) {
-      episodeStore.targetFile = fileMapping.find(
-        (m) => m.episode === episodeId,
-      )?.relativePath;
-      episodeStore.state = "downloading";
-      await storeService.setEpisode(episodeStore);
+    if (isBatch) {
+      const batchInfoHash = animeSetting?.batchInfoHash;
+
+      for (const mapping of fileMapping) {
+        if (mapping.episode !== undefined && mapping.episode !== -1) {
+          let ep = await storeService.getEpisode(animeId, mapping.episode);
+          if (!ep) {
+            ep = {
+              state: "downloading",
+              malId: animeId,
+              episodeId: mapping.episode,
+              magnetUri: effectiveMagnetUri,
+              infoHash: batchInfoHash,
+              targetFile: mapping.relativePath,
+            };
+          } else {
+            ep.state = "downloading";
+            ep.magnetUri = effectiveMagnetUri;
+            ep.infoHash = batchInfoHash;
+            ep.targetFile = mapping.relativePath;
+          }
+          await storeService.setEpisode(ep);
+        }
+      }
+    } else if (episodeId) {
+      const episodeStore = await storeService.getEpisode(animeId, episodeId);
+      if (episodeStore) {
+        episodeStore.targetFile = fileMapping.find(
+          (m) => m.episode === episodeId,
+        )?.relativePath;
+        episodeStore.state = "downloading";
+        await storeService.setEpisode(episodeStore);
+      }
     }
 
-    await beginDownload(magnetUri, vaultPath, animeId, animeTitle);
-
+    await beginDownload(effectiveMagnetUri, vaultPath, animeId, animeTitle);
     await navigate({
       to: "/anime/$animeId/watch",
     });
-  }, [magnetUri, animeId, userStore, animeStore, fileMapping]);
+  }, [
+    magnetUri,
+    animeSetting,
+    animeId,
+    userStore,
+    animeStore,
+    fileMapping,
+    isBatch,
+  ]);
+
+  const episodeList = isBatch
+    ? Array.from(
+        { length: anime?.episodes ?? itemList.length },
+        (_, i) => i + 1,
+      )
+    : episodeId ? [episodeId] : [];
 
   return error ? (
     <ErrorEmpty error={error} />
@@ -161,7 +223,7 @@ const AnimeDownloadPage = (): JSX.Element => {
                 key={fileInfo.name}
                 data={fileMapping}
                 file={fileInfo.name}
-                episodes={[episodeId]}
+                episodes={episodeList}
                 onEpisodeSelected={handleRowChanged}
               />
             ) : (

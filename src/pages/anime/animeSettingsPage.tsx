@@ -13,14 +13,17 @@ import {
 import { animeSettingsRoute } from "@/routes/anime";
 import { TOKENS } from "@/services/tokens";
 import { AnimeSettingStore } from "@/services/storeService";
+import { Link } from "@tanstack/react-router";
 import { useInjection } from "brandi-react";
-import { RotateCcw } from "lucide-react";
+import { FolderSearch, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useDebouncedCallback } from "use-debounce";
+import { useAnimeStore } from "@/hooks/useAnimeStore";
 
 const AnimeSettingsPage = () => {
   const storeService = useInjection(TOKENS.storeService);
   const { animeId } = animeSettingsRoute.useParams();
+  const { animeStore } = useAnimeStore(animeId);
   const [animeSetting, setAnimeSetting] = useState<AnimeSettingStore>({
     malId: animeId,
     mappingType: "single",
@@ -33,14 +36,14 @@ const AnimeSettingsPage = () => {
   const saveSettingsDebounced = useDebouncedCallback(saveSettings, 500);
 
   const resetSearchString = useCallback(async () => {
-    const anime = await storeService.getAnime(animeId);
-    if (!anime) {
+    const animeListStore = await storeService.getAnime(animeId);
+    if (!animeListStore) {
       return;
     }
 
     setAnimeSetting({
       ...animeSetting,
-      searchString: `${anime.title} @ep`,
+      searchString: `${animeListStore.title} @ep`,
     });
 
     await saveSettingsDebounced();
@@ -87,6 +90,35 @@ const AnimeSettingsPage = () => {
             <SelectItem value="batch">Batch</SelectItem>
           </SelectContent>
         </Select>
+
+        {animeSetting?.mappingType === "batch" && (
+          <>
+            <div>
+              <Label variant="settingHeader">Batch magnet URI</Label>
+              <p className="text-sm">
+                Select a torrent containing all episodes to download at once,
+                setup episode mapping afterwards.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-muted-foreground flex-1 truncate">
+                {animeSetting.batchMagnetUri ? "Selected" : "Not set"}
+              </span>
+              <Link
+                to="/anime/$animeId/search/{-$episodeId}"
+                params={{ animeId }}
+                search={{
+                  searchText: `${animeStore?.title}`,
+                  isBatch: true,
+                }}
+              >
+                <Button className="cursor-pointer" variant="outline">
+                  <FolderSearch />
+                </Button>
+              </Link>
+            </div>
+          </>
+        )}
 
         <div>
           <Label variant="settingHeader">Search string</Label>

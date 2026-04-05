@@ -51,11 +51,18 @@ const AnimeMagnetSearchPage = () => {
       await fetchDebounced();
     }
 
-    await storeService.getEpisode(animeId, episodeId).then((episode) => {
-      if (episode) {
-        setChosenInfoHash(episode.infoHash);
+    if (searchParams.isBatch) {
+      const animeSetting = await storeService.getAnimeSetting(animeId);
+      if (animeSetting?.batchInfoHash) {
+        setChosenInfoHash(animeSetting.batchInfoHash);
       }
-    });
+    } else if (episodeId) {
+      await storeService.getEpisode(animeId, episodeId).then((episode) => {
+        if (episode) {
+          setChosenInfoHash(episode.infoHash);
+        }
+      });
+    }
   }, [searchParams]);
 
   // UseEffect to update search text when user navigates back
@@ -65,27 +72,43 @@ const AnimeMagnetSearchPage = () => {
 
   const onChosenCallback = useCallback(
     async (torrent: Torrent) => {
-      let episode = await storeService.getEpisode(animeId, episodeId);
-      if (!episode) {
-        episode = {
-          state: "unset",
+      if (searchParams.isBatch) {
+        const animeSetting = (await storeService.getAnimeSetting(animeId)) ?? {
           malId: animeId,
-          episodeId: episodeId,
-          searchString: searchText,
+          mappingType: "batch",
         };
+        animeSetting.batchMagnetUri = torrent.magnetLink;
+        animeSetting.batchInfoHash = torrent.infoHash;
+        setChosenInfoHash(torrent.infoHash);
+        await storeService.setAnimeSetting(animeSetting);
+        await navigate({
+          to: "/anime/$animeId/download/{-$episodeId}",
+          params: { animeId },
+          search: { isBatch: true },
+        });
+      } else if (episodeId) {
+        let episode = await storeService.getEpisode(animeId, episodeId);
+        if (!episode) {
+          episode = {
+            state: "unset",
+            malId: animeId,
+            episodeId: episodeId,
+            searchString: searchText,
+          };
+        }
+
+        episode.magnetUri = torrent.magnetLink;
+        episode.infoHash = torrent.infoHash;
+        episode.state = "prepared";
+        setChosenInfoHash(torrent.infoHash);
+
+        await storeService.setEpisode(episode);
+        await navigate({
+          to: "/anime/$animeId/watch",
+        });
       }
-
-      episode.magnetUri = torrent.magnetLink;
-      episode.infoHash = torrent.infoHash;
-      episode.state = "prepared";
-      setChosenInfoHash(torrent.infoHash);
-
-      await storeService.setEpisode(episode);
-      await navigate({
-        to: "/anime/$animeId/watch",
-      });
     },
-    [storeService, animeId, episodeId, searchText],
+    [storeService, animeId, episodeId, searchText, searchParams.isBatch],
   );
 
   return error ? (

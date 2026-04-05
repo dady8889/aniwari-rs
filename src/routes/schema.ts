@@ -13,8 +13,17 @@ export const episodeIdSchema = v.object({
 export const episodeIdParser = <T>(params: T) =>
   v.parse(episodeIdSchema, params);
 
+export const episodeIdOptionalSchema = v.object({
+  episodeId: v.pipe(v.optional(v.string()), v.toNumber()),
+});
+
+export const episodeIdOptionalParser = <T>(params: T) =>
+  v.parse(episodeIdOptionalSchema, params);
+
+
 export const searchTextSchema = v.object({
   searchText: v.optional(v.string()),
+  isBatch: v.optional(v.boolean()),
 });
 
 export const searchTextParser = <T>(search: T) =>
@@ -22,6 +31,7 @@ export const searchTextParser = <T>(search: T) =>
 
 export const magnetUriSchema = v.object({
   magnetUri: v.optional(v.string()),
+  isBatch: v.optional(v.boolean()),
 });
 
 export const magnetUriParser = <T>(search: T) =>

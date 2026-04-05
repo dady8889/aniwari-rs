@@ -1,14 +1,14 @@
 import { createRoute } from "@tanstack/react-router";
 import AnimeMagnetSearchPage from "@/pages/anime/animeMagnetSearchPage";
-import { episodeIdParser, searchTextParser } from "@/routes/schema";
+import { episodeIdOptionalParser, searchTextParser } from "@/routes/schema";
 import { animeRoute } from "./root";
 
 export const animeMagnetSearchRoute = createRoute({
   getParentRoute: () => animeRoute,
-  path: "search/$episodeId",
+  path: "search/{-$episodeId}",
   component: AnimeMagnetSearchPage,
   params: {
-    parse: episodeIdParser,
+    parse: episodeIdOptionalParser,
   },
   validateSearch: searchTextParser,
 });
