@@ -101,9 +101,13 @@ const AnimeSettingsPage = () => {
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-sm ps-1.5 text-muted-foreground flex-1 truncate">
-                {animeSetting.batchTorrentInfo?.title}
-              </span>
+              <Input
+                type="text"
+                value={
+                  animeSetting.batchTorrentInfo?.title ?? "Choose torrent..."
+                }
+                readOnly
+              />
               <Link
                 to="/anime/$animeId/search/{-$episodeId}"
                 params={{ animeId }}
