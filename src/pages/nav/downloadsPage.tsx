@@ -9,6 +9,7 @@ const DownloadsPage = () => {
   return (
     <div className="flex flex-col p-5 overflow-hidden">
       <VirtualizedTable
+        className="flex-1"
         itemHeight={32}
         itemCount={torrentStatus.length}
         overscan={2}

@@ -14,7 +14,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { VirtualizedTable } from "@/components/virtualizedTable";
 import { useGetTorrentInfo } from "@/hooks/useGetTorrentInfo";
 import { useGetAnime } from "@/hooks/useGetAnime";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ErrorEmpty } from "@/components/errorEmpty";
 import { animeDownloadRoute } from "@/routes/anime";
 import { beginDownload } from "@/lib/tauri";
@@ -188,12 +188,15 @@ const AnimeDownloadPage = (): JSX.Element => {
     isBatch,
   ]);
 
-  const episodeList = isBatch && anime
-    ? Array.from(
-        { length: anime.episodes },
-        (_, i) => i + 1,
-      )
-    : episodeId ? [episodeId] : [];
+  const episodeList = useMemo<number[]>(
+    () =>
+      isBatch && anime
+        ? Array.from({ length: anime.episodes }, (_, i) => i + 1)
+        : episodeId != null
+          ? [episodeId]
+          : [],
+    [isBatch, anime, episodeId],
+  );
 
   return error ? (
     <ErrorEmpty error={error} />
@@ -207,6 +210,7 @@ const AnimeDownloadPage = (): JSX.Element => {
       </FloatingNav>
 
       <VirtualizedTable
+        className="flex-1"
         itemHeight={32}
         itemCount={itemList.length}
         overscan={2}

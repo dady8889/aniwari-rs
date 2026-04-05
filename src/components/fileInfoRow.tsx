@@ -1,5 +1,5 @@
 import { useOverflow } from "@/hooks/useOverflow";
-import { useEffect, useRef, useState } from "react";
+import { memo, useMemo, useRef } from "react";
 import {
   Select,
   SelectContent,
@@ -9,7 +9,7 @@ import {
 } from "./ui/select";
 import { FileMappingStore } from "@/services/storeService";
 
-export const FileInfoRow = ({
+const FileInfoRowInner = ({
   file,
   episodes,
   onEpisodeSelected,
@@ -22,17 +22,18 @@ export const FileInfoRow = ({
 }): JSX.Element => {
   const containerRef = useRef<HTMLDivElement>(null);
   const { isOverflowing } = useOverflow(containerRef);
-  const [value, setValue] = useState<number | undefined>(-1);
 
-  const episodeItems = episodes.map((episode) => (
-    <SelectItem key={episode} value={episode.toString()}>
-      Episode {episode}
-    </SelectItem>
-  ));
+  const value = data.find((x) => x.file === file)?.episode ?? -1;
 
-  useEffect(() => {
-    setValue(data.find((x) => x.file === file)?.episode);
-  }, [data]);
+  const episodeItems = useMemo(
+    () =>
+      episodes.map((episode) => (
+        <SelectItem key={episode} value={episode.toString()}>
+          Episode {episode}
+        </SelectItem>
+      )),
+    [episodes],
+  );
 
   return (
     <div className="flex w-full pe-2 items-center">
@@ -44,10 +45,11 @@ export const FileInfoRow = ({
       </div>
       <div className="flex items-center">
         <Select
-          value={value?.toString() ?? ""}
+          value={value.toString()}
           onValueChange={(newValue) => {
-            if (parseInt(newValue) !== value) {
-              onEpisodeSelected?.(file, parseInt(newValue));
+            const parsed = parseInt(newValue);
+            if (parsed !== value) {
+              onEpisodeSelected?.(file, parsed);
             }
           }}
         >
@@ -63,3 +65,5 @@ export const FileInfoRow = ({
     </div>
   );
 };
+
+export const FileInfoRow = memo(FileInfoRowInner);

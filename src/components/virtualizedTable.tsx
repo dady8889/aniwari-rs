@@ -1,5 +1,6 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import React, { useEffect, useRef } from "react";
+import { cn } from "@/lib/utils";
 import { ScrollArea, ScrollBar } from "./ui/scroll-area";
 
 /**
@@ -47,10 +48,11 @@ export const VirtualizedTable = ({
     overscan: overscan,
   });
 
+  const virtualItems = rowVirtualizer.getVirtualItems();
+  const lastItem = virtualItems[virtualItems.length - 1];
+
   // UseEffect to fetch next page when user scrolls to the bottom
   useEffect(() => {
-    const [lastItem] = [...rowVirtualizer.getVirtualItems()].reverse();
-
     if (!lastItem) {
       return;
     }
@@ -60,19 +62,18 @@ export const VirtualizedTable = ({
     }
 
     loader?.();
-  }, [loader, rowVirtualizer.getVirtualItems()]);
+  }, [lastItem?.index, loader, itemCount]);
 
   return (
-    <ScrollArea ref={scrollViewPortRef}>
+    <ScrollArea ref={scrollViewPortRef} className={cn("h-full", className)}>
       <div
         style={{
           height: `${rowVirtualizer.getTotalSize()}px`,
           width: "100%",
           position: "relative",
         }}
-        className={className}
       >
-        {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+        {virtualItems.map((virtualRow) => {
           const isLoaderRow = virtualRow.index > itemCount - 1;
 
           return (

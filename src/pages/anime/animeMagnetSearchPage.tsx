@@ -126,6 +126,7 @@ const AnimeMagnetSearchPage = () => {
       />
 
       <VirtualizedTable
+        className="flex-1"
         itemHeight={32}
         itemCount={itemList.length}
         overscan={2}
