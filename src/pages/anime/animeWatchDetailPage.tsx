@@ -268,14 +268,14 @@ const AnimeWatchDetailPage = () => {
                   handleCancelDownload(
                     animeId,
                     episode.id,
-                    episode.episodeStore?.infoHash,
+                    episode.episodeStore?.torrentInfo?.infoHash,
                   )
                 }
                 onDelete={() =>
                   handleDeleteEpisode(
                     animeId,
                     episode.id,
-                    episode.episodeStore?.infoHash,
+                    episode.episodeStore?.torrentInfo?.infoHash,
                   )
                 }
                 onPlay={() => handlePlayEpisode(animeId, episode.id)}
@@ -291,7 +291,7 @@ const AnimeWatchDetailPage = () => {
                   )
                 }
                 imageUrl={anime?.images.jpg.image_url}
-                magnetUri={episode.episodeStore?.magnetUri}
+                magnetUri={episode.episodeStore?.torrentInfo?.magnetUri}
               />
             ) : (
               <EpisodeCard

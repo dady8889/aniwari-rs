@@ -22,12 +22,17 @@ export interface AnimeListStore {
   hidden: boolean;
 }
 
+export interface TorrentInfo {
+  title: string;
+  magnetUri: string;
+  infoHash: string;
+}
+
 export interface AnimeSettingStore {
   malId: number;
   mappingType: "batch" | "single";
   searchString?: string;
-  batchMagnetUri?: string;
-  batchInfoHash?: string;
+  batchTorrentInfo?: TorrentInfo;
 }
 
 export type EpisodeState =
@@ -41,17 +46,10 @@ export interface EpisodeStore {
   state: EpisodeState;
   malId: number;
   episodeId: number;
-  magnetUri?: string;
-  infoHash?: string;
+  torrentInfo?: TorrentInfo;
   searchString?: string;
   targetFile?: string;
   whenFinished?: Date;
-}
-
-export interface TorrentInfo {
-  title: string;
-  magnetUri: string;
-  infoHash: string;
 }
 
 const KEYS = {
@@ -173,7 +171,7 @@ export class StoreService {
 
   async getEpisodesByInfoHash(infoHash: string) {
     const episodeList = await this.getEpisodeList();
-    return episodeList.filter((ep) => ep.infoHash === infoHash);
+    return episodeList.filter((ep) => ep.torrentInfo?.infoHash === infoHash);
   }
 
   async getAnimeEpisodes(malId: number): Promise<EpisodeStore[]> {

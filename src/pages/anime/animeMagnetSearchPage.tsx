@@ -53,13 +53,13 @@ const AnimeMagnetSearchPage = () => {
 
     if (searchParams.isBatch) {
       const animeSetting = await storeService.getAnimeSetting(animeId);
-      if (animeSetting?.batchInfoHash) {
-        setChosenInfoHash(animeSetting.batchInfoHash);
+      if (animeSetting?.batchTorrentInfo?.infoHash) {
+        setChosenInfoHash(animeSetting.batchTorrentInfo.infoHash);
       }
     } else if (episodeId) {
       await storeService.getEpisode(animeId, episodeId).then((episode) => {
         if (episode) {
-          setChosenInfoHash(episode.infoHash);
+          setChosenInfoHash(episode.torrentInfo?.infoHash);
         }
       });
     }
@@ -77,8 +77,7 @@ const AnimeMagnetSearchPage = () => {
           malId: animeId,
           mappingType: "batch",
         };
-        animeSetting.batchMagnetUri = torrent.magnetLink;
-        animeSetting.batchInfoHash = torrent.infoHash;
+        animeSetting.batchTorrentInfo = { title: torrent.title, magnetUri: torrent.magnetLink, infoHash: torrent.infoHash };
         setChosenInfoHash(torrent.infoHash);
         await storeService.setAnimeSetting(animeSetting);
         await navigate({
@@ -97,8 +96,7 @@ const AnimeMagnetSearchPage = () => {
           };
         }
 
-        episode.magnetUri = torrent.magnetLink;
-        episode.infoHash = torrent.infoHash;
+        episode.torrentInfo = { title: torrent.title, magnetUri: torrent.magnetLink, infoHash: torrent.infoHash };
         episode.state = "prepared";
         setChosenInfoHash(torrent.infoHash);
 

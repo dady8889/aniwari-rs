@@ -30,7 +30,7 @@ export class TorrentService {
         for (const event of nextStatus) {
           if (event.state == "finished" || event.state == "seeding") {
             (await this._storeService.getEpisodeList())
-              .filter((e) => e.infoHash === event.info_hash)
+              .filter((e) => e.torrentInfo?.infoHash === event.info_hash)
               .forEach(async (e) => {
                 if (e.state !== "downloading") {
                   return;

@@ -70,7 +70,7 @@ const AnimeDownloadPage = (): JSX.Element => {
     const vaultPath = userStore?.vaultPath;
     const animeTitle = animeStore?.title;
     const effectiveMagnetUri = isBatch
-      ? animeSetting?.batchMagnetUri
+      ? animeSetting?.batchTorrentInfo?.magnetUri
       : magnetUri;
 
     if (!effectiveMagnetUri || !vaultPath || !animeTitle) {
@@ -134,7 +134,7 @@ const AnimeDownloadPage = (): JSX.Element => {
     const vaultPath = userStore?.vaultPath;
     const animeTitle = animeStore?.title;
     const effectiveMagnetUri = isBatch
-      ? animeSetting?.batchMagnetUri
+      ? animeSetting?.batchTorrentInfo?.magnetUri
       : magnetUri;
 
     if (!vaultPath || !animeTitle || !effectiveMagnetUri) {
@@ -142,7 +142,7 @@ const AnimeDownloadPage = (): JSX.Element => {
     }
 
     if (isBatch) {
-      const batchInfoHash = animeSetting?.batchInfoHash;
+      const batchTorrentInfo = animeSetting?.batchTorrentInfo;
 
       for (const mapping of fileMapping) {
         if (mapping.episode !== undefined && mapping.episode !== -1) {
@@ -152,14 +152,12 @@ const AnimeDownloadPage = (): JSX.Element => {
               state: "downloading",
               malId: animeId,
               episodeId: mapping.episode,
-              magnetUri: effectiveMagnetUri,
-              infoHash: batchInfoHash,
+              torrentInfo: batchTorrentInfo,
               targetFile: mapping.relativePath,
             };
           } else {
             ep.state = "downloading";
-            ep.magnetUri = effectiveMagnetUri;
-            ep.infoHash = batchInfoHash;
+            ep.torrentInfo = batchTorrentInfo;
             ep.targetFile = mapping.relativePath;
           }
           await storeService.setEpisode(ep);
@@ -190,9 +188,9 @@ const AnimeDownloadPage = (): JSX.Element => {
     isBatch,
   ]);
 
-  const episodeList = isBatch
+  const episodeList = isBatch && anime
     ? Array.from(
-        { length: anime?.episodes ?? itemList.length },
+        { length: anime.episodes },
         (_, i) => i + 1,
       )
     : episodeId ? [episodeId] : [];
