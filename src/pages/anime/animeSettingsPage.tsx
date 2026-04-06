@@ -1,5 +1,16 @@
 import { FloatingNav } from "@/components/nav/floatingNav";
 import { ReturnNavButton } from "@/components/nav/returnNavButton";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,9 +24,10 @@ import {
 import { animeSettingsRoute } from "@/routes/anime";
 import { TOKENS } from "@/services/tokens";
 import { AnimeSettingStore } from "@/services/storeService";
+import { removeTorrentData } from "@/lib/tauri";
 import { Link } from "@tanstack/react-router";
 import { useInjection } from "brandi-react";
-import { FolderSearch, RotateCcw } from "lucide-react";
+import { FolderSearch, RotateCcw, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { useAnimeStore } from "@/hooks/useAnimeStore";
@@ -28,6 +40,36 @@ const AnimeSettingsPage = () => {
     malId: animeId,
     mappingType: "single",
   });
+  const [isCleaning, setIsCleaning] = useState(false);
+
+  const handleCleanupFiles = useCallback(async () => {
+    setIsCleaning(true);
+    try {
+      const vaultPath = (await storeService.getUserStore())?.vaultPath;
+      const anime = await storeService.getAnime(animeId);
+      if (!vaultPath || !anime) return;
+
+      const episodes = await storeService.getAnimeEpisodes(animeId);
+      for (const episode of episodes) {
+        if (episode.torrentInfo?.infoHash && episode.targetFile) {
+          await removeTorrentData(
+            episode.torrentInfo.infoHash,
+            vaultPath,
+            animeId,
+            anime.title,
+            episode.targetFile,
+          );
+        }
+
+        await storeService.setEpisode({
+          ...episode,
+          state: "prepared",
+        });
+      }
+    } finally {
+      setIsCleaning(false);
+    }
+  }, [animeId, storeService]);
 
   const saveSettings = useCallback(async () => {
     await storeService.setAnimeSetting(animeSetting);
@@ -66,9 +108,8 @@ const AnimeSettingsPage = () => {
         <div>
           <Label variant="settingHeader">Mapping type</Label>
           <p className="text-sm">
-            Specify if we search on Nyaa per episode {"("}single{")"} or per the
-            whole batch. In case of batch, a complex mapping between episodes
-            must be setup beforehand.
+            Specify whether to search torrent per episode {"("}single mode{")"}. In case of batch mode, a mapping of files and episodes
+            must be setup by the user.
           </p>
         </div>
         <Select
@@ -125,9 +166,9 @@ const AnimeSettingsPage = () => {
         )}
 
         <div>
-          <Label variant="settingHeader">Search string</Label>
+          <Label variant="settingHeader">Search title template</Label>
           <p className="text-sm">
-            String used for search on Nyaa. Use specific syntax to alter episode
+            Default anime title used for searching episodes on Nyaa. Use specific syntax to alter episode
             count formatting.
           </p>
         </div>
@@ -150,6 +191,38 @@ const AnimeSettingsPage = () => {
           >
             <RotateCcw />
           </Button>
+        </div>
+        <div>
+          <Label variant="settingHeader">Clean up files</Label>
+          <p className="text-sm">Delete all related torrents and downloaded files for this anime.</p>
+        </div>
+        <div>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                className="cursor-pointer"
+                variant="destructive"
+                disabled={isCleaning}
+              >
+                <Trash2 />
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This will permanently delete all downloaded files and torrents for this
+                  anime. This action cannot be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleCleanupFiles}>
+                  Continue
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
       </div>
     </div>
