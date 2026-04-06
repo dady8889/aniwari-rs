@@ -36,3 +36,11 @@ export const magnetUriSchema = v.object({
 
 export const magnetUriParser = <T>(search: T) =>
   v.parse(magnetUriSchema, search);
+
+export const scheduleSearchSchema = v.object({
+  year: v.optional(v.number()),
+  season: v.optional(v.string()),
+});
+
+export const scheduleSearchParser = <T>(search: T) =>
+  v.parse(scheduleSearchSchema, search);
