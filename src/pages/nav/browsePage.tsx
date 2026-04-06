@@ -1,5 +1,5 @@
 import { Input } from "@/components/ui/input";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import {
   ANIME_CARD_HEIGHT,
   ANIME_CARD_WIDTH,
@@ -16,39 +16,38 @@ const BrowsePage = () => {
   const searchInputFieldRef = useRef<HTMLInputElement>(null);
   const navigate = browseRoute.useNavigate();
   const searchParams = browseRoute.useSearch();
-  const [searchText, setSearchText] = useState("");
   const {
     itemList: animeList,
     error,
     fetchNextPage,
     hasNextPage,
     isFetching,
+    search,
     reset,
   } = useSearchAnime();
-  const fetchDebounced = useDebouncedCallback(fetchNextPage, 500);
+  const searchDebounced = useDebouncedCallback(search, 500);
 
   const handleSearchTextChange = useCallback(async (text: string) => {
     const animeName = text.trim();
-    setSearchText(animeName);
     await navigate({
       search: () => ({
         searchText: animeName,
       }),
       replace: true,
     });
-    reset();
     if (animeName) {
-      await fetchDebounced(animeName);
+      searchDebounced(animeName);
+    } else {
+      reset();
     }
   }, []);
 
-  const handleInit = useCallback(async () => {
+  const handleInit = useCallback(() => {
     if (searchParams.searchText) {
       if (searchInputFieldRef.current) {
         searchInputFieldRef.current.value = searchParams.searchText;
       }
-      setSearchText(searchParams.searchText);
-      await fetchNextPage(searchParams.searchText);
+      search(searchParams.searchText);
     }
   }, [searchParams]);
 
@@ -74,7 +73,7 @@ const BrowsePage = () => {
         itemCount={animeList.length}
         overscan={2}
         forceRows={(rows) =>
-          isFetching || fetchDebounced.isPending()
+          isFetching || searchDebounced.isPending()
             ? rows + 3
             : hasNextPage
               ? rows + 1
@@ -82,7 +81,7 @@ const BrowsePage = () => {
         }
         loader={() => {
           if (hasNextPage && !isFetching) {
-            void fetchNextPage(searchText);
+            void fetchNextPage();
           }
         }}
         component={(isLoaderRow, animeIndex) => {

@@ -20,7 +20,7 @@ import { useAnimeStore } from "@/hooks/useAnimeStore";
 const AnimeDetailPage = () => {
   const storeService = useInjection(TOKENS.storeService);
   const { animeId } = animeDetailRoute.useParams();
-  const { anime, error, isFetching, fetch } = useGetAnime(animeId);
+  const { anime, error, isFetching } = useGetAnime(animeId);
   const { animeStore } = useAnimeStore(animeId);
   const [alreadyAdded, setAlreadyAdded] = useState(false);
 
@@ -44,10 +44,6 @@ const AnimeDetailPage = () => {
     await storeService.removeAnimeFromList(anime.mal_id);
     setAlreadyAdded(false);
   }, [anime]);
-
-  useEffect(() => {
-    void fetch();
-  }, [animeId]);
 
   useEffect(() => {
     setAlreadyAdded(!!animeStore);

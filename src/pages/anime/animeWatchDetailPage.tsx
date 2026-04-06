@@ -77,14 +77,14 @@ const AnimeWatchDetailPage = () => {
     };
   }, [torrentService, actualEpisodeList, setActualEpisodeList]);
 
-  const { anime, error: animeError, fetch: fetchAnime } = useGetAnime(animeId);
+  const { anime, error: animeError } = useGetAnime(animeId);
   const {
     itemList: episodeList,
     error: episodeError,
     fetchNextPage: fetchEpisodes,
     hasNextPage: hasMoreEpisodes,
     isFetching: isFetchingEpisodes,
-  } = useGetEpisodes();
+  } = useGetEpisodes(animeId);
 
   const handleCancelDownload = useCallback(
     async (animeId: number, episodeId: number, infoHash?: string) => {
@@ -181,8 +181,6 @@ const AnimeWatchDetailPage = () => {
   );
 
   useEffect(() => {
-    void fetchAnime();
-    void fetchEpisodes(animeId);
     void storeService.getAnimeSetting(animeId).then((x) => {
       if (x) {
         setAnimeSetting(x);
@@ -252,7 +250,7 @@ const AnimeWatchDetailPage = () => {
         }
         loader={() => {
           if (hasMoreEpisodes && !isFetchingEpisodes) {
-            void fetchEpisodes(animeId);
+            void fetchEpisodes();
           }
         }}
         component={(isLoaderRow, itemIndex) => {

@@ -58,12 +58,11 @@ const AnimeDownloadPage = (): JSX.Element => {
   const [animeSetting, setAnimeSetting] = useState<
     AnimeSettingStore | undefined
   >();
-  const { anime, fetch: fetchAnime } = useGetAnime(animeId);
+  const { anime } = useGetAnime(animeId);
 
   useEffect(() => {
     if (!isBatch) return;
     void storeService.getAnimeSetting(animeId).then(setAnimeSetting);
-    void fetchAnime();
   }, [isBatch, animeId]);
 
   useEffect(() => {
