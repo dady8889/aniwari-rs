@@ -35,8 +35,8 @@ export class JikanService {
       () =>
         this.client().anime.getAnimeSearch({
           q: animeName,
-          sort: "desc",
-          order_by: "mal_id",
+          // sort: "desc",
+          // order_by: "mal_id",
           page,
         }),
       (error) =>
@@ -46,7 +46,7 @@ export class JikanService {
     return Result.fromAsync(
       fetchResult.map((result) => {
         // Sort from Jikan doesn't work correctly, need to do it manually
-        result.data.sort((a, b) => a.mal_id - b.mal_id);
+        // result.data.sort((a, b) => a.mal_id - b.mal_id);
 
         // Duplicities, for some reason
         result.data = result.data.filter(
