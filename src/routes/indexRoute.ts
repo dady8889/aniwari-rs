@@ -1,10 +1,11 @@
-import { createRoute } from "@tanstack/react-router";
+import { createRoute, redirect } from "@tanstack/react-router";
 import { rootRoute } from "./rootRoute";
-import IndexPage from "@/pages/indexPage";
 
 export const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
-  component: IndexPage
+  beforeLoad: () => {
+     redirect({ throw: true, to: "/watchlist" });
+  },
 });
 
