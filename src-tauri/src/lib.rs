@@ -80,6 +80,7 @@ pub fn run() {
             commands::open_anime::open_anime,
             commands::pause_torrent::pause_torrent,
             commands::resume_torrent::resume_torrent,
+            commands::check_episode_file::check_episode_file,
         ])
         .run(tauri::generate_context!())
         .expect("Error while running tauri application.");

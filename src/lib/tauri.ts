@@ -248,3 +248,24 @@ export const resumeTorrent = (infoHash: string): AsyncResult<void, Error> => {
 
   return Result.fromAsyncCatching(promise);
 };
+
+export const checkEpisodeFile = async (
+  vaultPath: string,
+  animeId: number,
+  animeTitle: string,
+  relativePath: string,
+): Promise<boolean> => {
+  return await invoke("check_episode_file", {
+    vault_path: vaultPath,
+    anime_id: animeId,
+    anime_title: sanitiseLength(animeTitle),
+    relative_path: relativePath,
+  }).then(
+    (res) => res as boolean,
+    (err: AniwariError) => {
+      void error(JSON.stringify(err));
+      console.error(err);
+      return false;
+    },
+  );
+};

@@ -15,7 +15,7 @@ import {
 } from "@/services/storeService";
 import { useInjection } from "brandi-react";
 import { useCallback, useEffect, useState } from "react";
-import { cancelDownload, openAnime, removeTorrentData } from "@/lib/tauri";
+import { cancelDownload, checkEpisodeFile, openAnime, removeTorrentData } from "@/lib/tauri";
 
 interface Episode {
   id: number;
@@ -212,7 +212,10 @@ const AnimeWatchDetailPage = () => {
       }
     }
 
-    void storeService.getAnimeEpisodes(animeId).then((storedEpisodes) => {
+    void storeService.getAnimeEpisodes(animeId).then(async (storedEpisodes) => {
+      const vaultPath = (await storeService.getUserStore())?.vaultPath;
+      const animeStore = await storeService.getAnime(animeId);
+
       const allDataList = animeEpisodeList.map((ep) => {
         return {
           ...ep,
@@ -221,6 +224,27 @@ const AnimeWatchDetailPage = () => {
           ),
         };
       });
+
+      if (vaultPath && animeStore) {
+        for (const ep of allDataList) {
+          if (
+            ep.episodeStore?.targetFile &&
+            (ep.episodeStore.state === "watched" ||
+              ep.episodeStore.state === "pending")
+          ) {
+            const exists = await checkEpisodeFile(
+              vaultPath,
+              animeId,
+              animeStore.title,
+              ep.episodeStore.targetFile,
+            );
+            if (!exists) {
+              ep.episodeStore.state = "prepared";
+              await storeService.setEpisode(ep.episodeStore);
+            }
+          }
+        }
+      }
 
       setActualEpisodeList(allDataList);
     });
