@@ -41,30 +41,32 @@ const WatchlistPage = () => {
           </EmptyHeader>
         </Empty>
       ) : (
-        <VirtualizedGrid
-          itemCount={animeList.length}
-          itemHeight={ANIME_CARD_HEIGHT}
-          itemWidth={ANIME_CARD_WIDTH}
-          overscan={2}
-          component={(isLoaderRow, itemIndex) => {
-            if (isLoaderRow) {
-              return <AnimeCard />;
-            }
-            const anime = animeList.at(itemIndex);
-            if (!anime) {
-              return <AnimeCard className="invisible" />;
-            }
-            return (
-              <AnimeCard
-                key={anime.malId}
-                title={anime.title}
-                imageUrl={anime.imageUrl}
-                malId={anime.malId}
-                watchable={true}
-              />
-            );
-          }}
-        />
+        <div className="flex flex-col p-5 overflow-hidden">
+          <VirtualizedGrid
+            itemCount={animeList.length}
+            itemHeight={ANIME_CARD_HEIGHT}
+            itemWidth={ANIME_CARD_WIDTH}
+            overscan={2}
+            component={(isLoaderRow, itemIndex) => {
+              if (isLoaderRow) {
+                return <AnimeCard />;
+              }
+              const anime = animeList.at(itemIndex);
+              if (!anime) {
+                return <AnimeCard className="invisible" />;
+              }
+              return (
+                <AnimeCard
+                  key={anime.malId}
+                  title={anime.title}
+                  imageUrl={anime.imageUrl}
+                  malId={anime.malId}
+                  watchable={true}
+                />
+              );
+            }}
+          />
+        </div>
       )}
     </>
   );

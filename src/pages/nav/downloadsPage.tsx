@@ -30,28 +30,30 @@ const DownloadsPage = () => {
           </EmptyHeader>
         </Empty>
       ) : (
-        <VirtualizedTable
-          className="flex-1"
-          itemHeight={32}
-          itemCount={torrentStatus.length}
-          overscan={2}
-          component={(_, index) => {
-            const torrent = torrentStatus.at(index);
-            return torrent ? (
-              <TorrentStatusRow
-                key={torrent.info_hash}
-                title={torrent.name}
-                progress={torrent.progress}
-                state={torrent.state}
-                infoHash={torrent.info_hash}
-                paused={torrent.paused}
-                seedRatio={torrent.seed_ratio}
-              />
-            ) : (
-              <Skeleton className="h-8 w-full" />
-            );
-          }}
-        />
+        <div className="flex flex-col p-5 overflow-hidden">
+          <VirtualizedTable
+            className="flex-1"
+            itemHeight={32}
+            itemCount={torrentStatus.length}
+            overscan={2}
+            component={(_, index) => {
+              const torrent = torrentStatus.at(index);
+              return torrent ? (
+                <TorrentStatusRow
+                  key={torrent.info_hash}
+                  title={torrent.name}
+                  progress={torrent.progress}
+                  state={torrent.state}
+                  infoHash={torrent.info_hash}
+                  paused={torrent.paused}
+                  seedRatio={torrent.seed_ratio}
+                />
+              ) : (
+                <Skeleton className="h-8 w-full" />
+              );
+            }}
+          />
+        </div>
       )}
     </>
   );
