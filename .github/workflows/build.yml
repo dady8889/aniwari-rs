@@ -17,7 +17,7 @@ jobs:
     steps:
     - name: Find OpenSSL
       shell: pwsh
-      run: dir "C:\Program Files\OpenSSL"
+      run: dir "C:\Program Files\OpenSSL\*\*\*\*"
             
     - name: Cache Boost sources
       uses: actions/cache@v4
@@ -29,7 +29,7 @@ jobs:
     - name: Setup boost
       if: steps.cache-boost.outputs.cache-hit != 'true'
       run: |
-          git clone --depth=1 --recurse-submodules -j10 --branch=boost-1.78.0 https://github.com/boostorg/boost.git ${{ github.workspace }}\boost
+          git clone -c core.symlinks=true --recurse-submodules --branch=boost-1.78.0 https://github.com/boostorg/boost.git ${{ github.workspace }}\boost
           cd ${{ github.workspace }}\boost
           ./bootstrap.bat
           
@@ -37,11 +37,12 @@ jobs:
       run: |
           cd ${{ github.workspace }}\boost
           .\b2 headers
+          
     - name: Verify boost headers
       shell: pwsh
       run: |
            dir ${{ github.workspace }}\boost\boost\config.hpp
-           dir ${{ github.workspace }}\*\*\*\*
+           Get-Content ${{ github.workspace }}\boost\boost\config.hpp
           
     - name: Setup environment
       shell: pwsh
