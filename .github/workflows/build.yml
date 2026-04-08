@@ -15,42 +15,64 @@ jobs:
     runs-on: windows-latest
 
     steps:
+    - name: Find OpenSSL
+      shell: pwsh
+      run: Get-ChildItem "C:\Program Files\" -Filter "*OpenSSL*"
+      
+    - name: Setup OpenSSL environment
+      shell: pwsh
+      run: |
+            echo "OPENSSL_ROOT=C:\Program Files\OpenSSL" | Out-File -FilePath $env:GITHUB_ENV -Append
+            
     - name: Cache Boost sources
       uses: actions/cache@v4
+      id: cache-boost
       with:
-         path: boost/
+         path: ${{ github.workspace }}/boost
          key: boost-1.78.0
+         
     - name: Setup boost
+      if: steps.cache-boost.outputs.cache-hit != 'true'
       run: |
-          git clone --depth=1 --recurse-submodules -j10 --branch=boost-1.78.0 https://github.com/boostorg/boost.git
-          cd boost
+          git clone --depth=1 --recurse-submodules -j10 --branch=boost-1.78.0 https://github.com/boostorg/boost.git ${{ github.workspace }}/boost
+          cd ${{ github.workspace }}/boost
           ./bootstrap.bat
+          
     - name: Setup boost headers
       run: |
-          cd boost
+          cd ${{ github.workspace }}/boost
           .\b2 headers
+          
     - uses: actions/checkout@v5
       name: Pull project
       with:
         submodules: recursive
+        
     - uses: pnpm/action-setup@v5
       name: Install pnpm
       with:
         cache: true
+        
     - uses: dtolnay/rust-toolchain@stable
       name: Install Rust toolchain
       with:
         toolchain: nightly
-    - name: Setup enviroment
+        
+    - name: Setup environment
+      shell: pwsh
       run: |
-           echo "BOOST_ROOT=%CD%\boost" >> "$GITHUB_ENV"
-           echo "PATH=%BOOST_ROOT%;%PATH%" >> "$GITHUB_ENV"
+          echo "BOOST_ROOT=$env:GITHUB_WORKSPACE\boost" | Out-File -FilePath $env:GITHUB_ENV -Append
+          echo "PATH=$env:BOOST_ROOT;$env:PATH" | Out-File -FilePath $env:GITHUB_ENV -Append
+          
     - name: Inspect environment
       run: env
+      
     - name: Install pnpm dependencies
       run: pnpm install
+      
     - name: Build aniwari-rs
       run: pnpm run tauri build
+      
     - name: Pack aniwari-rs
       run: pnpm run pack
     
