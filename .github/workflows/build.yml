@@ -15,11 +15,38 @@ jobs:
     runs-on: windows-latest
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v5
+      name: Pull project
+      with:
+        submodules: recursive
     - uses: pnpm/action-setup@v5
+      name: Install pnpm
       with:
         cache: true
-    - name: Install pnpm
-      run: 
+    - uses: dtolnay/rust-toolchain@stable
+      name: Install Rust toolchain
+      with:
+        toolchain: nightly
+    - name: Install boost
+      run: |
+          git clone --depth=1 --recurse-submodules -j10 --branch=boost-1.78.0 https://github.com/boostorg/boost.git
+          cd boost
+          bootstrap.bat
+    - name: Setup boost headers
+      run: |
+          cd boost
+          .\b2 headers
+    - name: Setup enviroment
+      run: |
+           echo "BOOST_ROOT=%CD%\boost" >> "$GITHUB_ENV"
+           echo "PATH=%BOOST_ROOT%;%PATH%" >> "$GITHUB_ENV"
+    - name: Inspect environment
+      run: env
     - name: Install pnpm dependencies
       run: pnpm install
+    - name: Build aniwari-rs
+      run: pnpm run tauri build
+    - name: Pack aniwari-rs
+      run: pnpm run pack
+    
+    
