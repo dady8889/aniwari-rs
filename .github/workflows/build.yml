@@ -37,6 +37,11 @@ jobs:
       run: |
           cd ${{ github.workspace }}\boost
           .\b2 headers
+    - name: Verify boost headers
+      shell: pwsh
+      run: |
+           dir ${{ github.workspace }}\boost\boost\config.hpp
+           dir ${{ github.workspace }}\*\*\*\*
           
     - name: Setup environment
       shell: pwsh
