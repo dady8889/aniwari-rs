@@ -15,11 +15,16 @@ jobs:
     runs-on: windows-latest
 
     steps:
+    - name: Cache Boost sources
+      uses: actions/cache@v4
+      with:
+         path: boost/
+         key: boost-1.78.0
     - name: Setup boost
       run: |
           git clone --depth=1 --recurse-submodules -j10 --branch=boost-1.78.0 https://github.com/boostorg/boost.git
           cd boost
-          bootstrap.bat
+          ./bootstrap.bat
     - uses: actions/checkout@v5
       name: Pull project
       with:
