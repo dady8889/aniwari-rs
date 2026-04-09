@@ -30,41 +30,24 @@ jobs:
           ./bootstrap.bat
 
     - name: Setup boost headers
-      shell: pwsh
       run: |
-        cd ${{ github.workspace }}\boost
-        # Copy actual header files from each library instead of relying on symlinks
-        Get-ChildItem -Path "libs" -Directory | ForEach-Object {
-            $src = Join-Path $_.FullName "include\boost"
-            if (Test-Path $src) {
-                Copy-Item "$src\*" "boost\" -Recurse -Force
-            }
-        }
-
-    #- name: Setup boost headers
-    #  run: |
-    #      cd ${{ github.workspace }}\boost
-    #      .\b2 headers
-
-    - name: Verify boost headers
-      shell: pwsh
-      run: |
-           Get-Content ${{ github.workspace }}\boost\boost\config.hpp
-          
+           cd ${{ github.workspace }}\boost
+           .\b2 headers
+        
     - name: Setup environment
       shell: pwsh
       run: |
           echo "OPENSSL_ROOT=C:\Program Files\OpenSSL" | Out-File -FilePath $env:GITHUB_ENV -Append
           echo "BOOST_ROOT=$env:GITHUB_WORKSPACE\boost" | Out-File -FilePath $env:GITHUB_ENV -Append
           echo "CXXFLAGS_=/I `"C:\Program Files\OpenSSL\include\`" /I $env:GITHUB_WORKSPACE\boost" | Out-File -FilePath $env:GITHUB_ENV -Append
-
-    - name: Test cl.exe include resolution
-      shell: cmd
-      run: |
-          echo #include ^<boost/config.hpp^> > test_boost.cpp
-          echo int main() { return 0; } >> test_boost.cpp
-          "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" x64 && cl.exe /nologo /c -I "D:\a\aniwari-rs\aniwari-rs\boost" test_boost.cpp
           
+    - name: Debug cc-rs context
+      shell: pwsh
+      run: |
+            cd src-tauri
+            $env:CC_ENABLE_DEBUG_OUTPUT = "1"
+            cargo build --release 2>&1 | Select-String -Pattern "boost|config.hpp|running|symlink" | Select-Object -First 30
+            
     - uses: actions/checkout@v5
       name: Pull project
       with:
