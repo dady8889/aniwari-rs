@@ -26,6 +26,9 @@ jobs:
       with:
          path: ${{ github.workspace }}\boost
          key: ${{ runner.os }}-boost-1.90.0
+         
+    - name: Cache Rust build
+      uses: Swatinem/rust-cache@v2
 
     - name: Setup boost
       if: steps.cache-boost.outputs.cache-hit != 'true'
@@ -40,16 +43,6 @@ jobs:
       run: |
           echo "OPENSSL_ROOT=C:\Program Files\OpenSSL" | Out-File -FilePath $env:GITHUB_ENV -Append
           echo "BOOST_ROOT=$env:GITHUB_WORKSPACE\boost" | Out-File -FilePath $env:GITHUB_ENV -Append
-          echo "BOOST_BUILD_PATH=$env:GITHUB_WORKSPACE\boost\tools\build\v2" | Out-File -FilePath $env:GITHUB_ENV -Append
-          echo "CXXFLAGS_=/I `"C:\Program Files\OpenSSL\include\`" /I $env:GITHUB_WORKSPACE\boost" | Out-File -FilePath $env:GITHUB_ENV -Append
-          echo "PATH=$env:GITHUB_WORKSPACE\boost;$env:GITHUB_WORKSPACE\boost\tools\build\src\engine;$env:PATH" | Out-File -FilePath $env:GITHUB_ENV -Append
-
-    - name: Build libtorrent
-      shell: pwsh
-      run: |
-           cd ${{ github.workspace }}\src-tauri\libtorrent-rasterbar-rs\libtorrent-rasterbar-sys\libtorrent
-           b2 msvc-14.3 variant=release link=static runtime-link=static
-           echo "LIBTORRENT_ROOT=${{ github.workspace }}\src-tauri\libtorrent-rasterbar-rs\libtorrent-rasterbar-sys\libtorrent" | Out-File -FilePath $env:GITHUB_ENV -Append
         
     - uses: pnpm/action-setup@v5
       name: Install pnpm
@@ -66,8 +59,4 @@ jobs:
       
     - name: Build aniwari-rs
       run: pnpm run tauri build
-      
-    - name: Pack aniwari-rs
-      run: pnpm run pack
-    
-    
+  
