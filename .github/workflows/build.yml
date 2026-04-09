@@ -41,17 +41,17 @@ jobs:
           echo "BOOST_ROOT=$env:GITHUB_WORKSPACE\boost" | Out-File -FilePath $env:GITHUB_ENV -Append
           echo "CXXFLAGS_=/I `"C:\Program Files\OpenSSL\include\`" /I $env:GITHUB_WORKSPACE\boost" | Out-File -FilePath $env:GITHUB_ENV -Append
           
+    - uses: actions/checkout@v5
+      name: Pull project
+      with:
+        submodules: recursive
+
     - name: Debug cc-rs context
       shell: pwsh
       run: |
             cd src-tauri
             $env:CC_ENABLE_DEBUG_OUTPUT = "1"
             cargo build --release 2>&1 | Select-String -Pattern "boost|config.hpp|running|symlink" | Select-Object -First 30
-            
-    - uses: actions/checkout@v5
-      name: Pull project
-      with:
-        submodules: recursive
         
     - uses: pnpm/action-setup@v5
       name: Install pnpm
