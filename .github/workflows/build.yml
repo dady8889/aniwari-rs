@@ -38,8 +38,12 @@ jobs:
           git clone -c core.symlinks=true --recurse-submodules -j10 --branch=boost-1.90.0 https://github.com/boostorg/boost.git ${{ github.workspace }}\boost
           cd ${{ github.workspace }}\boost
           .\bootstrap.bat
+          
+    - name: Setup boost headers
+      run: |
+          cd ${{ github.workspace }}\boost
           .\b2 headers
-        
+          
     - name: Setup environment
       shell: pwsh
       run: |
