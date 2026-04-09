@@ -45,9 +45,10 @@ jobs:
         submodules: recursive
 
     - name: Build libtorrent
+      shell: pwsh
       run: |
            cd ${{ github.workspace }}\src-tauri\libtorrent-rasterbar-rs\libtorrent-rasterbar-sys\libtorrent
-           b2 msvc-14.3 variant=release link=static runtime-link=static
+           .\${{ github.workspace }}\boost\b2 msvc-14.3 variant=release link=static runtime-link=static
            echo "LIBTORRENT_ROOT=${{ github.workspace }}\src-tauri\libtorrent-rasterbar-rs\libtorrent-rasterbar-sys\libtorrent" | Out-File -FilePath $env:GITHUB_ENV -Append
         
     - uses: pnpm/action-setup@v5
