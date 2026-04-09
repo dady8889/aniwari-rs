@@ -20,12 +20,12 @@ jobs:
       with:
         submodules: recursive
         
-    - name: Cache Boost sources
-      uses: actions/cache@v4
-      id: cache-boost
-      with:
-         path: ${{ github.workspace }}\boost
-         key: ${{ runner.os }}-boost-1.90.0
+    #- name: Cache Boost sources
+    #  uses: actions/cache@v4
+    #  id: cache-boost
+    #  with:
+    #     path: ${{ github.workspace }}\boost
+    #      key: ${{ runner.os }}-boost-1.90.0
          
     - name: Cache Rust build
       uses: Swatinem/rust-cache@v2
@@ -33,7 +33,7 @@ jobs:
           workspaces: "./src-tauri"
 
     - name: Setup boost
-      if: steps.cache-boost.outputs.cache-hit != 'true'
+     # if: steps.cache-boost.outputs.cache-hit != 'true'
       run: |
           git clone -c core.symlinks=true --recurse-submodules -j10 --branch=boost-1.90.0 https://github.com/boostorg/boost.git ${{ github.workspace }}\boost
           cd ${{ github.workspace }}\boost
