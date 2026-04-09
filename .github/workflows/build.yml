@@ -29,6 +29,8 @@ jobs:
          
     - name: Cache Rust build
       uses: Swatinem/rust-cache@v2
+      with:
+          workspaces: "./src-tauri"
 
     - name: Setup boost
       if: steps.cache-boost.outputs.cache-hit != 'true'
@@ -59,4 +61,24 @@ jobs:
       
     - name: Build aniwari-rs
       run: pnpm run tauri build
+      
+    - name: Upload MSI
+      uses: actions/upload-artifact@v6
+      with:
+        name: Windows x64 MSI Installer
+        path: src-tauri/target/release/bundle/msi/*.msi
+        
+    - name: Upload NSIS
+      uses: actions/upload-artifact@v6
+      with:
+        name: Windows x64 NSIS Installer
+        path: src-tauri/target/release/bundle/nsis/*.exe
+
+    - name: Upload EXE
+      uses: actions/upload-artifact@v6
+      with:
+        name: Windows x64 Portable
+        path: src-tauri/target/release/aniwari-rs.exe
+    
+      
   
