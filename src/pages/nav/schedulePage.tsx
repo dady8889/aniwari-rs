@@ -42,7 +42,10 @@ function buildSeasonOptions(entries: SeasonsListData[]) {
     );
 }
 
-function parseSeasonValue(value: string): { year: number; season: AnimeSeason } {
+function parseSeasonValue(value: string): {
+  year: number;
+  season: AnimeSeason;
+} {
   const [yearStr, seasonStr] = value.split("-");
   return { year: parseInt(yearStr, 10), season: seasonStr as AnimeSeason };
 }
@@ -66,9 +69,7 @@ const DayRow = ({
       <ScrollArea ref={dragRef}>
         <div className="flex gap-5 pb-3">
           {isLoading
-            ? Array.from({ length: 6 }).map((_, i) => (
-                <AnimeCard key={i} />
-              ))
+            ? Array.from({ length: 6 }).map((_, i) => <AnimeCard key={i} />)
             : animeList.map((anime) => (
                 <AnimeCard
                   key={anime.mal_id}
@@ -150,7 +151,13 @@ const SchedulePage = () => {
       <ScrollArea className="flex-1 [&>[data-radix-scroll-area-viewport]>div]:!block">
         <div className="space-y-6">
           {DAYS_OF_WEEK.map((day) => {
-            const animeList = schedule.get(day) ?? [];
+            const animeList =
+              schedule
+                .get(day)
+                ?.filter(
+                  (anime, index, self) =>
+                    index === self.findIndex((a) => a.mal_id === anime.mal_id),
+                ) ?? [];
 
             if (!isLoading && !isFetchingMore && animeList.length === 0)
               return null;
