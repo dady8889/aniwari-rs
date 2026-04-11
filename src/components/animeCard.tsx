@@ -75,7 +75,7 @@ export const AnimeCard = ({
         src={imageUrl}
       />
       <Link to="/anime/$animeId" params={{ animeId: malId }}>
-        <p className="absolute text-shadow-sm shadow-primary text-xl text-center z-1 bottom-0 left-0 right-0 p-5">
+        <p className="absolute items-center justify-center text-shadow-sm shadow-primary text-xl text-center z-1 top-0 left-0 right-0 px-5 mt-[100%] min-h-[80px] max-h-[80px] overflow-hidden line-clamp-3">
           {title}
         </p>
       </Link>
