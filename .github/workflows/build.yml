@@ -40,12 +40,12 @@ jobs:
       with:
         toolchain: nightly
         
-    - name: Cache Boost sources
-      uses: actions/cache@v5
-      id: cache-boost
-      with:
-        path: ${{ github.workspace }}\boost
-        key: ${{ runner.os }}-boost-${{ env.BOOST_VERSION }}
+    #- name: Cache Boost sources
+    #  uses: actions/cache@v5
+    #  id: cache-boost
+    #  with:
+    #    path: ${{ github.workspace }}\boost
+    #    key: ${{ runner.os }}-boost-${{ env.BOOST_VERSION }}
          
     - name: Cache Rust dependencies
       uses: Swatinem/rust-cache@v2
@@ -55,18 +55,18 @@ jobs:
         cache-workspace-crates: true
 
     - name: Setup boost
-      if: steps.cache-boost.outputs.cache-hit != 'true'
+    #if: steps.cache-boost.outputs.cache-hit != 'true'
       run: |
           git clone -c core.symlinks=true --recurse-submodules -j10 --branch=boost-${{ env.BOOST_VERSION }} https://github.com/boostorg/boost.git ${{ github.workspace }}\boost
   
-    - name: Restore boost cache
-      if: steps.cache-boost.outputs.cache-hit == 'true'
-      run: |
-          cd ${{ github.workspace }}\boost
-          git fetch origin boost-${{ env.BOOST_VERSION }}
-          git submodule update --init --recursive
-          git pull origin boost-${{ env.BOOST_VERSION }}
-          git reset --hard HEAD
+    #- name: Restore boost cache
+    #  if: steps.cache-boost.outputs.cache-hit == 'true'
+    #  run: |
+    #      cd ${{ github.workspace }}\boost
+    #      git fetch origin boost-${{ env.BOOST_VERSION }}
+    #      git submodule update --init --recursive
+    #      git pull origin boost-${{ env.BOOST_VERSION }}
+    #      git reset --hard HEAD
           
     - name: Setup boost headers
       run: |
