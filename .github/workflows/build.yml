@@ -58,6 +58,15 @@ jobs:
       if: steps.cache-boost.outputs.cache-hit != 'true'
       run: |
           git clone -c core.symlinks=true --recurse-submodules -j10 --branch=boost-${{ env.BOOST_VERSION }} https://github.com/boostorg/boost.git ${{ github.workspace }}\boost
+  
+    - name: Restore boost cache
+      if: steps.cache-boost.outputs.cache-hit == 'true'
+      run: |
+          cd ${{ github.workspace }}\boost
+          git fetch origin boost-${{ env.BOOST_VERSION }}
+          git submodule update --init --recursive
+          git pull origin boost-${{ env.BOOST_VERSION }}
+          git reset --hard HEAD
           
     - name: Setup boost headers
       run: |
