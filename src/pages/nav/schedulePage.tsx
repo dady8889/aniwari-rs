@@ -78,12 +78,8 @@ const DayRow = ({
                   malId={anime.mal_id}
                 />
               ))}
-          {isFetchingMore && animeList.length === 0 && (
-            <Skeleton
-              className="rounded-xl"
-              style={{ height: ANIME_CARD_HEIGHT, width: ANIME_CARD_WIDTH }}
-            />
-          )}
+          {isFetchingMore &&
+            Array.from({ length: 3 }).map((_, i) => <AnimeCard key={i} />)}
         </div>
         <ScrollBar orientation="horizontal" className="hidden" />
       </ScrollArea>
