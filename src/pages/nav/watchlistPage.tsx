@@ -1,8 +1,5 @@
-import {
-  ANIME_CARD_HEIGHT,
-  ANIME_CARD_WIDTH,
-  AnimeCard,
-} from "@/components/animeCard";
+import { AnimeCard } from "@/components/animeCard";
+import { useTvMode } from "@/contexts/tvModeContext";
 import { VirtualizedGrid } from "@/components/virtualizedGrid";
 import {
   Empty,
@@ -18,12 +15,13 @@ import { useEffect, useState } from "react";
 import { Coffee } from "lucide-react";
 
 const WatchlistPage = () => {
+  const { cardHeight, cardWidth } = useTvMode();
   const storeService = useInjection(TOKENS.storeService);
   const [animeList, setAnimeList] = useState<AnimeListStore[]>([]);
 
   useEffect(() => {
     storeService.getAnimeList().then(setAnimeList, console.error);
-  });
+  }, [storeService]);
 
   return (
     <>
@@ -44,8 +42,8 @@ const WatchlistPage = () => {
         <div className="flex flex-col p-5 overflow-hidden">
           <VirtualizedGrid
             itemCount={animeList.length}
-            itemHeight={ANIME_CARD_HEIGHT}
-            itemWidth={ANIME_CARD_WIDTH}
+            itemHeight={cardHeight}
+            itemWidth={cardWidth}
             overscan={2}
             component={(isLoaderRow, itemIndex) => {
               if (isLoaderRow) {

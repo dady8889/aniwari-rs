@@ -8,7 +8,7 @@ import { useInjection } from "brandi-react";
 import React, { useCallback, useEffect, useState } from "react";
 import { ReturnNavButton } from "@/components/nav/returnNavButton";
 import { FloatingNav } from "@/components/nav/floatingNav";
-import { cardSize } from "@/components/animeCard";
+import { useCardSize } from "@/components/animeCard";
 import { RemoveNavButton } from "@/components/nav/removeNavButton";
 import { AddNavButton } from "@/components/nav/addNavButton";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
@@ -18,6 +18,7 @@ import { animeDetailRoute } from "@/routes/anime";
 import { useAnimeStore } from "@/hooks/useAnimeStore";
 
 const AnimeDetailPage = () => {
+  const cardSize = useCardSize();
   const storeService = useInjection(TOKENS.storeService);
   const { animeId } = animeDetailRoute.useParams();
   const { anime, error, isFetching } = useGetAnime(animeId);

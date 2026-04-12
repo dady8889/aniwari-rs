@@ -1,10 +1,7 @@
 import { Input } from "@/components/ui/input";
 import { useCallback, useEffect, useRef } from "react";
-import {
-  ANIME_CARD_HEIGHT,
-  ANIME_CARD_WIDTH,
-  AnimeCard,
-} from "@/components/animeCard";
+import { AnimeCard } from "@/components/animeCard";
+import { useTvMode } from "@/contexts/tvModeContext";
 import { useDebouncedCallback } from "use-debounce";
 import { useSearchAnime } from "@/hooks/useSearchAnime";
 import { VirtualizedGrid } from "@/components/virtualizedGrid";
@@ -13,6 +10,7 @@ import { ErrorEmpty } from "@/components/errorEmpty";
 import { browseRoute } from "@/routes/nav";
 
 const BrowsePage = () => {
+  const { cardHeight, cardWidth } = useTvMode();
   const searchInputFieldRef = useRef<HTMLInputElement>(null);
   const navigate = browseRoute.useNavigate();
   const searchParams = browseRoute.useSearch();
@@ -68,8 +66,8 @@ const BrowsePage = () => {
       />
 
       <VirtualizedGrid
-        itemHeight={ANIME_CARD_HEIGHT}
-        itemWidth={ANIME_CARD_WIDTH}
+        itemHeight={cardHeight}
+        itemWidth={cardWidth}
         itemCount={animeList.length}
         overscan={2}
         forceRows={(rows) =>

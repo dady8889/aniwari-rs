@@ -8,6 +8,7 @@ import {
   Settings,
   Tv2,
 } from "lucide-react";
+import { useTvMode } from "@/contexts/tvModeContext";
 import { ReactNode } from "react";
 import { Toggle } from "./ui/toggle";
 
@@ -29,6 +30,8 @@ const NavbarButton = ({
 );
 
 const Navbar = ({ className }: { className: string }) => {
+  const { tvMode, toggle } = useTvMode();
+
   return (
     <nav className={`${className} flex flex-col justify-center h-full gap-5`}>
       <div id="nav__top-block" className="flex grow relative">
@@ -59,8 +62,8 @@ const Navbar = ({ className }: { className: string }) => {
         icon={<Settings className="min-h-12 min-w-12" />}
       />
       <div id="nav__bottom-block" className="flex grow relative min-h-10">
-        <Toggle variant={"outline"} className="cursor-pointer absolute bottom-0 w-full">
-          <Tv2 />
+        <Toggle variant={"outline"} pressed={tvMode} onPressedChange={toggle} className="group cursor-pointer absolute bottom-0 w-full">
+          <Tv2 className="group-data-[state=on]:fill-foreground" />
           TV Mode
         </Toggle>
       </div>

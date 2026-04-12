@@ -1,4 +1,4 @@
-import { ANIME_CARD_HEIGHT, ANIME_CARD_WIDTH } from "@/components/animeCard";
+import { useTvMode } from "@/contexts/tvModeContext";
 import { EpisodeCard } from "@/components/episodeCard";
 import { ErrorEmpty } from "@/components/errorEmpty";
 import { FloatingNav } from "@/components/nav/floatingNav";
@@ -27,6 +27,7 @@ interface Episode {
 }
 
 const AnimeWatchDetailPage = () => {
+  const { cardHeight, cardWidth } = useTvMode();
   const storeService = useInjection(TOKENS.storeService);
   const nyaaService = useInjection(TOKENS.nyaaService);
   const torrentService = useInjection(TOKENS.torrentService);
@@ -266,8 +267,8 @@ const AnimeWatchDetailPage = () => {
 
       <VirtualizedGrid
         itemCount={actualEpisodeList.length}
-        itemHeight={ANIME_CARD_HEIGHT}
-        itemWidth={ANIME_CARD_WIDTH}
+        itemHeight={cardHeight}
+        itemWidth={cardWidth}
         overscan={2}
         forceRows={(rows) =>
           isFetchingEpisodes ? rows + 3 : hasMoreEpisodes ? rows + 1 : rows

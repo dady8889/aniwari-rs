@@ -13,6 +13,7 @@ export interface UserStore {
   maxSeedRatio?: number;
   maxDownloadSpeed?: number;
   maxUploadSpeed?: number;
+  tvModeScale?: number;
 }
 
 export interface AnimeListStore {

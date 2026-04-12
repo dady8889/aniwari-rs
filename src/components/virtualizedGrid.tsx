@@ -48,7 +48,7 @@ export const VirtualizedGrid = ({
     (itemsCount: number) => {
       return Math.ceil(itemsCount / columns);
     },
-    [columns]
+    [columns],
   );
 
   const rowVirtualizer = useVirtualizer({
@@ -59,6 +59,11 @@ export const VirtualizedGrid = ({
     estimateSize: () => heightWithPadding,
     overscan: overscan,
   });
+
+  // Re-measure all rows when item height changes (e.g. TV mode toggle)
+  useEffect(() => {
+    rowVirtualizer.measure();
+  }, [heightWithPadding]);
 
   // UseEffect to fetch next page when user scrolls to the bottom
   useEffect(() => {

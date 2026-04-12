@@ -21,7 +21,15 @@
 }
 
 @layer utilities {
+  html.tv-mode {
+    font-size: var(--tv-font-size);
+  }
+}
+
+@layer utilities {
   :root {
+    --tv-font-size: 22px;
+
     font-family: Inter, Avenir, Helvetica, Arial, sans-serif;
     font-size: 16px;
     line-height: 24px;

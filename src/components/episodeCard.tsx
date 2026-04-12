@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { cardSize } from "./animeCard";
+import { useCardSize } from "./animeCard";
 import { Skeleton } from "./ui/skeleton";
 import { Link } from "@tanstack/react-router";
 import { Download, Play, Settings, Trash2, X } from "lucide-react";
@@ -32,6 +32,8 @@ export const EpisodeCard = ({
   onDelete?: () => void;
   onPlay?: () => void;
 }) => {
+  const cardSize = useCardSize();
+
   if (!episode) {
     return (
       <Skeleton className={cn(className, "rounded-xl")} style={cardSize} />
@@ -74,9 +76,9 @@ export const EpisodeCard = ({
             search={{
               searchText,
             }}
-            className="absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-[64px] w-[64px] transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
+            className="absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-16 w-16 transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
           >
-            <Settings className="text-secondary-foreground m-auto h-[32px] w-[32px]" />
+            <Settings className="text-secondary-foreground m-auto h-8 w-8" />
           </Link>
         )}
         {state == "prepared" && magnetUri && (
@@ -89,35 +91,35 @@ export const EpisodeCard = ({
             search={{
               magnetUri,
             }}
-            className="cursor-pointer absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-[64px] w-[64px] transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
+            className="cursor-pointer absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-16 w-16 transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
           >
-            <Download className="text-secondary-foreground m-auto h-[32px] w-[32px]" />
+            <Download className="text-secondary-foreground m-auto h-8 w-8" />
           </Link>
         )}
         {state == "downloading" && (
           <button
             onClick={onCancel}
-            className="cursor-pointer absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-[64px] w-[64px] transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
+            className="cursor-pointer absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-16 w-16 transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
           >
-            <X className="text-secondary-foreground m-auto h-[32px] w-[32px]" />
+            <X className="text-secondary-foreground m-auto h-8 w-8" />
           </button>
         )}
         {(state == "pending" || state == "watched") && (
           <>
             <button
               onClick={onPlay}
-              className="cursor-pointer absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-[64px] w-[64px] transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
+              className="cursor-pointer absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-16 w-16 transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
             >
-              <Play className="text-secondary-foreground m-auto h-[32px] w-[32px]" />
+              <Play className="text-secondary-foreground m-auto h-8 w-8" />
             </button>
             <button
               onClick={onDelete}
-              className="cursor-pointer absolute top-0 right-0 bg-secondary h-[75px] w-[75px] rounded-tr-xl -m-px"
+              className="cursor-pointer absolute top-0 right-0 bg-secondary h-20 w-20 rounded-tr-xl -m-px"
               style={{
                 clipPath: "polygon(100% 100%, 0 0, 100% 0)",
               }}
             >
-              <Trash2 className="absolute text-secondary-foreground top-0 right-0 m-[5px] h-[32px] w-[32px]" />
+              <Trash2 className="absolute text-secondary-foreground top-1 right-1 m-1 h-8 w-8" />
             </button>
           </>
         )}
@@ -131,12 +133,12 @@ export const EpisodeCard = ({
             search={{
               searchText,
             }}
-            className="cursor-pointer absolute top-0 left-0 bg-secondary h-[75px] w-[75px] rounded-tl-xl -m-px"
+            className="cursor-pointer absolute top-0 left-0 bg-secondary h-20 w-20 rounded-tl-xl -m-px"
             style={{
               clipPath: "polygon(0 100%, 100% 0, 0 0)",
             }}
           >
-            <Settings className="absolute text-secondary-foreground top-0 left-0 m-[5px] h-[32px] w-[32px]" />
+            <Settings className="absolute text-secondary-foreground top-1 left-1 m-1 h-8 w-8" />
           </Link>
         )}
       </div>

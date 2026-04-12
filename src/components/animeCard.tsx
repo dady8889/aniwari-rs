@@ -1,19 +1,23 @@
-import { Skeleton } from "./ui/skeleton";
+import { useTvMode } from "@/contexts/tvModeContext";
 import { cn } from "@/lib/utils";
 import { TOKENS } from "@/services/tokens";
 import { Link } from "@tanstack/react-router";
 import { useInjection } from "brandi-react";
 import { Play, Settings, Trash2 } from "lucide-react";
 import { useCallback } from "react";
+import { Skeleton } from "./ui/skeleton";
 
-export const ANIME_CARD_HEIGHT = 335;
-export const ANIME_CARD_WIDTH = 225;
+export const DEFAULT_ANIME_CARD_HEIGHT = 335;
+export const DEFAULT_ANIME_CARD_WIDTH = 225;
 
-export const cardSize: React.CSSProperties = {
-  minHeight: `${ANIME_CARD_HEIGHT}px`,
-  minWidth: `${ANIME_CARD_WIDTH}px`,
-  maxHeight: `${ANIME_CARD_HEIGHT}px`,
-  maxWidth: `${ANIME_CARD_WIDTH}px`,
+export const useCardSize = (): React.CSSProperties => {
+  const { cardHeight, cardWidth } = useTvMode();
+  return {
+    minHeight: `${cardHeight}px`,
+    minWidth: `${cardWidth}px`,
+    maxHeight: `${cardHeight}px`,
+    maxWidth: `${cardWidth}px`,
+  };
 };
 
 export const AnimeCard = ({
@@ -29,6 +33,7 @@ export const AnimeCard = ({
   className?: string;
   watchable?: boolean;
 }) => {
+  const cardSize = useCardSize();
   const storeService = useInjection(TOKENS.storeService);
   const handleDelete = useCallback(async () => {
     if (!malId) {
@@ -75,7 +80,7 @@ export const AnimeCard = ({
         src={imageUrl}
       />
       <Link to="/anime/$animeId" params={{ animeId: malId }}>
-        <p className="absolute items-center justify-center text-shadow-sm shadow-primary text-xl text-center z-1 top-0 left-0 right-0 px-5 mt-[100%] min-h-[80px] max-h-[80px] overflow-hidden line-clamp-3">
+        <p className="absolute items-center justify-center text-shadow-sm shadow-primary text-xl text-center z-1 top-0 left-0 right-0 px-5 mt-[100%] min-h-20 max-h-20 overflow-hidden line-clamp-3">
           {title}
         </p>
       </Link>
@@ -85,28 +90,28 @@ export const AnimeCard = ({
           <Link
             to="/anime/$animeId/settings"
             params={{ animeId: malId }}
-            className="cursor-pointer absolute top-0 left-0 bg-secondary h-[75px] w-[75px] rounded-tl-xl -m-px"
+            className="cursor-pointer absolute top-0 left-0 bg-secondary h-20 w-20 rounded-tl-xl -m-px"
             style={{
               clipPath: "polygon(0 100%, 100% 0, 0 0)",
             }}
           >
-            <Settings className="absolute text-secondary-foreground top-0 left-0 m-[5px] h-[32px] w-[32px]" />
+            <Settings className="absolute text-secondary-foreground top-1 left-1 m-1 h-8 w-8" />
           </Link>
           <button
             onClick={handleDelete}
-            className="cursor-pointer absolute top-0 right-0 bg-secondary h-[75px] w-[75px] rounded-tr-xl -m-px"
+            className="cursor-pointer absolute top-0 right-0 bg-secondary h-20 w-20 rounded-tr-xl -m-px"
             style={{
               clipPath: "polygon(100% 100%, 0 0, 100% 0)",
             }}
           >
-            <Trash2 className="absolute text-secondary-foreground top-0 right-0 m-[5px] h-[32px] w-[32px]" />
+            <Trash2 className="absolute text-secondary-foreground top-1 right-1 m-1 h-8 w-8" />
           </button>
           <Link
             to="/anime/$animeId/watch"
             params={{ animeId: malId }}
-            className="absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-[64px] w-[64px] transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
+            className="absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-16 w-16 transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
           >
-            <Play className="text-secondary-foreground m-auto h-[32px] w-[32px]" />
+            <Play className="text-secondary-foreground m-auto h-8 w-8" />
           </Link>
         </div>
       )}

@@ -1,9 +1,10 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { DEFAULT_TV_MODE_FONT_SIZE, useTvMode } from "@/contexts/tvModeContext";
 import { getVideoFolder, initSession } from "@/lib/tauri";
-import { TOKENS } from "@/services/tokens";
 import { UserStore } from "@/services/storeService";
+import { TOKENS } from "@/services/tokens";
 import { useInjection } from "brandi-react";
 import { RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -11,6 +12,7 @@ import { useDebouncedCallback } from "use-debounce";
 
 const SettingsPage = () => {
   const storeService = useInjection(TOKENS.storeService);
+  const { setTvFontSize } = useTvMode();
   const [userStore, setUserStore] = useState<UserStore | undefined>();
 
   useEffect(() => {
@@ -155,6 +157,58 @@ const SettingsPage = () => {
             className="cursor-pointer"
             variant="outline"
             onClick={() => setSetting((u) => (u.maxUploadSpeed = undefined))}
+          >
+            <RotateCcw />
+          </Button>
+        </div>
+        <div>
+          <Label variant="settingHeader">TV mode scale</Label>
+          <p className="text-sm">
+            Layout will scale according to the value in this field. The number
+            represents the default font size in pixels.
+          </p>
+        </div>
+        <div className="flex gap-1">
+          <Input
+            type="number"
+            placeholder={`${DEFAULT_TV_MODE_FONT_SIZE}`}
+            value={userStore?.tvModeScale ?? ""}
+            step={1}
+            min={8}
+            max={70}
+            onChange={async (e) => {
+              const value = parseInt(e.target.value);
+              setUserStore((prev) => {
+                return { ...prev, tvModeScale: value } as UserStore;
+              });
+              if (
+                value >= parseInt(e.target.min) &&
+                value <= parseInt(e.target.max)
+              ) {
+                await setSetting((u) => (u.tvModeScale = value));
+              }
+            }}
+            onBlur={async (e) => {
+              if (
+                userStore?.tvModeScale &&
+                userStore?.tvModeScale >= parseInt(e.target.min) &&
+                userStore?.tvModeScale &&
+                userStore?.tvModeScale <= parseInt(e.target.max)
+              ) {
+                setTvFontSize(userStore?.tvModeScale);
+              } else {
+                setTvFontSize(undefined);
+                await setSetting((u) => (u.tvModeScale = undefined));
+              }
+            }}
+          />
+          <Button
+            className="cursor-pointer"
+            variant="outline"
+            onClick={async () => {
+              setTvFontSize(undefined);
+              await setSetting((u) => (u.tvModeScale = undefined));
+            }}
           >
             <RotateCcw />
           </Button>

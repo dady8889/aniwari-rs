@@ -1,0 +1,104 @@
+import {
+  DEFAULT_ANIME_CARD_HEIGHT,
+  DEFAULT_ANIME_CARD_WIDTH,
+} from "@/components/animeCard";
+import { useUserStore } from "@/hooks/useUserStore";
+import {
+  createContext,
+  ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
+const BASE_FONT_SIZE = 16;
+export const DEFAULT_TV_MODE_FONT_SIZE = 22;
+
+interface TvModeContextValue {
+  tvMode: boolean;
+  toggle: () => void;
+  cardHeight: number;
+  cardWidth: number;
+  tvFontSize: number;
+  setTvFontSize: (size?: number) => void;
+}
+
+const TvModeContext = createContext<TvModeContextValue>({
+  tvMode: false,
+  toggle: () => {
+    /* empty */
+  },
+  cardHeight: DEFAULT_ANIME_CARD_HEIGHT,
+  cardWidth: DEFAULT_ANIME_CARD_WIDTH,
+  tvFontSize: DEFAULT_TV_MODE_FONT_SIZE,
+  setTvFontSize: () => {
+    /* empty */
+  },
+});
+
+export const TvModeProvider = ({ children }: { children: ReactNode }) => {
+  const { userStore } = useUserStore();
+  const [tvMode, setTvMode] = useState(false);
+  const [tvFontSize, setTvFontSizeState] = useState(DEFAULT_TV_MODE_FONT_SIZE);
+
+  useEffect(() => {
+    if (!userStore?.tvModeScale) {
+      return;
+    }
+    setTvFontSizeState(userStore.tvModeScale);
+    document.documentElement.style.setProperty(
+      "--tv-font-size",
+      `${userStore.tvModeScale}px`,
+    );
+  }, [userStore]);
+
+  const setTvFontSize = useCallback(
+    (size?: number) => {
+      if (!size) {
+        size = DEFAULT_TV_MODE_FONT_SIZE;
+      }
+      setTvFontSizeState(size);
+      document.documentElement.style.setProperty("--tv-font-size", `${size}px`);
+    },
+    [setTvFontSizeState, document],
+  );
+
+  const toggle = useCallback(() => {
+    setTvMode((prev) => {
+      console.log("Toggle TV mode");
+      const next = !prev;
+      document.documentElement.classList.toggle("tv-mode", next);
+      return next;
+    });
+  }, [setTvMode]);
+
+  const tvScale = tvFontSize / BASE_FONT_SIZE;
+  const cardHeight = tvMode
+    ? Math.round(DEFAULT_ANIME_CARD_HEIGHT * tvScale)
+    : DEFAULT_ANIME_CARD_HEIGHT;
+  const cardWidth = tvMode
+    ? Math.round(DEFAULT_ANIME_CARD_WIDTH * tvScale)
+    : DEFAULT_ANIME_CARD_WIDTH;
+
+  const contextValue = useMemo(
+    () => ({
+      tvMode,
+      toggle,
+      cardHeight,
+      cardWidth,
+      tvFontSize,
+      setTvFontSize,
+    }),
+    [tvMode, toggle, cardHeight, cardWidth, tvFontSize, setTvFontSize],
+  );
+
+  return (
+    <TvModeContext.Provider value={contextValue}>
+      {children}
+    </TvModeContext.Provider>
+  );
+};
+
+export const useTvMode = () => useContext(TvModeContext);

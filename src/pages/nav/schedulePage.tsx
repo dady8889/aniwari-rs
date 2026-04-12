@@ -141,7 +141,7 @@ const SchedulePage = () => {
         </SelectContent>
       </Select>
 
-      <ScrollArea className="flex-1 [&>[data-radix-scroll-area-viewport]>div]:!block">
+      <ScrollArea className="flex-1 [&>[data-radix-scroll-area-viewport]>div]:block!">
         <div className="space-y-6">
           {DAYS_OF_WEEK.map((day) => {
             const animeList =
