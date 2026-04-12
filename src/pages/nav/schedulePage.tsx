@@ -1,6 +1,4 @@
 import {
-  ANIME_CARD_HEIGHT,
-  ANIME_CARD_WIDTH,
   AnimeCard,
 } from "@/components/animeCard";
 import { ErrorEmpty } from "@/components/errorEmpty";
@@ -12,7 +10,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   DAYS_OF_WEEK,
   getCurrentSeason,
