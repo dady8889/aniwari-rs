@@ -3,11 +3,15 @@ name: Build
 on:
   push:
     branches: [ "main" ]
-  pull_request:
-    branches: [ "main" ]
+    paths-ignore:
+      - "README.md"
+      - "LICENSE"
+      - ".prettierrc"
+      - ".gitignore"
 
 env:
   CARGO_TERM_COLOR: always
+  BOOST_VERSION: 1.90.0
 
 jobs:
   build:
@@ -19,37 +23,7 @@ jobs:
       name: Pull project
       with:
         submodules: recursive
-        
-    #- name: Cache Boost sources
-    #  uses: actions/cache@v4
-    #  id: cache-boost
-    #  with:
-    #     path: ${{ github.workspace }}\boost
-    #      key: ${{ runner.os }}-boost-1.90.0
-         
-    - name: Cache Rust build
-      uses: Swatinem/rust-cache@v2
-      with:
-          workspaces: "./src-tauri"
 
-    - name: Setup boost
-     # if: steps.cache-boost.outputs.cache-hit != 'true'
-      run: |
-          git clone -c core.symlinks=true --recurse-submodules -j10 --branch=boost-1.90.0 https://github.com/boostorg/boost.git ${{ github.workspace }}\boost
-          cd ${{ github.workspace }}\boost
-          .\bootstrap.bat
-          
-    - name: Setup boost headers
-      run: |
-          cd ${{ github.workspace }}\boost
-          .\b2 headers
-          
-    - name: Setup environment
-      shell: pwsh
-      run: |
-          echo "OPENSSL_ROOT=C:\Program Files\OpenSSL" | Out-File -FilePath $env:GITHUB_ENV -Append
-          echo "BOOST_ROOT=$env:GITHUB_WORKSPACE\boost" | Out-File -FilePath $env:GITHUB_ENV -Append
-        
     - uses: pnpm/action-setup@v5
       name: Install pnpm
       with:
@@ -59,6 +33,37 @@ jobs:
       name: Install Rust toolchain
       with:
         toolchain: nightly
+        
+    - name: Cache Boost sources
+      uses: actions/cache@v4
+      id: cache-boost
+      with:
+        path: ${{ github.workspace }}\boost
+        key: ${{ runner.os }}-boost-${{ env.BOOST_VERSION }}
+         
+    - name: Cache Rust dependencies
+      uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: "./src-tauri"
+        cache-all-crates: true
+        cache-workspace-crates: true
+
+    - name: Setup boost
+      if: steps.cache-boost.outputs.cache-hit != 'true'
+      run: |
+          git clone -c core.symlinks=true --recurse-submodules -j10 --branch=boost-${{ env.BOOST_VERSION }} https://github.com/boostorg/boost.git ${{ github.workspace }}\boost
+          
+    - name: Setup boost headers
+      run: |
+          cd ${{ github.workspace }}\boost
+          .\bootstrap.bat
+          .\b2 headers
+          
+    - name: Setup environment
+      shell: pwsh
+      run: |
+          echo "OPENSSL_ROOT=C:\Program Files\OpenSSL" | Out-File -FilePath $env:GITHUB_ENV -Append
+          echo "BOOST_ROOT=$env:GITHUB_WORKSPACE\boost" | Out-File -FilePath $env:GITHUB_ENV -Append
       
     - name: Install pnpm dependencies
       run: pnpm install
@@ -83,6 +88,3 @@ jobs:
       with:
         name: Windows x64 Portable
         path: src-tauri/target/release/aniwari-rs.exe
-    
-      
-  
