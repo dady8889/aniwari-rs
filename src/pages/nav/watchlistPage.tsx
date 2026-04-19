@@ -70,6 +70,14 @@ const WatchlistPage = () => {
     [settingsList, userStore, fetchedVariants],
   );
 
+  const handleDelete = useCallback(
+    async (malId: number) => {
+      await storeService.removeAnimeFromList(malId);
+      setAnimeList((prev) => prev.filter((a) => a.malId !== malId));
+    },
+    [storeService],
+  );
+
   return (
     <>
       {animeList.length === 0 ? (
@@ -107,6 +115,7 @@ const WatchlistPage = () => {
                   imageUrl={anime.imageUrl}
                   malId={anime.malId}
                   watchable={true}
+                  onDelete={handleDelete}
                 />
               );
             }}

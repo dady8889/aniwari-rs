@@ -26,12 +26,14 @@ export const AnimeCard = ({
   imageUrl,
   className,
   watchable,
+  onDelete,
 }: {
   title?: string;
   malId?: number;
   imageUrl?: string;
   className?: string;
   watchable?: boolean;
+  onDelete?: (malId: number) => Promise<void>;
 }) => {
   const cardSize = useCardSize();
   const storeService = useInjection(TOKENS.storeService);
@@ -39,8 +41,12 @@ export const AnimeCard = ({
     if (!malId) {
       return;
     }
-    await storeService.removeAnimeFromList(malId);
-  }, [malId]);
+    if (onDelete) {
+      await onDelete(malId);
+    } else {
+      await storeService.removeAnimeFromList(malId);
+    }
+  }, [malId, onDelete, storeService]);
 
   if (!malId) {
     return (
