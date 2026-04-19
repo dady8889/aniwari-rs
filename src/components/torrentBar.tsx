@@ -26,7 +26,7 @@ export const TorrentBar = ({
   }, [torrent, onChosen]);
 
   return (
-    <div className="flex w-full pe-2 items-center">
+    <div className="flex w-full px-2 items-center hover:bg-secondary-foreground/15 rounded-sm">
       <div
         ref={containerRef}
         className="flex-1 overflow-hidden whitespace-nowrap me-3"

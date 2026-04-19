@@ -30,7 +30,7 @@ const DownloadsPage = () => {
           </EmptyHeader>
         </Empty>
       ) : (
-        <div className="flex flex-col p-5 overflow-hidden">
+        <div className="flex flex-col p-2 overflow-hidden">
           <VirtualizedTable
             className="flex-1"
             itemHeight={32}

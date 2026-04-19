@@ -89,7 +89,7 @@ export const TorrentStatusRow = ({
       : convertState(state);
 
   return (
-    <div className="flex w-full items-center gap-2">
+    <div className="flex w-full items-center gap-2 px-4 rounded-sm hover:bg-secondary-foreground/15">
       <div
         ref={containerRef}
         className="flex-1 overflow-hidden whitespace-nowrap"
