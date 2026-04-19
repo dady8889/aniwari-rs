@@ -8,13 +8,32 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
 import { TOKENS } from "@/services/tokens";
 import { AnimeListStore, AnimeSettingStore } from "@/services/storeService";
 import { useUserStore } from "@/hooks/useUserStore";
 import { useInjection } from "brandi-react";
 import { useQueries } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Coffee } from "lucide-react";
+import { ArrowDown, ArrowUp, Coffee } from "lucide-react";
+import type { Anime } from "@tutkli/jikan-ts";
+
+type SortBy = "name" | "watched" | "missing" | "released";
+type SortOrder = "asc" | "desc";
+
+const SORT_OPTIONS: { value: SortBy; label: string }[] = [
+  { value: "name", label: "Name" },
+  { value: "watched", label: "Episodes Watched" },
+  { value: "missing", label: "Episodes Missing" },
+  { value: "released", label: "Time Released" },
+];
 
 const WatchlistPage = () => {
   const { cardHeight, cardWidth } = useTvMode();
@@ -23,6 +42,8 @@ const WatchlistPage = () => {
   const { userStore } = useUserStore();
   const [animeList, setAnimeList] = useState<AnimeListStore[]>([]);
   const [settingsList, setSettingsList] = useState<AnimeSettingStore[]>([]);
+  const [sortBy, setSortBy] = useState<SortBy>("name");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
 
   useEffect(() => {
     void Promise.all([
@@ -34,19 +55,28 @@ const WatchlistPage = () => {
     });
   }, [storeService]);
 
-  const variantQueries = useQueries({
-    queries: animeList
-      .filter((a) => !a.titleVariants)
-      .map((a) => ({
-        queryKey: ["anime", a.malId],
-        queryFn: () => jikanService.getAnimeById(a.malId),
-        staleTime: 5 * 60 * 1000,
-      })),
+  const animeMetaQueries = useQueries({
+    queries: animeList.map((a) => ({
+      queryKey: ["anime", a.malId],
+      queryFn: () => jikanService.getAnimeById(a.malId),
+      staleTime: 5 * 60 * 1000,
+    })),
+  });
+
+  const watchedCountQueries = useQueries({
+    queries: animeList.map((a) => ({
+      queryKey: ["watchedCount", a.malId],
+      queryFn: async () => {
+        const episodes = await storeService.getAnimeEpisodes(a.malId);
+        return episodes.filter((ep) => !!ep.whenFinished).length;
+      },
+      enabled: a.malId > 0,
+    })),
   });
 
   const fetchedVariants = useMemo(() => {
     const map = new Map<number, Record<string, string>>();
-    for (const q of variantQueries) {
+    for (const q of animeMetaQueries) {
       if (q.data?.data) {
         const { mal_id, titles } = q.data.data;
         map.set(
@@ -56,7 +86,25 @@ const WatchlistPage = () => {
       }
     }
     return map;
-  }, [variantQueries]);
+  }, [animeMetaQueries]);
+
+  const animeMetaMap = useMemo(() => {
+    const map = new Map<number, Anime>();
+    for (const q of animeMetaQueries) {
+      if (q.data?.data) {
+        map.set(q.data.data.mal_id, q.data.data);
+      }
+    }
+    return map;
+  }, [animeMetaQueries]);
+
+  const watchedCountMap = useMemo(() => {
+    const map = new Map<number, number>();
+    animeList.forEach((anime, index) => {
+      map.set(anime.malId, watchedCountQueries[index]?.data ?? 0);
+    });
+    return map;
+  }, [watchedCountQueries, animeList]);
 
   const getDisplayTitle = useCallback(
     (anime: AnimeListStore): string => {
@@ -78,6 +126,46 @@ const WatchlistPage = () => {
     [storeService],
   );
 
+  const sortedAnimeList = useMemo(() => {
+    const list = [...animeList];
+    const dir = sortOrder === "asc" ? 1 : -1;
+
+    switch (sortBy) {
+      case "name":
+        return list.sort(
+          (a, b) => getDisplayTitle(a).localeCompare(getDisplayTitle(b)) * dir,
+        );
+      case "watched":
+        return list.sort(
+          (a, b) =>
+            ((watchedCountMap.get(a.malId) ?? 0) -
+              (watchedCountMap.get(b.malId) ?? 0)) *
+            dir,
+        );
+      case "missing": {
+        const getMissing = (anime: AnimeListStore) => {
+          const total = animeMetaMap.get(anime.malId)?.episodes ?? 0;
+          const watched = watchedCountMap.get(anime.malId) ?? 0;
+          return Math.max(0, total - watched);
+        };
+        return list.sort((a, b) => (getMissing(a) - getMissing(b)) * dir);
+      }
+      case "released": {
+        const getTime = (anime: AnimeListStore) => {
+          const from = animeMetaMap.get(anime.malId)?.aired?.from;
+          return from ? new Date(from).getTime() : 0;
+        };
+        return list.sort((a, b) => (getTime(a) - getTime(b)) * dir);
+      }
+      default:
+        return list;
+    }
+  }, [animeList, sortBy, sortOrder, getDisplayTitle, watchedCountMap, animeMetaMap]);
+
+  const toggleSortOrder = useCallback(() => {
+    setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"));
+  }, []);
+
   return (
     <>
       {animeList.length === 0 ? (
@@ -94,9 +182,33 @@ const WatchlistPage = () => {
           </EmptyHeader>
         </Empty>
       ) : (
-        <div className="flex flex-col p-5 overflow-hidden">
+        <div className="flex flex-col p-5 gap-4 overflow-hidden">
+          <div className="flex justify-end items-center gap-2">
+            <Select
+              value={sortBy}
+              onValueChange={(v) => setSortBy(v as SortBy)}
+            >
+              <SelectTrigger className="w-52">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SORT_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button variant="outline" size="icon" onClick={toggleSortOrder}>
+              {sortOrder === "asc" ? (
+                <ArrowUp className="h-4 w-4" />
+              ) : (
+                <ArrowDown className="h-4 w-4" />
+              )}
+            </Button>
+          </div>
           <VirtualizedGrid
-            itemCount={animeList.length}
+            itemCount={sortedAnimeList.length}
             itemHeight={cardHeight}
             itemWidth={cardWidth}
             overscan={2}
@@ -104,7 +216,7 @@ const WatchlistPage = () => {
               if (isLoaderRow) {
                 return <AnimeCard />;
               }
-              const anime = animeList.at(itemIndex);
+              const anime = sortedAnimeList.at(itemIndex);
               if (!anime) {
                 return <AnimeCard className="invisible" />;
               }

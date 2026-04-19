@@ -130,18 +130,20 @@ const SchedulePage = () => {
 
   return (
     <div className="flex flex-col p-5 overflow-hidden">
-      <Select value={selectedValue} onValueChange={handleSeasonChange}>
-        <SelectTrigger className="w-48 mb-5">
-          <SelectValue placeholder="Select season" />
-        </SelectTrigger>
-        <SelectContent>
-          {seasonOptions.map((opt) => (
-            <SelectItem key={opt.value} value={opt.value}>
-              {opt.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <div className="flex flex-row justify-end">
+        <Select value={selectedValue} onValueChange={handleSeasonChange}>
+          <SelectTrigger className="w-48 mb-5">
+            <SelectValue placeholder="Select season" />
+          </SelectTrigger>
+          <SelectContent>
+            {seasonOptions.map((opt) => (
+              <SelectItem key={opt.value} value={opt.value}>
+                {opt.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
 
       <ScrollArea className="flex-1 [&>[data-radix-scroll-area-viewport]>div]:block!">
         <div className="space-y-6">
