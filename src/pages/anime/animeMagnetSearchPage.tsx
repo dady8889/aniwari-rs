@@ -103,7 +103,9 @@ const AnimeMagnetSearchPage = () => {
 
         await storeService.setEpisode(episode);
         await navigate({
-          to: "/anime/$animeId/watch",
+          to: "/anime/$animeId/download/{-$episodeId}",
+          params: { animeId, episodeId },
+          search: { magnetUri: torrent.magnetLink },
         });
       }
     },
