@@ -31,11 +31,13 @@ import { FolderSearch, RotateCcw, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { useAnimeStore } from "@/hooks/useAnimeStore";
+import { useGetAnime } from "@/hooks/useGetAnime";
 
 const AnimeSettingsPage = () => {
   const storeService = useInjection(TOKENS.storeService);
   const { animeId } = animeSettingsRoute.useParams();
   const { animeStore } = useAnimeStore(animeId);
+  const { anime } = useGetAnime(animeId);
   const [animeSetting, setAnimeSetting] = useState<AnimeSettingStore>({
     malId: animeId,
     mappingType: "single",
@@ -192,6 +194,29 @@ const AnimeSettingsPage = () => {
             <RotateCcw />
           </Button>
         </div>
+        <div>
+          <Label variant="settingHeader">Episode count override</Label>
+          <p className="text-sm">
+            Override the episode count fetched from the API. Leave empty to use
+            the fetched count.
+          </p>
+        </div>
+        <Input
+          type="number"
+          min={1}
+          placeholder={anime?.episodes?.toString() ?? "Unknown"}
+          value={animeSetting?.episodeCountOverride?.toString() ?? ""}
+          onChange={async (x) => {
+            const val = x.target.value;
+            setAnimeSetting({
+              ...animeSetting,
+              episodeCountOverride:
+                val === "" ? undefined : parseInt(val, 10),
+            });
+            await saveSettingsDebounced();
+          }}
+        />
+
         <div>
           <Label variant="settingHeader">Clean up files</Label>
           <p className="text-sm">Delete all related torrents and downloaded files for this anime.</p>

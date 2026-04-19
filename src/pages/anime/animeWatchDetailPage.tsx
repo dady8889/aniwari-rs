@@ -190,7 +190,7 @@ const AnimeWatchDetailPage = () => {
   }, [animeId]);
 
   useEffect(() => {
-    const animeEpisodeCount = anime?.episodes ?? 0;
+    const animeEpisodeCount = animeSetting.episodeCountOverride ?? anime?.episodes ?? 0;
     const animeEpisodeList = episodeList.map(
       (ep, idx): Episode => ({
         id: idx + 1,
@@ -249,7 +249,7 @@ const AnimeWatchDetailPage = () => {
 
       setActualEpisodeList(allDataList);
     });
-  }, [anime, episodeList]);
+  }, [anime, episodeList, animeSetting]);
 
   return animeError || episodeError ? (
     <ErrorEmpty errors={[animeError, episodeError]} />

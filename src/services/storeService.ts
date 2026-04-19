@@ -34,6 +34,7 @@ export interface AnimeSettingStore {
   mappingType: "batch" | "single";
   searchString?: string;
   batchTorrentInfo?: TorrentInfo;
+  episodeCountOverride?: number;
 }
 
 export type EpisodeState =
