@@ -17,6 +17,7 @@ import { LinkNavButton } from "@/components/nav/linkNavButton";
 import { ErrorEmpty } from "@/components/errorEmpty";
 import { animeDetailRoute } from "@/routes/anime";
 import { useAnimeStore } from "@/hooks/useAnimeStore";
+import { useWatchedCount } from "@/hooks/useWatchedCount";
 
 const AnimeDetailPage = () => {
   const cardSize = useCardSize();
@@ -24,6 +25,7 @@ const AnimeDetailPage = () => {
   const { animeId } = animeDetailRoute.useParams();
   const { anime, error, isFetching } = useGetAnime(animeId);
   const { animeStore } = useAnimeStore(animeId);
+  const { watchedCount } = useWatchedCount(animeId);
   const { preferredTitle } = usePreferredTitle(anime);
   const [alreadyAdded, setAlreadyAdded] = useState(false);
 
@@ -96,6 +98,37 @@ const AnimeDetailPage = () => {
               ))
             )}
           </div>
+
+          {isFetching ? (
+            <div className="grid grid-flow-row grid-cols-[auto_1fr] gap-x-5 gap-y-1">
+              <Skeleton className="h-5 w-24" />
+              <Skeleton className="h-5 w-16" />
+              <Skeleton className="h-5 w-24" />
+              <Skeleton className="h-5 w-20" />
+              <Skeleton className="h-5 w-24" />
+              <Skeleton className="h-5 w-28" />
+            </div>
+          ) : (
+            anime && (
+              <div className="grid grid-flow-row grid-cols-[auto_1fr] gap-x-5 gap-y-1 text-sm">
+                <p className="text-muted-foreground">Episodes</p>
+                <p>
+                  {watchedCount} watched /{" "}
+                  {anime.episodes != null ? anime.episodes : "?"} total
+                </p>
+                <p className="text-muted-foreground">Season</p>
+                <p>
+                  {anime.season
+                    ? `${anime.season.charAt(0).toUpperCase()}${anime.season.slice(1)} ${anime.year}`
+                    : anime.year
+                      ? String(anime.year)
+                      : "—"}
+                </p>
+                <p className="text-muted-foreground">Broadcast</p>
+                <p>{anime.broadcast?.day ?? "—"}</p>
+              </div>
+            )
+          )}
 
           {isFetching ? (
             <>
