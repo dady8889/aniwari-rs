@@ -8,6 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { DEFAULT_TV_MODE_FONT_SIZE, useTvMode } from "@/contexts/tvModeContext";
 import { getVideoFolder, initSession } from "@/lib/tauri";
 import { UserStore } from "@/services/storeService";
@@ -197,7 +198,20 @@ const SettingsPage = () => {
           </SelectContent>
         </Select>
         <div>
-          <Label variant="settingHeader">TV mode scale</Label>
+          <Label variant="settingHeader">Fullscreen on TV Mode</Label>
+          <p className="text-sm">
+            Automatically enter or exit fullscreen when toggling TV Mode. Use
+            F11 to toggle fullscreen at any time.
+          </p>
+        </div>
+        <Switch
+          checked={userStore?.fullscreenOnTvMode ?? false}
+          onCheckedChange={(checked) =>
+            setSetting((u) => (u.fullscreenOnTvMode = checked))
+          }
+        />
+        <div>
+          <Label variant="settingHeader">TV Mode scale</Label>
           <p className="text-sm">
             Layout will scale according to the value in this field. The number
             represents the default font size in pixels.

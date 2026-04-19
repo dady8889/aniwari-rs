@@ -15,6 +15,7 @@ export interface UserStore {
   maxUploadSpeed?: number;
   tvModeScale?: number;
   preferredTitleType?: string;
+  fullscreenOnTvMode?: boolean;
 }
 
 export interface AnimeListStore {

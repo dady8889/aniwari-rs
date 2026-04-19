@@ -3,6 +3,7 @@ import {
   DEFAULT_ANIME_CARD_WIDTH,
 } from "@/components/animeCard";
 import { useUserStore } from "@/hooks/useUserStore";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   createContext,
   ReactNode,
@@ -54,6 +55,21 @@ export const TvModeProvider = ({ children }: { children: ReactNode }) => {
     );
   }, [userStore]);
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "F11") {
+        e.preventDefault();
+        void (async () => {
+          const win = getCurrentWindow();
+          const isFs = await win.isFullscreen();
+          await win.setFullscreen(!isFs);
+        })();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
   const setTvFontSize = useCallback(
     (size?: number) => {
       if (!size) {
@@ -70,9 +86,12 @@ export const TvModeProvider = ({ children }: { children: ReactNode }) => {
       console.log("Toggle TV mode");
       const next = !prev;
       document.documentElement.classList.toggle("tv-mode", next);
+      if (userStore?.fullscreenOnTvMode) {
+        void getCurrentWindow().setFullscreen(next);
+      }
       return next;
     });
-  }, [setTvMode]);
+  }, [setTvMode, userStore?.fullscreenOnTvMode]);
 
   const tvScale = tvFontSize / BASE_FONT_SIZE;
   const cardHeight = tvMode
