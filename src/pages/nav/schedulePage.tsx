@@ -1,6 +1,4 @@
-import {
-  AnimeCard,
-} from "@/components/animeCard";
+import { AnimeCard } from "@/components/animeCard";
 import { ErrorEmpty } from "@/components/errorEmpty";
 import {
   Select,
@@ -18,6 +16,7 @@ import {
 } from "@/hooks/useGetSchedule";
 import { useDragScroll } from "@/hooks/useDragScroll";
 import { getTitle } from "@/lib/utils";
+import { useUserStore } from "@/hooks/useUserStore";
 import { scheduleRoute } from "@/routes/nav";
 import { Anime, AnimeSeason, SeasonsListData } from "@tutkli/jikan-ts";
 import { useCallback, useMemo } from "react";
@@ -52,11 +51,13 @@ const DayRow = ({
   animeList,
   isLoading,
   isFetchingMore,
+  preferredTitleType,
 }: {
   day: string;
   animeList: Anime[];
   isLoading: boolean;
   isFetchingMore: boolean;
+  preferredTitleType?: string;
 }) => {
   const dragRef = useDragScroll();
 
@@ -70,7 +71,7 @@ const DayRow = ({
             : animeList.map((anime) => (
                 <AnimeCard
                   key={anime.mal_id}
-                  title={getTitle(anime)}
+                  title={getTitle(anime, { type: preferredTitleType })}
                   imageUrl={anime.images.jpg.image_url}
                   malId={anime.mal_id}
                 />
@@ -87,6 +88,7 @@ const DayRow = ({
 const SchedulePage = () => {
   const navigate = scheduleRoute.useNavigate();
   const searchParams = scheduleRoute.useSearch();
+  const { userStore } = useUserStore();
   const year = searchParams.year;
   const season = searchParams.season as AnimeSeason | undefined;
 
@@ -162,6 +164,7 @@ const SchedulePage = () => {
                 animeList={animeList}
                 isLoading={isLoading}
                 isFetchingMore={isFetchingMore}
+                preferredTitleType={userStore?.preferredTitleType}
               />
             );
           })}

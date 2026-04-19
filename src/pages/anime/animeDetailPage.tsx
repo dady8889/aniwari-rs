@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGetAnime } from "@/hooks/useGetAnime";
+import { usePreferredTitle } from "@/hooks/usePreferredTitle";
 import { getTitle } from "@/lib/utils";
 import { TOKENS } from "@/services/tokens";
 import { useInjection } from "brandi-react";
@@ -23,6 +24,7 @@ const AnimeDetailPage = () => {
   const { animeId } = animeDetailRoute.useParams();
   const { anime, error, isFetching } = useGetAnime(animeId);
   const { animeStore } = useAnimeStore(animeId);
+  const { preferredTitle } = usePreferredTitle(anime);
   const [alreadyAdded, setAlreadyAdded] = useState(false);
 
   const handleAddToList = useCallback(async () => {
@@ -34,6 +36,9 @@ const AnimeDetailPage = () => {
       title: getTitle(anime),
       imageUrl: anime.images.jpg.image_url,
       hidden: false,
+      titleVariants: Object.fromEntries(
+        anime.titles.map((t) => [t.type, t.title]),
+      ),
     });
     setAlreadyAdded(true);
   }, [anime]);
@@ -70,7 +75,7 @@ const AnimeDetailPage = () => {
             <Skeleton className="w-3/4 h-10 m-5" />
           ) : (
             <p className="text-shadow-sm shadow-secondary text-3xl align-baseline m-5">
-              {anime && getTitle(anime)}
+              {preferredTitle}
             </p>
           )}
           <Separator orientation="horizontal" />

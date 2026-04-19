@@ -9,19 +9,66 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { TOKENS } from "@/services/tokens";
-import { AnimeListStore } from "@/services/storeService";
+import { AnimeListStore, AnimeSettingStore } from "@/services/storeService";
+import { useUserStore } from "@/hooks/useUserStore";
 import { useInjection } from "brandi-react";
-import { useEffect, useState } from "react";
+import { useQueries } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Coffee } from "lucide-react";
 
 const WatchlistPage = () => {
   const { cardHeight, cardWidth } = useTvMode();
   const storeService = useInjection(TOKENS.storeService);
+  const jikanService = useInjection(TOKENS.jikanService);
+  const { userStore } = useUserStore();
   const [animeList, setAnimeList] = useState<AnimeListStore[]>([]);
+  const [settingsList, setSettingsList] = useState<AnimeSettingStore[]>([]);
 
   useEffect(() => {
-    storeService.getAnimeList().then(setAnimeList, console.error);
+    void Promise.all([
+      storeService.getAnimeList(),
+      storeService.getAnimeSettingsList(),
+    ]).then(([list, settings]) => {
+      setAnimeList(list);
+      setSettingsList(settings);
+    });
   }, [storeService]);
+
+  const variantQueries = useQueries({
+    queries: animeList
+      .filter((a) => !a.titleVariants)
+      .map((a) => ({
+        queryKey: ["anime", a.malId],
+        queryFn: () => jikanService.getAnimeById(a.malId),
+        staleTime: 5 * 60 * 1000,
+      })),
+  });
+
+  const fetchedVariants = useMemo(() => {
+    const map = new Map<number, Record<string, string>>();
+    for (const q of variantQueries) {
+      if (q.data?.data) {
+        const { mal_id, titles } = q.data.data;
+        map.set(
+          mal_id,
+          Object.fromEntries(titles.map((t) => [t.type, t.title])),
+        );
+      }
+    }
+    return map;
+  }, [variantQueries]);
+
+  const getDisplayTitle = useCallback(
+    (anime: AnimeListStore): string => {
+      const setting = settingsList.find((s) => s.malId === anime.malId);
+      const type = setting?.preferredTitleType ?? userStore?.preferredTitleType;
+      if (type === "Custom" && setting?.customTitle) return setting.customTitle;
+      const variants = anime.titleVariants ?? fetchedVariants.get(anime.malId);
+      if (type && variants?.[type]) return variants[type];
+      return anime.title;
+    },
+    [settingsList, userStore, fetchedVariants],
+  );
 
   return (
     <>
@@ -56,7 +103,7 @@ const WatchlistPage = () => {
               return (
                 <AnimeCard
                   key={anime.malId}
-                  title={anime.title}
+                  title={getDisplayTitle(anime)}
                   imageUrl={anime.imageUrl}
                   malId={anime.malId}
                   watchable={true}

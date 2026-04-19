@@ -1,17 +1,27 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { DEFAULT_TV_MODE_FONT_SIZE, useTvMode } from "@/contexts/tvModeContext";
 import { getVideoFolder, initSession } from "@/lib/tauri";
 import { UserStore } from "@/services/storeService";
 import { TOKENS } from "@/services/tokens";
+import { useQueryClient } from "@tanstack/react-query";
 import { useInjection } from "brandi-react";
+import { USER_STORE_QUERY_KEY } from "@/hooks/useUserStore";
 import { RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useDebouncedCallback } from "use-debounce";
 
 const SettingsPage = () => {
   const storeService = useInjection(TOKENS.storeService);
+  const queryClient = useQueryClient();
   const { setTvFontSize } = useTvMode();
   const [userStore, setUserStore] = useState<UserStore | undefined>();
 
@@ -26,6 +36,7 @@ const SettingsPage = () => {
     }
 
     await storeService.setUserStore(userStore);
+    void queryClient.invalidateQueries({ queryKey: USER_STORE_QUERY_KEY });
 
     // reinitialize session with new session parameters
     if (
@@ -39,7 +50,7 @@ const SettingsPage = () => {
         userStore.maxDownloadSpeed ?? 0,
       );
     }
-  }, [userStore, storeService]);
+  }, [userStore, storeService, queryClient]);
 
   const saveSettingsDebounced = useDebouncedCallback(saveSettings, 500);
 
@@ -161,6 +172,30 @@ const SettingsPage = () => {
             <RotateCcw />
           </Button>
         </div>
+        <div>
+          <Label variant="settingHeader">Preferred title type</Label>
+          <p className="text-sm">
+            Default title language used when displaying anime titles.
+          </p>
+        </div>
+        <Select
+          value={userStore?.preferredTitleType ?? "default"}
+          onValueChange={(x) =>
+            setSetting(
+              (u) => (u.preferredTitleType = x === "default" ? undefined : x),
+            )
+          }
+        >
+          <SelectTrigger>
+            <SelectValue placeholder="Default" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="default">Default</SelectItem>
+            <SelectItem value="English">English</SelectItem>
+            <SelectItem value="Japanese">Japanese</SelectItem>
+            <SelectItem value="Synonym">Synonym</SelectItem>
+          </SelectContent>
+        </Select>
         <div>
           <Label variant="settingHeader">TV mode scale</Label>
           <p className="text-sm">

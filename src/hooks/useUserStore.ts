@@ -1,17 +1,16 @@
 import { TOKENS } from "@/services/tokens";
-import { UserStore } from "@/services/storeService";
 import { useInjection } from "brandi-react";
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+
+export const USER_STORE_QUERY_KEY = ["userStore"] as const;
 
 export const useUserStore = () => {
   const storeService = useInjection(TOKENS.storeService);
-  const [userStore, setUserStore] = useState<UserStore | undefined>();
 
-  useEffect(() => {
-    void storeService.getUserStore().then(setUserStore);
-  }, [storeService]);
+  const { data: userStore } = useQuery({
+    queryKey: USER_STORE_QUERY_KEY,
+    queryFn: () => storeService.getUserStore(),
+  });
 
-  return {
-    userStore,
-  };
+  return { userStore };
 };

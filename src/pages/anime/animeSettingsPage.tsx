@@ -110,8 +110,9 @@ const AnimeSettingsPage = () => {
         <div>
           <Label variant="settingHeader">Mapping type</Label>
           <p className="text-sm">
-            Specify whether to search torrent per episode {"("}single mode{")"}. In case of batch mode, a mapping of files and episodes
-            must be setup by the user.
+            Specify whether to search torrent per episode {"("}single mode{")"}.
+            In case of batch mode, a mapping of files and episodes must be setup
+            by the user.
           </p>
         </div>
         <Select
@@ -170,8 +171,8 @@ const AnimeSettingsPage = () => {
         <div>
           <Label variant="settingHeader">Search title template</Label>
           <p className="text-sm">
-            Default anime title used for searching episodes on Nyaa. Use specific syntax to alter episode
-            count formatting.
+            Default anime title used for searching episodes on Nyaa. Use
+            specific syntax to alter episode count formatting.
           </p>
         </div>
         <div className="flex gap-1">
@@ -210,16 +211,68 @@ const AnimeSettingsPage = () => {
             const val = x.target.value;
             setAnimeSetting({
               ...animeSetting,
-              episodeCountOverride:
-                val === "" ? undefined : parseInt(val, 10),
+              episodeCountOverride: val === "" ? undefined : parseInt(val, 10),
             });
             await saveSettingsDebounced();
           }}
         />
 
         <div>
+          <Label variant="settingHeader">Preferred title</Label>
+          <p className="text-sm">
+            Set preferred title for this anime. Pick from MAL titles or use
+            Custom to write your own.
+          </p>
+        </div>
+        <div className="flex flex-col gap-2">
+          <Select
+            value={animeSetting?.preferredTitleType ?? "inherit"}
+            onValueChange={async (x) => {
+              setAnimeSetting({
+                ...animeSetting,
+                preferredTitleType: x === "inherit" ? undefined : x,
+                customTitle:
+                  x !== "Custom" ? undefined : animeSetting?.customTitle,
+              });
+              await saveSettingsDebounced();
+            }}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Use global default" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="inherit">Use global default</SelectItem>
+              {[...new Map(anime?.titles.map((t) => [t.type, t])).values()].map(
+                (t) => (
+                  <SelectItem key={t.type} value={t.type}>
+                    {t.title}
+                  </SelectItem>
+                ),
+              )}
+              <SelectItem value="Custom">Custom</SelectItem>
+            </SelectContent>
+          </Select>
+          {animeSetting?.preferredTitleType === "Custom" && (
+            <Input
+              type="text"
+              placeholder="Enter custom title..."
+              value={animeSetting.customTitle ?? ""}
+              onChange={async (x) => {
+                setAnimeSetting({
+                  ...animeSetting,
+                  customTitle: x.target.value,
+                });
+                await saveSettingsDebounced();
+              }}
+            />
+          )}
+        </div>
+
+        <div>
           <Label variant="settingHeader">Clean up files</Label>
-          <p className="text-sm">Delete all related torrents and downloaded files for this anime.</p>
+          <p className="text-sm">
+            Delete all related torrents and downloaded files for this anime.
+          </p>
         </div>
         <div>
           <AlertDialog>
@@ -236,8 +289,8 @@ const AnimeSettingsPage = () => {
               <AlertDialogHeader>
                 <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This will permanently delete all downloaded files and torrents for this
-                  anime. This action cannot be undone.
+                  This will permanently delete all downloaded files and torrents
+                  for this anime. This action cannot be undone.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

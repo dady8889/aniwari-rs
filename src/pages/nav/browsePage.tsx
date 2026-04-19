@@ -6,6 +6,7 @@ import { useDebouncedCallback } from "use-debounce";
 import { useSearchAnime } from "@/hooks/useSearchAnime";
 import { VirtualizedGrid } from "@/components/virtualizedGrid";
 import { getTitle } from "@/lib/utils";
+import { useUserStore } from "@/hooks/useUserStore";
 import { ErrorEmpty } from "@/components/errorEmpty";
 import { browseRoute } from "@/routes/nav";
 
@@ -24,6 +25,7 @@ const BrowsePage = () => {
     reset,
   } = useSearchAnime();
   const searchDebounced = useDebouncedCallback(search, 500);
+  const { userStore } = useUserStore();
 
   const handleSearchTextChange = useCallback(async (text: string) => {
     const animeName = text.trim();
@@ -90,7 +92,7 @@ const BrowsePage = () => {
             return anime ? (
               <AnimeCard
                 key={anime.mal_id}
-                title={getTitle(anime)}
+                title={getTitle(anime, { type: userStore?.preferredTitleType })}
                 imageUrl={anime.images.jpg.image_url}
                 malId={anime.mal_id}
               />

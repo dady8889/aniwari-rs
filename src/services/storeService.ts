@@ -14,6 +14,7 @@ export interface UserStore {
   maxDownloadSpeed?: number;
   maxUploadSpeed?: number;
   tvModeScale?: number;
+  preferredTitleType?: string;
 }
 
 export interface AnimeListStore {
@@ -21,6 +22,7 @@ export interface AnimeListStore {
   title: string;
   imageUrl: string;
   hidden: boolean;
+  titleVariants?: Record<string, string>;
 }
 
 export interface TorrentInfo {
@@ -35,6 +37,8 @@ export interface AnimeSettingStore {
   searchString?: string;
   batchTorrentInfo?: TorrentInfo;
   episodeCountOverride?: number;
+  preferredTitleType?: string;
+  customTitle?: string;
 }
 
 export type EpisodeState =
