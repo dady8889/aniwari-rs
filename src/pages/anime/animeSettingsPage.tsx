@@ -27,7 +27,7 @@ import { AnimeSettingStore } from "@/services/storeService";
 import { removeTorrentData } from "@/lib/tauri";
 import { Link } from "@tanstack/react-router";
 import { useInjection } from "brandi-react";
-import { FolderSearch, RotateCcw, Trash2 } from "lucide-react";
+import { Download, FolderSearch, RotateCcw, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { useAnimeStore } from "@/hooks/useAnimeStore";
@@ -164,6 +164,19 @@ const AnimeSettingsPage = () => {
                   <FolderSearch />
                 </Button>
               </Link>
+              {animeSetting.batchTorrentInfo && (
+                <Link
+                  to="/anime/$animeId/download/{-$episodeId}"
+                  params={{ animeId }}
+                  search={{
+                    isBatch: true,
+                  }}
+                >
+                  <Button className="cursor-pointer" variant="outline">
+                    <Download />
+                  </Button>
+                </Link>
+              )}
             </div>
           </>
         )}
