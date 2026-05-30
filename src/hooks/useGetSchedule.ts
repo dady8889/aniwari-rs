@@ -1,8 +1,8 @@
-import { Anime, AnimeSeason } from "@tutkli/jikan-ts";
+import { Anime, AnimeSeason, JikanResponse } from "@tutkli/jikan-ts";
 import { useInjection } from "brandi-react";
 import { TOKENS } from "@/services/tokens";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { useMemo, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 
 export const DAYS_OF_WEEK = [
   "Monday",
@@ -51,74 +51,79 @@ function groupByDay(animeList: Anime[]): Map<DayOfWeek, Anime[]> {
   return grouped;
 }
 
+const JIKAN_REQUEST_DELAY_MS = 400;
+
+async function fetchAllPages(
+  fetcher: (page: number) => Promise<JikanResponse<Anime[]>>,
+): Promise<Anime[]> {
+  const all: Anime[] = [];
+  let page = 1;
+  let hasNext = true;
+  while (hasNext) {
+    if (page > 1) {
+      await new Promise((resolve) => setTimeout(resolve, JIKAN_REQUEST_DELAY_MS));
+    }
+    const result = await fetcher(page);
+    all.push(...result.data);
+    hasNext = result.pagination?.has_next_page ?? false;
+    page++;
+  }
+  return all;
+}
+
 export const useGetSchedule = (
   selectedYear?: number,
   selectedSeason?: AnimeSeason,
 ) => {
   const jikanService = useInjection(TOKENS.jikanService);
+  const cacheService = useInjection(TOKENS.cacheService);
   const current = getCurrentSeason();
   const year = selectedYear ?? current.year;
   const season = selectedSeason ?? current.season;
   const isCurrentSeason = year === current.year && season === current.season;
 
-  const scheduleQuery = useInfiniteQuery({
+  const scheduleQuery = useQuery({
     queryKey: ["schedule", "current"] as const,
-    queryFn: ({ pageParam }: { pageParam: number }) =>
-      jikanService.getSchedule(pageParam),
+    queryFn: () =>
+      cacheService.fetch(["schedule", "current"], () =>
+        fetchAllPages((page) => jikanService.getSchedule(page)),
+      ),
     enabled: isCurrentSeason,
-    initialPageParam: 1,
-    getNextPageParam: (lastPage, _allPages, lastPageParam) =>
-      lastPage.pagination?.has_next_page ? lastPageParam + 1 : undefined,
     staleTime: 5 * 60 * 1000,
   });
 
-  const seasonQuery = useInfiniteQuery({
+  const seasonQuery = useQuery({
     queryKey: ["schedule", "season", year, season] as const,
-    queryFn: ({ pageParam }: { pageParam: number }) =>
-      jikanService.getSeasonAnime(year, season, pageParam),
+    queryFn: () =>
+      cacheService.fetch(["schedule", "season", year, season], () =>
+        fetchAllPages((page) => jikanService.getSeasonAnime(year, season, page)),
+      ),
     enabled: !isCurrentSeason,
-    initialPageParam: 1,
-    getNextPageParam: (lastPage, _allPages, lastPageParam) =>
-      lastPage.pagination?.has_next_page ? lastPageParam + 1 : undefined,
     staleTime: 5 * 60 * 1000,
   });
 
   const activeQuery = isCurrentSeason ? scheduleQuery : seasonQuery;
 
-  useEffect(() => {
-    if (
-      activeQuery.hasNextPage &&
-      !activeQuery.isFetchingNextPage &&
-      !activeQuery.isError
-    ) {
-      void activeQuery.fetchNextPage();
-    }
-  }, [
-    activeQuery.hasNextPage,
-    activeQuery.isFetchingNextPage,
-    activeQuery.isError,
-    activeQuery.fetchNextPage,
-  ]);
-
   const schedule = useMemo(() => {
-    const pages = activeQuery.data?.pages;
-    if (!pages) return EMPTY_SCHEDULE;
-    return groupByDay(pages.flatMap((p) => p.data));
+    if (!activeQuery.data) return EMPTY_SCHEDULE;
+    return groupByDay(activeQuery.data);
   }, [activeQuery.data]);
 
   return {
     schedule,
     isLoading: activeQuery.isLoading,
-    isFetchingMore: activeQuery.isFetchingNextPage,
+    isFetchingMore: false,
     error: activeQuery.error ?? undefined,
   };
 };
 
 export const useGetSeasonsList = () => {
   const jikanService = useInjection(TOKENS.jikanService);
+  const cacheService = useInjection(TOKENS.cacheService);
   return useQuery({
     queryKey: ["seasonsList"] as const,
-    queryFn: () => jikanService.getSeasonsList(),
+    queryFn: () =>
+      cacheService.fetch(["seasonsList"], () => jikanService.getSeasonsList()),
     staleTime: 60 * 60 * 1000,
   });
 };

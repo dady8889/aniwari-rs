@@ -73,7 +73,7 @@ const AnimeDetailPage = () => {
 
       <div className="grid grid-flow-row grid-cols-[minmax(auto,600px)_auto] gap-5 self-center justify-self-center">
         <div className="col-span-2">
-          {isFetching ? (
+          {isFetching || preferredTitle === undefined ? (
             <Skeleton className="w-3/4 h-10 m-5" />
           ) : (
             <p className="text-shadow-sm shadow-secondary text-3xl align-baseline m-5">

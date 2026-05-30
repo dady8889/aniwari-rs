@@ -4,6 +4,7 @@ import { StoreService } from "./storeService";
 import { NyaaService } from "./nyaaService";
 import { initSession } from "@/lib/tauri";
 import { TorrentService } from "./torrentService";
+import { CacheService } from "./cacheService";
 import { TOKENS } from "./tokens";
 
 export const container = new Container();
@@ -15,6 +16,9 @@ container
   .bind(TOKENS.torrentService)
   .toInstance(TorrentService)
   .inSingletonScope();
+container.bind(TOKENS.cacheService).toInstance(CacheService).inSingletonScope();
+
+await container.get(TOKENS.cacheService).init();
 
 await container
   .get(TOKENS.storeService)

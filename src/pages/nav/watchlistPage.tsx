@@ -39,6 +39,7 @@ const WatchlistPage = () => {
   const { cardHeight, cardWidth } = useTvMode();
   const storeService = useInjection(TOKENS.storeService);
   const jikanService = useInjection(TOKENS.jikanService);
+  const cacheService = useInjection(TOKENS.cacheService);
   const { userStore } = useUserStore();
   const [animeList, setAnimeList] = useState<AnimeListStore[]>([]);
   const [settingsList, setSettingsList] = useState<AnimeSettingStore[]>([]);
@@ -58,7 +59,10 @@ const WatchlistPage = () => {
   const animeMetaQueries = useQueries({
     queries: animeList.map((a) => ({
       queryKey: ["anime", a.malId],
-      queryFn: () => jikanService.getAnimeById(a.malId),
+      queryFn: () =>
+        cacheService.fetch(["anime", a.malId], () =>
+          jikanService.getAnimeById(a.malId),
+        ),
       staleTime: 5 * 60 * 1000,
     })),
   });

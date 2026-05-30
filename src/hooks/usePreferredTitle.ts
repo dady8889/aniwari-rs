@@ -8,13 +8,13 @@ import { useEffect, useState } from "react";
 export const usePreferredTitle = (anime: Anime | undefined) => {
   const storeService = useInjection(TOKENS.storeService);
   const { userStore } = useUserStore();
-  const [preferredTitle, setPreferredTitle] = useState<string>(
-    anime ? getTitle(anime) : "",
+  const [preferredTitle, setPreferredTitle] = useState<string | undefined>(
+    undefined,
   );
 
   useEffect(() => {
     if (!anime) {
-      setPreferredTitle("");
+      setPreferredTitle(undefined);
       return;
     }
 
