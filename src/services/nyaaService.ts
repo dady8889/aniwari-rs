@@ -1,5 +1,5 @@
 import axios from "axios";
-import axiosTauriApiAdapter from "axios-tauri-api-adapter";
+import { tauriHttpAdapter } from "@/lib/tauriHttpAdapter";
 import { parse } from "node-html-parser";
 import { AsyncResult, Result } from "typescript-result";
 import { setupCache } from "axios-cache-interceptor";
@@ -99,7 +99,7 @@ export class NyaaService {
     this._axiosInstance = setupCache(
       axios.create({
         timeout: 5000,
-        adapter: axiosTauriApiAdapter,
+        adapter: tauriHttpAdapter,
         responseType: "text",
         headers: {
           "Content-Type": "text/html",

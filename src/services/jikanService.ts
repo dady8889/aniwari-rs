@@ -8,7 +8,7 @@ import {
   SeasonsClient,
 } from "@tutkli/jikan-ts";
 import axios from "axios";
-import axiosTauriApiAdapter from "axios-tauri-api-adapter";
+import { tauriHttpAdapter } from "@/lib/tauriHttpAdapter";
 
 function deduplicateAnime(response: JikanResponse<Anime[]>) {
   response.data = response.data.filter(
@@ -28,7 +28,7 @@ export class JikanService {
   constructor() {
     const axiosInstance = axios.create({
       timeout: 5000,
-      adapter: axiosTauriApiAdapter,
+      adapter: tauriHttpAdapter,
       baseURL: BASE_URL,
       headers: {
         "Content-Type": "application/json",

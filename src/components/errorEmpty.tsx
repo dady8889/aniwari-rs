@@ -12,8 +12,8 @@ import { ScrollArea, ScrollBar } from "./ui/scroll-area";
 
 const ErrorExplain = ({ error }: { error?: Error }) => (
   <div className="flex flex-col gap-5 wrap-anywhere">
-    {error?.message ?? "Unknown exception has occured."}
-    {error && <p>{JSON.stringify(error.cause)}</p>}
+    {String(error?.message ?? "Unknown exception has occured.")}
+    {error?.cause !== undefined && <p>{JSON.stringify(error.cause)}</p>}
   </div>
 );
 
