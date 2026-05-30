@@ -109,7 +109,7 @@ const AnimeDownloadPage = (): JSX.Element => {
     }
 
     setFileMapping(mappedData);
-  }, [itemList, episodeStore]);
+  }, [itemList, episodeStore, isBatch, anime, animeSetting]);
 
   const handleRowChanged = useCallback(
     (file: string, episode: number) => {
@@ -194,7 +194,7 @@ const AnimeDownloadPage = (): JSX.Element => {
         : episodeId != null
           ? [episodeId]
           : [],
-    [isBatch, anime, episodeId],
+    [isBatch, anime, episodeId, animeSetting],
   );
 
   return error ? (

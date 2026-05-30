@@ -17,8 +17,9 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { TOKENS } from "@/services/tokens";
-import { AnimeListStore, AnimeSettingStore } from "@/services/storeService";
+import { AnimeListStore, AnimeSettingStore, EpisodeStore } from "@/services/storeService";
 import { useUserStore } from "@/hooks/useUserStore";
+import { useTorrentStatus } from "@/hooks/useTorrentStatus";
 import { useInjection } from "brandi-react";
 import { useQueries } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -41,7 +42,9 @@ const WatchlistPage = () => {
   const jikanService = useInjection(TOKENS.jikanService);
   const cacheService = useInjection(TOKENS.cacheService);
   const { userStore } = useUserStore();
+  const { torrentStatus } = useTorrentStatus();
   const [animeList, setAnimeList] = useState<AnimeListStore[]>([]);
+  const [allEpisodes, setAllEpisodes] = useState<EpisodeStore[]>([]);
   const [settingsList, setSettingsList] = useState<AnimeSettingStore[]>([]);
   const [sortBy, setSortBy] = useState<SortBy>("name");
   const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
@@ -50,9 +53,11 @@ const WatchlistPage = () => {
     void Promise.all([
       storeService.getAnimeList(),
       storeService.getAnimeSettingsList(),
-    ]).then(([list, settings]) => {
+      storeService.getEpisodeList(),
+    ]).then(([list, settings, episodes]) => {
       setAnimeList(list);
       setSettingsList(settings);
+      setAllEpisodes(episodes);
     });
   }, [storeService]);
 
@@ -109,6 +114,32 @@ const WatchlistPage = () => {
     });
     return map;
   }, [watchedCountQueries, animeList]);
+
+  const animeProgressMap = useMemo(() => {
+    const map = new Map<number, number>();
+    if (torrentStatus.length === 0) return map;
+
+    const downloadingByAnime = new Map<number, { infoHash: string }[]>();
+    for (const ep of allEpisodes) {
+      if (ep.state === "downloading" && ep.torrentInfo?.infoHash) {
+        const list = downloadingByAnime.get(ep.malId) ?? [];
+        list.push({ infoHash: ep.torrentInfo.infoHash });
+        downloadingByAnime.set(ep.malId, list);
+      }
+    }
+
+    for (const [malId, eps] of downloadingByAnime) {
+      const uniqueHashes = [...new Set(eps.map(e => e.infoHash))];
+      const progresses = uniqueHashes
+        .map(hash => torrentStatus.find(t => t.info_hash === hash)?.progress)
+        .filter((p): p is number => p !== undefined);
+      if (progresses.length > 0) {
+        map.set(malId, progresses.reduce((a, b) => a + b, 0) / progresses.length);
+      }
+    }
+
+    return map;
+  }, [allEpisodes, torrentStatus]);
 
   const getDisplayTitle = useCallback(
     (anime: AnimeListStore): string => {
@@ -231,6 +262,7 @@ const WatchlistPage = () => {
                   imageUrl={anime.imageUrl}
                   malId={anime.malId}
                   watchable={true}
+                  progress={animeProgressMap.get(anime.malId)}
                   onDelete={handleDelete}
                 />
               );

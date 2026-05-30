@@ -15,6 +15,11 @@ export type TorrentState =
   | "checking_resume_data"
   | "unknown";
 
+export interface FileProgressEvent {
+  path: string;
+  progress: number;
+}
+
 export interface TorrentStatusEvent {
   info_hash: string;
   name: string;
@@ -22,6 +27,7 @@ export interface TorrentStatusEvent {
   state: TorrentState;
   paused: boolean;
   seed_ratio: number;
+  file_progress: FileProgressEvent[];
 }
 
 export interface TorrentFileInfo {

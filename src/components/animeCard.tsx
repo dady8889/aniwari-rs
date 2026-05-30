@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { useInjection } from "brandi-react";
 import { Play, Settings, Trash2 } from "lucide-react";
 import { useCallback } from "react";
+import { LiquidProgress } from "./liquidProgress";
 import { Skeleton } from "./ui/skeleton";
 
 export const DEFAULT_ANIME_CARD_HEIGHT = 335;
@@ -26,6 +27,7 @@ export const AnimeCard = ({
   imageUrl,
   className,
   watchable,
+  progress,
   onDelete,
 }: {
   title?: string;
@@ -33,6 +35,7 @@ export const AnimeCard = ({
   imageUrl?: string;
   className?: string;
   watchable?: boolean;
+  progress?: number;
   onDelete?: (malId: number) => Promise<void>;
 }) => {
   const cardSize = useCardSize();
@@ -58,7 +61,7 @@ export const AnimeCard = ({
       <div
         className={cn(
           className,
-          "text-primary-foreground relative overflow-hidden group",
+          "text-primary-foreground relative overflow-hidden rounded-xl group",
         )}
         style={cardSize}
       >
@@ -70,7 +73,7 @@ export const AnimeCard = ({
         params={{ animeId: malId }}
         className={cn(
           className,
-          "text-primary-foreground relative overflow-hidden group",
+          "text-primary-foreground relative overflow-hidden rounded-xl group",
         )}
         style={cardSize}
       >
@@ -85,6 +88,7 @@ export const AnimeCard = ({
         className="z-0 rounded-xl h-full w-full object-cover bg-primary"
         src={imageUrl}
       />
+      {progress !== undefined && <LiquidProgress progress={progress} />}
       <Link to="/anime/$animeId" params={{ animeId: malId }}>
         <p className="absolute items-center justify-center text-shadow-sm shadow-primary text-xl text-center z-1 top-0 left-0 right-0 px-5 mt-[100%] min-h-20 max-h-20 overflow-hidden line-clamp-3">
           {title}

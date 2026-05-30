@@ -17,6 +17,13 @@ use crate::{error::AniwariError, state::AppState};
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "snake_case")]
+struct FileProgress {
+    path: String,
+    progress: f32,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "snake_case")]
 struct TorrentStatus {
     info_hash: String,
     name: String,
@@ -24,6 +31,7 @@ struct TorrentStatus {
     state: String,
     paused: bool,
     seed_ratio: f32,
+    file_progress: Vec<FileProgress>,
 }
 
 #[tauri::command(rename_all = "snake_case")]
@@ -106,28 +114,51 @@ pub async fn init_session<R: Runtime>(
                     let torrent_status = session.get_all_torrent_status();
                     let torrent_status_js = torrent_status
                         .iter()
-                        .map(|t| TorrentStatus {
-                            info_hash: t.info_hash.clone(),
-                            name: t.name.clone(),
-                            progress: t.progress,
-                            state: match t.state {
-                                1 => "checking_files",
-                                2 => "downloading_metadata",
-                                3 => "downloading",
-                                4 => "finished",
-                                5 => "seeding",
-                                7 => "checking_resume_data",
-                                _ => "unknown",
-                            }
-                            .to_string(),
-                            paused: TorrentFlags::from_bits(t.flags)
-                                .map(|flags| flags.contains(TorrentFlags::paused))
-                                .unwrap_or(false),
-                            seed_ratio: if t.all_time_download > 0 {
-                                (t.all_time_upload as f32).div(t.all_time_download as f32)
+                        .map(|t| {
+                            let file_progress = if t.has_metadata {
+                                let handle = session.get_torrent_handle(&t.info_hash);
+                                let info = handle.get_torrent_info();
+                                let bytes_downloaded = handle.get_file_progress(false);
+                                info.files
+                                    .iter()
+                                    .zip(bytes_downloaded.iter())
+                                    .map(|(file, &downloaded)| FileProgress {
+                                        path: file.file_path.clone(),
+                                        progress: if file.file_size > 0 {
+                                            (downloaded as f32) / (file.file_size as f32)
+                                        } else {
+                                            1.0
+                                        },
+                                    })
+                                    .collect()
                             } else {
-                                0.0
-                            },
+                                vec![]
+                            };
+
+                            TorrentStatus {
+                                info_hash: t.info_hash.clone(),
+                                name: t.name.clone(),
+                                progress: t.progress,
+                                state: match t.state {
+                                    1 => "checking_files",
+                                    2 => "downloading_metadata",
+                                    3 => "downloading",
+                                    4 => "finished",
+                                    5 => "seeding",
+                                    7 => "checking_resume_data",
+                                    _ => "unknown",
+                                }
+                                .to_string(),
+                                paused: TorrentFlags::from_bits(t.flags)
+                                    .map(|flags| flags.contains(TorrentFlags::paused))
+                                    .unwrap_or(false),
+                                seed_ratio: if t.all_time_download > 0 {
+                                    (t.all_time_upload as f32).div(t.all_time_download as f32)
+                                } else {
+                                    0.0
+                                },
+                                file_progress,
+                            }
                         })
                         .collect::<Vec<_>>();
 

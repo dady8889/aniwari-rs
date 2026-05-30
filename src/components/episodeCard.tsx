@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import { useCardSize } from "./animeCard";
+import { LiquidProgress } from "./liquidProgress";
 import { Skeleton } from "./ui/skeleton";
 import { Link } from "@tanstack/react-router";
 import { Download, Play, Settings, Trash2, X } from "lucide-react";
@@ -14,6 +15,7 @@ export const EpisodeCard = ({
   searchText,
   imageUrl,
   magnetUri,
+  progress,
   onCancel,
   onDelete,
   onPlay,
@@ -28,6 +30,7 @@ export const EpisodeCard = ({
   searchText?: string;
   imageUrl?: string;
   magnetUri?: string;
+  progress?: number;
   onCancel?: () => void;
   onDelete?: () => void;
   onPlay?: () => void;
@@ -51,7 +54,7 @@ export const EpisodeCard = ({
     <div
       className={cn(
         className,
-        "text-primary-foreground relative overflow-hidden group",
+        "text-primary-foreground relative overflow-hidden rounded-xl group",
       )}
       style={cardSize}
     >
@@ -142,6 +145,7 @@ export const EpisodeCard = ({
           </Link>
         )}
       </div>
+      {progress !== undefined && <LiquidProgress progress={progress} />}
       <p className="absolute text-shadow-sm shadow-primary text-xl text-center z-0 top-0 left-0 right-0 p-5">
         EP {episode}
       </p>

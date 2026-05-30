@@ -16,6 +16,7 @@ import {
 import { useInjection } from "brandi-react";
 import { useCallback, useEffect, useState } from "react";
 import { cancelDownload, checkEpisodeFile, openAnime, removeTorrentData } from "@/lib/tauri";
+import { useTorrentStatus } from "@/hooks/useTorrentStatus";
 
 interface Episode {
   id: number;
@@ -33,6 +34,7 @@ const AnimeWatchDetailPage = () => {
   const torrentService = useInjection(TOKENS.torrentService);
   const { animeId } = animeDetailWatchRoute.useParams();
   const navigate = animeDetailWatchRoute.useNavigate();
+  const { torrentStatus } = useTorrentStatus();
   const [actualEpisodeList, setActualEpisodeList] = useState<Episode[]>([]);
   const [animeSetting, setAnimeSetting] = useState<AnimeSettingStore>({
     malId: animeId,
@@ -93,20 +95,24 @@ const AnimeWatchDetailPage = () => {
         return;
       }
       await cancelDownload(infoHash, true);
-      const episodeStore = await storeService.getEpisode(animeId, episodeId);
-      if (episodeStore) {
-        episodeStore.state = "prepared";
-        await storeService.setEpisode(episodeStore);
 
-        // optimistic update
-        const actualEpisodeIndex = actualEpisodeList.findIndex(
-          (ep) => ep.id === episodeId,
-        );
-        if (actualEpisodeIndex >= 0) {
-          actualEpisodeList[actualEpisodeIndex].episodeStore = episodeStore;
-          setActualEpisodeList([...actualEpisodeList]);
+      const batchEpisodes = (
+        await storeService.getEpisodesByInfoHash(infoHash)
+      ).filter((ep) => ep.state === "downloading");
+
+      for (const ep of batchEpisodes) {
+        ep.state = "prepared";
+        await storeService.setEpisode(ep);
+      }
+
+      const updatedList = [...actualEpisodeList];
+      for (const ep of batchEpisodes) {
+        const idx = updatedList.findIndex((e) => e.id === ep.episodeId);
+        if (idx >= 0) {
+          updatedList[idx].episodeStore = ep;
         }
       }
+      setActualEpisodeList(updatedList);
     },
     [actualEpisodeList, storeService, setActualEpisodeList],
   );
@@ -204,7 +210,7 @@ const AnimeWatchDetailPage = () => {
     if (episodesFetchCount < animeEpisodeCount) {
       for (
         let i = episodesFetchCount + 1;
-        i <= animeEpisodeCount - episodesFetchCount;
+        i <= animeEpisodeCount;
         i++
       ) {
         animeEpisodeList.push({
@@ -283,10 +289,19 @@ const AnimeWatchDetailPage = () => {
             return <EpisodeCard malId={animeId} state="unset" />;
           } else {
             const episode = actualEpisodeList.at(itemIndex);
+            const episodeInfoHash = episode?.episodeStore?.torrentInfo?.infoHash;
+            const episodeTargetFile = episode?.episodeStore?.targetFile;
+            const torrent = episodeInfoHash
+              ? torrentStatus.find(t => t.info_hash === episodeInfoHash)
+              : undefined;
+            const episodeProgress = torrent
+              ? torrent.file_progress.find(f => f.path === episodeTargetFile)?.progress ?? torrent.progress
+              : undefined;
             return episode ? (
               <EpisodeCard
                 key={episode.id}
                 watched={episode.episodeStore?.whenFinished !== undefined}
+                progress={episode.episodeStore?.state === "downloading" ? episodeProgress : undefined}
                 onCancel={() =>
                   handleCancelDownload(
                     animeId,
