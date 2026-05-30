@@ -90,7 +90,7 @@ const AnimeWatchDetailPage = () => {
   } = useGetEpisodes(animeId);
 
   const handleCancelDownload = useCallback(
-    async (animeId: number, episodeId: number, infoHash?: string) => {
+    async (infoHash?: string) => {
       if (!infoHash) {
         return;
       }
@@ -304,8 +304,6 @@ const AnimeWatchDetailPage = () => {
                 progress={episode.episodeStore?.state === "downloading" ? episodeProgress : undefined}
                 onCancel={() =>
                   handleCancelDownload(
-                    animeId,
-                    episode.id,
                     episode.episodeStore?.torrentInfo?.infoHash,
                   )
                 }
