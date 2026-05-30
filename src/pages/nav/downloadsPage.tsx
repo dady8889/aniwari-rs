@@ -1,5 +1,4 @@
 import { TorrentStatusRow } from "@/components/torrentStatusRow";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   Empty,
   EmptyDescription,
@@ -7,7 +6,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { VirtualizedTable } from "@/components/virtualizedTable";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useTorrentStatus } from "@/hooks/useTorrentStatus";
 import { Coffee } from "lucide-react";
 
@@ -30,15 +29,10 @@ const DownloadsPage = () => {
           </EmptyHeader>
         </Empty>
       ) : (
-        <div className="flex flex-col p-2 overflow-hidden">
-          <VirtualizedTable
-            className="flex-1"
-            itemHeight={32}
-            itemCount={torrentStatus.length}
-            overscan={2}
-            component={(_, index) => {
-              const torrent = torrentStatus.at(index);
-              return torrent ? (
+        <div className="flex flex-col p-2 overflow-hidden flex-1">
+          <ScrollArea className="h-full">
+            <div className="flex flex-col">
+              {torrentStatus.map((torrent) => (
                 <TorrentStatusRow
                   key={torrent.info_hash}
                   title={torrent.name}
@@ -47,12 +41,12 @@ const DownloadsPage = () => {
                   infoHash={torrent.info_hash}
                   paused={torrent.paused}
                   seedRatio={torrent.seed_ratio}
+                  fileProgress={torrent.file_progress}
                 />
-              ) : (
-                <Skeleton className="h-8 w-full" />
-              );
-            }}
-          />
+              ))}
+            </div>
+            <ScrollBar orientation="vertical" />
+          </ScrollArea>
         </div>
       )}
     </>
