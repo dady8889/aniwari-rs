@@ -10,16 +10,31 @@ import {
 import { useAnimeStore } from "@/hooks/useAnimeStore";
 import { openAnime } from "@/lib/tauri";
 import { animeWatchEpisodeRoute } from "@/routes/anime";
+import { EpisodeStore } from "@/services/storeService";
 import { TOKENS } from "@/services/tokens";
 import { useInjection } from "brandi-react";
-import { Tv, RotateCcw } from "lucide-react";
-import { useCallback } from "react";
+import { Tv, RotateCcw, SkipForward } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 
 const AnimeWatchEpisodePage = () => {
   const storeService = useInjection(TOKENS.storeService);
   const { animeId, episodeId } = animeWatchEpisodeRoute.useParams();
   const navigate = animeWatchEpisodeRoute.useNavigate();
   const { animeStore } = useAnimeStore(animeId);
+  const [nextEpisodeStore, setNextEpisodeStore] = useState<
+    EpisodeStore | undefined
+  >();
+
+  useEffect(() => {
+    void storeService
+      .getEpisode(animeId, episodeId + 1)
+      .then(setNextEpisodeStore);
+  }, [storeService, animeId, episodeId]);
+
+  const isNextEpisodeAvailable =
+    nextEpisodeStore?.targetFile !== undefined &&
+    (nextEpisodeStore.state === "pending" ||
+      nextEpisodeStore.state === "watched");
 
   const handleFinish = useCallback(async () => {
     const episodeStore = await storeService.getEpisode(animeId, episodeId);
@@ -64,6 +79,48 @@ const AnimeWatchEpisodePage = () => {
     );
   }, [storeService, animeId, episodeId]);
 
+  const handleNextEpisode = useCallback(async () => {
+    const vaultPath = (await storeService.getUserStore())?.vaultPath;
+    const currentEpisodeStore = await storeService.getEpisode(
+      animeId,
+      episodeId,
+    );
+    const nextEpisodeStore = await storeService.getEpisode(
+      animeId,
+      episodeId + 1,
+    );
+    const animeStore = await storeService.getAnime(animeId);
+
+    if (
+      !vaultPath ||
+      !animeStore ||
+      !nextEpisodeStore ||
+      !nextEpisodeStore.targetFile
+    ) {
+      throw new Error("Invalid arguments for anime open.");
+    }
+
+    if (currentEpisodeStore) {
+      currentEpisodeStore.state = "watched";
+      currentEpisodeStore.whenFinished = new Date();
+      await storeService.setEpisode(currentEpisodeStore);
+    }
+
+    await openAnime(
+      vaultPath,
+      animeId,
+      animeStore.title,
+      nextEpisodeStore.targetFile,
+    );
+
+    await navigate({
+      to: "/anime/$animeId/watch/$episodeId",
+      params: {
+        episodeId: episodeId + 1,
+      },
+    });
+  }, [storeService, animeId, episodeId, navigate]);
+
   return (
     <Empty className="w-full">
       <EmptyHeader>
@@ -82,6 +139,15 @@ const AnimeWatchEpisodePage = () => {
         <div className="flex gap-2">
           <Button className="cursor-pointer" onClick={handleFinish}>
             Finish
+          </Button>
+          <Button
+            className="cursor-pointer"
+            variant="outline"
+            disabled={!isNextEpisodeAvailable}
+            onClick={handleNextEpisode}
+          >
+            <SkipForward />
+            Next episode
           </Button>
           <Button
             className="cursor-pointer"
