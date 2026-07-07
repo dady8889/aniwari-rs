@@ -132,9 +132,17 @@ const WatchlistPage = () => {
 
     for (const [malId, eps] of downloadingByAnime) {
       const uniqueHashes = [...new Set(eps.map(e => e.infoHash))];
-      const progresses = uniqueHashes
-        .map(hash => torrentStatus.find(t => t.info_hash === hash)?.progress)
-        .filter((p): p is number => p !== undefined);
+      // allEpisodes is a snapshot from mount time, so an episode may still be
+      // marked "downloading" after its torrent completed; trust the live
+      // torrent state to decide whether the download is still running
+      const progresses = uniqueHashes.flatMap(hash => {
+        const torrent = torrentStatus.find(t => t.info_hash === hash);
+        return torrent &&
+          torrent.state !== "finished" &&
+          torrent.state !== "seeding"
+          ? [torrent.progress]
+          : [];
+      });
       if (progresses.length > 0) {
         map.set(malId, progresses.reduce((a, b) => a + b, 0) / progresses.length);
       }

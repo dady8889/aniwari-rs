@@ -29,15 +29,20 @@ export class TorrentService {
         // process episode state changes
         for (const event of nextStatus) {
           if (event.state == "finished" || event.state == "seeding") {
-            (await this._storeService.getEpisodeList())
-              .filter((e) => e.torrentInfo?.infoHash === event.info_hash)
-              .forEach(async (e) => {
-                if (e.state !== "downloading") {
-                  return;
-                }
-                e.state = "pending";
-                await this._storeService.setEpisode(e);
-              });
+            const finishedEpisodes = (
+              await this._storeService.getEpisodeList()
+            ).filter(
+              (e) =>
+                e.torrentInfo?.infoHash === event.info_hash &&
+                e.state === "downloading",
+            );
+            // await writes one by one so they are all persisted before
+            // emit() below, and so concurrent setEpisode calls cannot
+            // overwrite each other's read-modify-write of the episode list
+            for (const episode of finishedEpisodes) {
+              episode.state = "pending";
+              await this._storeService.setEpisode(episode);
+            }
           }
 
           // check auto-stop of torrents during seed

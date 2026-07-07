@@ -86,6 +86,12 @@ const AnimeWatchDetailPage = () => {
     isFetching: isFetchingEpisodes,
   } = useGetEpisodes(animeId);
 
+  // stop paginating once the overridden episode count is reached
+  const hasMoreEpisodesToShow =
+    hasMoreEpisodes &&
+    (animeSetting.episodeCountOverride === undefined ||
+      episodeList.length < animeSetting.episodeCountOverride);
+
   const handleCancelDownload = useCallback(
     async (infoHash?: string) => {
       if (!infoHash) {
@@ -194,12 +200,14 @@ const AnimeWatchDetailPage = () => {
 
   useEffect(() => {
     const animeEpisodeCount = animeSetting.episodeCountOverride ?? anime?.episodes ?? 0;
-    const animeEpisodeList = episodeList.map(
-      (ep, idx): Episode => ({
-        id: idx + 1,
-        title_en: ep.title,
-      }),
-    );
+    const animeEpisodeList = episodeList
+      .slice(0, animeSetting.episodeCountOverride ?? episodeList.length)
+      .map(
+        (ep, idx): Episode => ({
+          id: idx + 1,
+          title_en: ep.title,
+        }),
+      );
     const episodesFetchCount = animeEpisodeList.length;
 
     if (episodesFetchCount < animeEpisodeCount) {
@@ -272,10 +280,10 @@ const AnimeWatchDetailPage = () => {
         itemWidth={cardWidth}
         overscan={2}
         forceRows={(rows) =>
-          isFetchingEpisodes ? rows + 3 : hasMoreEpisodes ? rows + 1 : rows
+          isFetchingEpisodes ? rows + 3 : hasMoreEpisodesToShow ? rows + 1 : rows
         }
         loader={() => {
-          if (hasMoreEpisodes && !isFetchingEpisodes) {
+          if (hasMoreEpisodesToShow && !isFetchingEpisodes) {
             void fetchEpisodes();
           }
         }}

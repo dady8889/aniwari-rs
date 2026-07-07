@@ -77,7 +77,11 @@ const AnimeSettingsPage = () => {
     await storeService.setAnimeSetting(animeSetting);
   }, [animeSetting, storeService]);
 
-  const saveSettingsDebounced = useDebouncedCallback(saveSettings, 500);
+  // flushOnExit persists a pending save when the page unmounts or the app is
+  // hidden; without it the trailing call is silently dropped
+  const saveSettingsDebounced = useDebouncedCallback(saveSettings, 500, {
+    flushOnExit: true,
+  });
 
   const resetSearchString = useCallback(async () => {
     const animeListStore = await storeService.getAnime(animeId);
@@ -85,13 +89,13 @@ const AnimeSettingsPage = () => {
       return;
     }
 
-    setAnimeSetting({
-      ...animeSetting,
+    setAnimeSetting((current) => ({
+      ...current,
       searchString: `${animeListStore.title} @ep`,
-    });
+    }));
 
     await saveSettingsDebounced();
-  }, []);
+  }, [storeService, animeId, saveSettingsDebounced]);
 
   useEffect(() => {
     void storeService.getAnimeSetting(animeId).then((x) => {
