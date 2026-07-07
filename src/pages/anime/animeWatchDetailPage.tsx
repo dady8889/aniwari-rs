@@ -20,10 +20,7 @@ import { useTorrentStatus } from "@/hooks/useTorrentStatus";
 
 interface Episode {
   id: number;
-  mal_id?: number;
-  url?: string;
   title_en?: string;
-  title_jp?: string;
   episodeStore?: EpisodeStore;
 }
 
@@ -200,9 +197,7 @@ const AnimeWatchDetailPage = () => {
     const animeEpisodeList = episodeList.map(
       (ep, idx): Episode => ({
         id: idx + 1,
-        mal_id: ep.mal_id,
         title_en: ep.title,
-        title_jp: ep.title_romanji,
       }),
     );
     const episodesFetchCount = animeEpisodeList.length;
@@ -326,7 +321,7 @@ const AnimeWatchDetailPage = () => {
                     episode.id,
                   )
                 }
-                imageUrl={anime?.images.jpg.image_url}
+                imageUrl={anime?.imageUrl}
                 magnetUri={episode.episodeStore?.torrentInfo?.magnetUri}
               />
             ) : (

@@ -63,7 +63,7 @@ const BrowsePage = () => {
       <Input
         ref={searchInputFieldRef}
         className="mb-5"
-        placeholder="Search MyAnimeList..."
+        placeholder="Search anime..."
         onChange={async (e) => handleSearchTextChange(e.target.value)}
       />
 
@@ -91,10 +91,10 @@ const BrowsePage = () => {
             const anime = animeList.at(animeIndex);
             return anime ? (
               <AnimeCard
-                key={anime.mal_id}
+                key={anime.malId}
                 title={getTitle(anime, { type: userStore?.preferredTitleType })}
-                imageUrl={anime.images.jpg.image_url}
-                malId={anime.mal_id}
+                imageUrl={anime.imageUrl}
+                malId={anime.malId}
               />
             ) : (
               <AnimeCard className="invisible" />

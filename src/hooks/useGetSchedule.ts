@@ -1,8 +1,13 @@
-import { Anime, AnimeSeason, JikanResponse } from "@tutkli/jikan-ts";
+import type {
+  AnimeInfo,
+  Paginated,
+  Season,
+} from "@/services/anime/types";
 import { useInjection } from "brandi-react";
 import { TOKENS } from "@/services/tokens";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
+import { useUserStore } from "@/hooks/useUserStore";
 
 export const DAYS_OF_WEEK = [
   "Monday",
@@ -16,11 +21,11 @@ export const DAYS_OF_WEEK = [
 
 export type DayOfWeek = (typeof DAYS_OF_WEEK)[number];
 
-export function getCurrentSeason(): { year: number; season: AnimeSeason } {
+export function getCurrentSeason(): { year: number; season: Season } {
   const now = new Date();
   const month = now.getMonth();
   const year = now.getFullYear();
-  const season: AnimeSeason =
+  const season: Season =
     month <= 2
       ? "winter"
       : month <= 5
@@ -31,41 +36,38 @@ export function getCurrentSeason(): { year: number; season: AnimeSeason } {
   return { year, season };
 }
 
-const EMPTY_SCHEDULE = new Map<DayOfWeek, Anime[]>(
+const EMPTY_SCHEDULE = new Map<DayOfWeek, AnimeInfo[]>(
   DAYS_OF_WEEK.map((day) => [day, []]),
 );
 
-function groupByDay(animeList: Anime[]): Map<DayOfWeek, Anime[]> {
-  const grouped = new Map<DayOfWeek, Anime[]>(
+function groupByDay(animeList: AnimeInfo[]): Map<DayOfWeek, AnimeInfo[]> {
+  const grouped = new Map<DayOfWeek, AnimeInfo[]>(
     DAYS_OF_WEEK.map((day) => [day, []]),
   );
 
   for (const anime of animeList) {
-    const broadcastDay = anime.broadcast?.day;
+    const broadcastDay = anime.broadcastDay as DayOfWeek | undefined;
     if (!broadcastDay) continue;
-    // Normalize: "Mondays" -> "Monday"
-    const normalized = broadcastDay.replace(/s$/i, "") as DayOfWeek;
-    grouped.get(normalized)?.push(anime);
+    grouped.get(broadcastDay)?.push(anime);
   }
 
   return grouped;
 }
 
-const JIKAN_REQUEST_DELAY_MS = 400;
-
 async function fetchAllPages(
-  fetcher: (page: number) => Promise<JikanResponse<Anime[]>>,
-): Promise<Anime[]> {
-  const all: Anime[] = [];
+  fetcher: (page: number) => Promise<Paginated<AnimeInfo>>,
+  delayMs: number,
+): Promise<AnimeInfo[]> {
+  const all: AnimeInfo[] = [];
   let page = 1;
   let hasNext = true;
   while (hasNext) {
-    if (page > 1) {
-      await new Promise((resolve) => setTimeout(resolve, JIKAN_REQUEST_DELAY_MS));
+    if (page > 1 && delayMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
     }
     const result = await fetcher(page);
-    all.push(...result.data);
-    hasNext = result.pagination?.has_next_page ?? false;
+    all.push(...result.items);
+    hasNext = result.hasNextPage;
     page++;
   }
   return all;
@@ -73,30 +75,40 @@ async function fetchAllPages(
 
 export const useGetSchedule = (
   selectedYear?: number,
-  selectedSeason?: AnimeSeason,
+  selectedSeason?: Season,
 ) => {
-  const jikanService = useInjection(TOKENS.jikanService);
+  const animeService = useInjection(TOKENS.animeService);
   const cacheService = useInjection(TOKENS.cacheService);
+  const { userStore } = useUserStore();
+  const provider = userStore?.apiProvider ?? "jikan";
   const current = getCurrentSeason();
   const year = selectedYear ?? current.year;
   const season = selectedSeason ?? current.season;
   const isCurrentSeason = year === current.year && season === current.season;
 
   const scheduleQuery = useQuery({
-    queryKey: ["schedule", "current"] as const,
+    queryKey: ["schedule", provider, "current"] as const,
     queryFn: () =>
-      cacheService.fetch(["schedule", "current"], () =>
-        fetchAllPages((page) => jikanService.getSchedule(page)),
-      ),
+      cacheService.fetch(["schedule", provider, "current"], async () => {
+        const delayMs = await animeService.getPageDelayMs();
+        return fetchAllPages((page) => animeService.getSchedule(page), delayMs);
+      }),
     enabled: isCurrentSeason,
     staleTime: 5 * 60 * 1000,
   });
 
   const seasonQuery = useQuery({
-    queryKey: ["schedule", "season", year, season] as const,
+    queryKey: ["schedule", provider, "season", year, season] as const,
     queryFn: () =>
-      cacheService.fetch(["schedule", "season", year, season], () =>
-        fetchAllPages((page) => jikanService.getSeasonAnime(year, season, page)),
+      cacheService.fetch(
+        ["schedule", provider, "season", year, season],
+        async () => {
+          const delayMs = await animeService.getPageDelayMs();
+          return fetchAllPages(
+            (page) => animeService.getSeasonAnime(year, season, page),
+            delayMs,
+          );
+        },
       ),
     enabled: !isCurrentSeason,
     staleTime: 5 * 60 * 1000,
@@ -118,12 +130,16 @@ export const useGetSchedule = (
 };
 
 export const useGetSeasonsList = () => {
-  const jikanService = useInjection(TOKENS.jikanService);
+  const animeService = useInjection(TOKENS.animeService);
   const cacheService = useInjection(TOKENS.cacheService);
+  const { userStore } = useUserStore();
+  const provider = userStore?.apiProvider ?? "jikan";
   return useQuery({
-    queryKey: ["seasonsList"] as const,
+    queryKey: ["seasonsList", provider] as const,
     queryFn: () =>
-      cacheService.fetch(["seasonsList"], () => jikanService.getSeasonsList()),
+      cacheService.fetch(["seasonsList", provider], () =>
+        animeService.getSeasonsList(),
+      ),
     staleTime: 60 * 60 * 1000,
   });
 };

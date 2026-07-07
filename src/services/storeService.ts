@@ -1,6 +1,7 @@
 import { getVideoFolder } from "@/lib/tauri";
 import { LazyStore } from "@tauri-apps/plugin-store";
 import { AsyncResult } from "typescript-result";
+import type { AnimeApiProvider } from "./anime/types";
 
 export interface FileMappingStore {
   file: string;
@@ -16,6 +17,8 @@ export interface UserStore {
   tvModeScale?: number;
   preferredTitleType?: string;
   fullscreenOnTvMode?: boolean;
+  apiProvider?: AnimeApiProvider;
+  apiCustomUrl?: string;
 }
 
 export interface AnimeListStore {

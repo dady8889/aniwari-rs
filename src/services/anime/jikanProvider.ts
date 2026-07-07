@@ -1,0 +1,138 @@
+import {
+  Anime,
+  AnimeClient,
+  AnimeEpisode,
+  BASE_URL,
+  JikanResponse,
+  SchedulesClient,
+  SeasonsClient,
+} from "@tutkli/jikan-ts";
+import axios from "axios";
+import { tauriHttpAdapter } from "@/lib/tauriHttpAdapter";
+import type {
+  AnimeInfo,
+  AnimeProvider,
+  EpisodeInfo,
+  Paginated,
+  Season,
+  SeasonListEntry,
+} from "./types";
+
+/** Normalize Jikan broadcast days ("Mondays") to weekday names ("Monday"). */
+const normalizeBroadcastDay = (day?: string | null) =>
+  day ? day.replace(/s$/i, "") : undefined;
+
+function toAnimeInfo(anime: Anime): AnimeInfo {
+  const titles = anime.titles?.length
+    ? anime.titles
+    : [{ type: "Default", title: anime.title ?? anime.title_japanese ?? "" }];
+
+  return {
+    malId: anime.mal_id,
+    url: anime.url,
+    imageUrl: anime.images.jpg.image_url,
+    titles,
+    synopsis: anime.synopsis ?? undefined,
+    episodes: anime.episodes ?? undefined,
+    season: anime.season ?? undefined,
+    year: anime.year ?? undefined,
+    broadcastDay: normalizeBroadcastDay(anime.broadcast?.day),
+    airedFrom: anime.aired?.from ?? undefined,
+    genres: anime.genres?.map((genre) => genre.name) ?? [],
+  };
+}
+
+function toEpisodeInfo(episode: AnimeEpisode): EpisodeInfo {
+  return {
+    number: episode.mal_id,
+    title:
+      episode.title || episode.title_romanji || episode.title_japanese || "",
+    aired: episode.aired ?? undefined,
+    filler: !!episode.filler,
+    recap: !!episode.recap,
+  };
+}
+
+function toAnimePage(response: JikanResponse<Anime[]>): Paginated<AnimeInfo> {
+  const seen = new Set<number>();
+  const items: AnimeInfo[] = [];
+  for (const anime of response.data) {
+    if (!seen.has(anime.mal_id)) {
+      seen.add(anime.mal_id);
+      items.push(toAnimeInfo(anime));
+    }
+  }
+  return { items, hasNextPage: response.pagination?.has_next_page ?? false };
+}
+
+export class JikanProvider implements AnimeProvider {
+  /** Jikan allows ~3 requests per second; keep the pre-existing safety margin. */
+  readonly pageDelayMs = 400;
+
+  private _client: {
+    anime: AnimeClient;
+    schedules: SchedulesClient;
+    seasons: SeasonsClient;
+  };
+
+  constructor(baseUrl?: string) {
+    const axiosInstance = axios.create({
+      timeout: 5000,
+      adapter: tauriHttpAdapter,
+      baseURL: baseUrl?.trim() || BASE_URL,
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const clientOptions = {
+      enableLogging: process.env.NODE_ENV === "development",
+      axiosInstance,
+    };
+
+    this._client = {
+      anime: new AnimeClient(clientOptions),
+      schedules: new SchedulesClient(clientOptions),
+      seasons: new SeasonsClient(clientOptions),
+    };
+  }
+
+  async searchAnime(page: number, animeName: string) {
+    return toAnimePage(
+      await this._client.anime.getAnimeSearch({ q: animeName, page }),
+    );
+  }
+
+  async getAnimeById(malId: number) {
+    const response = await this._client.anime.getAnimeById(malId);
+    return toAnimeInfo(response.data);
+  }
+
+  async getEpisodes(page: number, malId: number) {
+    const response = await this._client.anime.getAnimeEpisodes(malId, page);
+    return {
+      items: response.data.map(toEpisodeInfo),
+      hasNextPage: response.pagination?.has_next_page ?? false,
+    };
+  }
+
+  async getSchedule(page: number) {
+    return toAnimePage(
+      await this._client.schedules.getSchedules({ page, sfw: true }),
+    );
+  }
+
+  async getSeasonsList(): Promise<SeasonListEntry[]> {
+    const response = await this._client.seasons.getSeasonsList();
+    return response.data.map((entry) => ({
+      year: entry.year,
+      seasons: entry.seasons,
+    }));
+  }
+
+  async getSeasonAnime(year: number, season: Season, page: number) {
+    return toAnimePage(
+      await this._client.seasons.getSeason(year, season, { page }),
+    );
+  }
+}

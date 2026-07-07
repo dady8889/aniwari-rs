@@ -8,7 +8,7 @@ import { getTitle } from "@/lib/utils";
 import { TOKENS } from "@/services/tokens";
 import { useInjection } from "brandi-react";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import type { Anime, AnimeEpisode } from "@tutkli/jikan-ts";
+import type { AnimeInfo, EpisodeInfo } from "@/services/anime/types";
 import { ReturnNavButton } from "@/components/nav/returnNavButton";
 import { FloatingNav } from "@/components/nav/floatingNav";
 import { useCardSize } from "@/components/animeCard";
@@ -51,22 +51,18 @@ const formatDate = (date: Date | null) =>
     : "—";
 
 /**
- * Combines the episodes returned by Jikan with predicted air dates for episodes
- * that have not aired y et. Predictions extrapolate from the most recent known
- * air date (or the series start date) using the typical interval between known
- * episodes, falling back to a weekly cadence.
+ * Combines the episodes returned by the metadata provider with predicted air
+ * dates for episodes that have not aired yet. Predictions extrapolate from the
+ * most recent known air date (or the series start date) using the typical
+ * interval between known episodes, falling back to a weekly cadence.
  */
 const buildEpisodeRows = (
-  anime: Anime | undefined,
-  episodes: AnimeEpisode[],
+  anime: AnimeInfo | undefined,
+  episodes: EpisodeInfo[],
 ): EpisodeRow[] => {
   const listed = episodes.map((episode) => ({
-    number: episode.mal_id,
-    title:
-      episode.title ||
-      episode.title_romanji ||
-      episode.title_japanese ||
-      "",
+    number: episode.number,
+    title: episode.title,
     date: parseDate(episode.aired),
     filler: episode.filler,
     recap: episode.recap,
@@ -100,9 +96,9 @@ const buildEpisodeRows = (
   // Anchor predictions on the last known episode, else the series start date.
   const anchor = known.length
     ? { number: known[known.length - 1].number, date: known[known.length - 1].date }
-    : anime?.aired?.from
+    : anime?.airedFrom
       ? (() => {
-          const from = parseDate(anime.aired.from);
+          const from = parseDate(anime.airedFrom);
           return from ? { number: 1, date: from } : null;
         })()
       : null;
@@ -168,9 +164,9 @@ const AnimeDetailPage = () => {
       return;
     }
     await storeService.addAnimeToList({
-      malId: anime.mal_id,
+      malId: anime.malId,
       title: getTitle(anime),
-      imageUrl: anime.images.jpg.image_url,
+      imageUrl: anime.imageUrl,
       hidden: false,
       titleVariants: Object.fromEntries(
         anime.titles.map((t) => [t.type, t.title]),
@@ -183,7 +179,7 @@ const AnimeDetailPage = () => {
     if (!anime) {
       return;
     }
-    await storeService.removeAnimeFromList(anime.mal_id);
+    await storeService.removeAnimeFromList(anime.malId);
     setAlreadyAdded(false);
   }, [anime]);
 
@@ -236,9 +232,7 @@ const AnimeDetailPage = () => {
               </>
             ) : (
               anime &&
-              anime.genres.map((genre) => (
-                <Badge key={genre.mal_id}>{genre.name}</Badge>
-              ))
+              anime.genres.map((genre) => <Badge key={genre}>{genre}</Badge>)
             )}
           </div>
 
@@ -268,7 +262,7 @@ const AnimeDetailPage = () => {
                       : "—"}
                 </p>
                 <p className="text-muted-foreground">Broadcast</p>
-                <p>{anime.broadcast?.day ?? "—"}</p>
+                <p>{anime.broadcastDay ?? "—"}</p>
               </div>
             )
           )}
@@ -305,7 +299,7 @@ const AnimeDetailPage = () => {
               <img
                 className="rounded-xl"
                 style={cardSize}
-                src={anime.images.jpg.image_url}
+                src={anime.imageUrl}
               />
             )
           )}

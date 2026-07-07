@@ -1,5 +1,5 @@
-import { Container } from "brandi";
-import { JikanService } from "./jikanService";
+import { Container, injected } from "brandi";
+import { AnimeService } from "./anime/animeService";
 import { StoreService } from "./storeService";
 import { NyaaService } from "./nyaaService";
 import { initSession } from "@/lib/tauri";
@@ -7,9 +7,11 @@ import { TorrentService } from "./torrentService";
 import { CacheService } from "./cacheService";
 import { TOKENS } from "./tokens";
 
+injected(AnimeService, TOKENS.storeService);
+
 export const container = new Container();
 
-container.bind(TOKENS.jikanService).toInstance(JikanService).inSingletonScope();
+container.bind(TOKENS.animeService).toInstance(AnimeService).inSingletonScope();
 container.bind(TOKENS.storeService).toInstance(StoreService).inSingletonScope();
 container.bind(TOKENS.nyaaService).toInstance(NyaaService).inSingletonScope();
 container

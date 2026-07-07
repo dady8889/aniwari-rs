@@ -15,6 +15,9 @@
         },
         {
           "url": "https://myanimelist.net/*"
+        },
+        {
+          "url": "https://anilist.co/*"
         }
       ]
     },
@@ -25,7 +28,19 @@
           "url": "https://api.jikan.moe/v4/*"
         },
         {
+          "url": "https://graphql.anilist.co/*"
+        },
+        {
+          "url": "https://kitsu.io/*"
+        },
+        {
           "url": "https://nyaa.si/*"
+        },
+        {
+          "url": "https://**"
+        },
+        {
+          "url": "http://**"
         }
       ],
       "deny": []

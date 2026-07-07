@@ -60,8 +60,7 @@ export const tauriHttpAdapter: AxiosAdapter = async (config) => {
     );
   }
 
-  // @tauri-apps/plugin-http may append trailing null bytes to the body
-  const body = (await response.text()).replace(/\0/g, "");
+  const body = await response.text();
 
   const axiosResponse: AxiosResponse = {
     data: body,

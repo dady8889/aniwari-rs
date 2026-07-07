@@ -24,7 +24,7 @@ import { useInjection } from "brandi-react";
 import { useQueries } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Coffee } from "lucide-react";
-import type { Anime } from "@tutkli/jikan-ts";
+import type { AnimeInfo } from "@/services/anime/types";
 
 type SortBy = "name" | "watched" | "missing" | "released";
 type SortOrder = "asc" | "desc";
@@ -39,7 +39,7 @@ const SORT_OPTIONS: { value: SortBy; label: string }[] = [
 const WatchlistPage = () => {
   const { cardHeight, cardWidth } = useTvMode();
   const storeService = useInjection(TOKENS.storeService);
-  const jikanService = useInjection(TOKENS.jikanService);
+  const animeService = useInjection(TOKENS.animeService);
   const cacheService = useInjection(TOKENS.cacheService);
   const { userStore } = useUserStore();
   const { torrentStatus } = useTorrentStatus();
@@ -61,12 +61,14 @@ const WatchlistPage = () => {
     });
   }, [storeService]);
 
+  const provider = userStore?.apiProvider ?? "jikan";
+
   const animeMetaQueries = useQueries({
     queries: animeList.map((a) => ({
-      queryKey: ["anime", a.malId],
+      queryKey: ["anime", provider, a.malId],
       queryFn: () =>
-        cacheService.fetch(["anime", a.malId], () =>
-          jikanService.getAnimeById(a.malId),
+        cacheService.fetch(["anime", provider, a.malId], () =>
+          animeService.getAnimeById(a.malId),
         ),
       staleTime: 5 * 60 * 1000,
     })),
@@ -86,10 +88,10 @@ const WatchlistPage = () => {
   const fetchedVariants = useMemo(() => {
     const map = new Map<number, Record<string, string>>();
     for (const q of animeMetaQueries) {
-      if (q.data?.data) {
-        const { mal_id, titles } = q.data.data;
+      if (q.data) {
+        const { malId, titles } = q.data;
         map.set(
-          mal_id,
+          malId,
           Object.fromEntries(titles.map((t) => [t.type, t.title])),
         );
       }
@@ -98,10 +100,10 @@ const WatchlistPage = () => {
   }, [animeMetaQueries]);
 
   const animeMetaMap = useMemo(() => {
-    const map = new Map<number, Anime>();
+    const map = new Map<number, AnimeInfo>();
     for (const q of animeMetaQueries) {
-      if (q.data?.data) {
-        map.set(q.data.data.mal_id, q.data.data);
+      if (q.data) {
+        map.set(q.data.malId, q.data);
       }
     }
     return map;
@@ -187,7 +189,7 @@ const WatchlistPage = () => {
       }
       case "released": {
         const getTime = (anime: AnimeListStore) => {
-          const from = animeMetaMap.get(anime.malId)?.aired?.from;
+          const from = animeMetaMap.get(anime.malId)?.airedFrom;
           return from ? new Date(from).getTime() : 0;
         };
         return list.sort((a, b) => (getTime(a) - getTime(b)) * dir);

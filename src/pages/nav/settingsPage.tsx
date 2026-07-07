@@ -22,6 +22,7 @@ import { useDebouncedCallback } from "use-debounce";
 
 const SettingsPage = () => {
   const storeService = useInjection(TOKENS.storeService);
+  const cacheService = useInjection(TOKENS.cacheService);
   const queryClient = useQueryClient();
   const { setTvFontSize } = useTvMode();
   const [userStore, setUserStore] = useState<UserStore | undefined>();
@@ -51,7 +52,16 @@ const SettingsPage = () => {
         userStore.maxDownloadSpeed ?? 0,
       );
     }
-  }, [userStore, storeService, queryClient]);
+
+    // drop cached metadata when the provider or its URL changes
+    if (
+      userStore.apiProvider !== currentUserStore?.apiProvider ||
+      userStore.apiCustomUrl !== currentUserStore?.apiCustomUrl
+    ) {
+      await cacheService.clear();
+      await queryClient.invalidateQueries();
+    }
+  }, [userStore, storeService, cacheService, queryClient]);
 
   const saveSettingsDebounced = useDebouncedCallback(saveSettings, 500);
 
@@ -169,6 +179,61 @@ const SettingsPage = () => {
             className="cursor-pointer"
             variant="outline"
             onClick={() => setSetting((u) => (u.maxUploadSpeed = undefined))}
+          >
+            <RotateCcw />
+          </Button>
+        </div>
+        <div>
+          <Label variant="settingHeader">Metadata provider</Label>
+          <p className="text-sm">
+            API used to fetch anime information. Jikan (MyAnimeList) offers the
+            richest episode data; AniList uses Kitsu as a fallback for episode
+            titles.
+          </p>
+        </div>
+        <Select
+          value={userStore?.apiProvider ?? "jikan"}
+          onValueChange={(x) =>
+            setSetting(
+              (u) =>
+                (u.apiProvider = x === "anilist" ? "anilist" : undefined),
+            )
+          }
+        >
+          <SelectTrigger>
+            <SelectValue placeholder="Jikan (MyAnimeList)" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="jikan">Jikan (MyAnimeList)</SelectItem>
+            <SelectItem value="anilist">AniList (+ Kitsu)</SelectItem>
+          </SelectContent>
+        </Select>
+        <div>
+          <Label variant="settingHeader">Custom API URL</Label>
+          <p className="text-sm">
+            Overrides the base URL of the selected metadata provider, e.g. a
+            self-hosted Jikan instance. Leave empty to use the official API.
+          </p>
+        </div>
+        <div className="flex gap-1">
+          <Input
+            type="text"
+            placeholder={
+              (userStore?.apiProvider ?? "jikan") === "anilist"
+                ? "https://graphql.anilist.co"
+                : "https://api.jikan.moe/v4"
+            }
+            value={userStore?.apiCustomUrl ?? ""}
+            onChange={(e) =>
+              setSetting(
+                (u) => (u.apiCustomUrl = e.target.value.trim() || undefined),
+              )
+            }
+          />
+          <Button
+            className="cursor-pointer"
+            variant="outline"
+            onClick={() => setSetting((u) => (u.apiCustomUrl = undefined))}
           >
             <RotateCcw />
           </Button>

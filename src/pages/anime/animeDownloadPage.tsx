@@ -190,7 +190,7 @@ const AnimeDownloadPage = (): JSX.Element => {
   const episodeList = useMemo<number[]>(
     () =>
       isBatch && anime
-        ? Array.from({ length: animeSetting?.episodeCountOverride ?? anime.episodes }, (_, i) => i + 1)
+        ? Array.from({ length: animeSetting?.episodeCountOverride ?? anime.episodes ?? 0 }, (_, i) => i + 1)
         : episodeId != null
           ? [episodeId]
           : [],

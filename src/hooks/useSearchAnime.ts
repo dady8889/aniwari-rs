@@ -2,9 +2,12 @@ import { TOKENS } from "@/services/tokens";
 import { useInjection } from "brandi-react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
+import { useUserStore } from "@/hooks/useUserStore";
 
 export const useSearchAnime = () => {
-  const jikanService = useInjection(TOKENS.jikanService);
+  const animeService = useInjection(TOKENS.animeService);
+  const { userStore } = useUserStore();
+  const provider = userStore?.apiProvider ?? "jikan";
   const [searchName, setSearchName] = useState("");
 
   const {
@@ -15,16 +18,16 @@ export const useSearchAnime = () => {
     isFetching,
     isFetchingNextPage,
   } = useInfiniteQuery({
-    queryKey: ["searchAnime", searchName],
+    queryKey: ["searchAnime", provider, searchName],
     queryFn: ({ pageParam }) =>
-      jikanService.searchAnime(pageParam, searchName),
+      animeService.searchAnime(pageParam, searchName),
     initialPageParam: 1,
     getNextPageParam: (lastPage, _allPages, lastPageParam) =>
-      lastPage.pagination?.has_next_page ? lastPageParam + 1 : undefined,
+      lastPage.hasNextPage ? lastPageParam + 1 : undefined,
     enabled: searchName.length > 0,
   });
 
-  const animeList = data?.pages.flatMap((page) => page.data) ?? [];
+  const animeList = data?.pages.flatMap((page) => page.items) ?? [];
 
   const search = useCallback(
     (animeName: string) => {

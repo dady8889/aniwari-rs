@@ -1,0 +1,63 @@
+export const SEASONS = ["winter", "spring", "summer", "fall"] as const;
+export type Season = (typeof SEASONS)[number];
+
+export type AnimeApiProvider = "jikan" | "anilist";
+
+export interface AnimeTitle {
+  /** "Default" | "English" | "Japanese" | "Synonym" */
+  type: string;
+  title: string;
+}
+
+export interface AnimeInfo {
+  malId: number;
+  /** Link to the anime page on the provider's site (MAL, AniList). */
+  url?: string;
+  imageUrl: string;
+  titles: AnimeTitle[];
+  synopsis?: string;
+  /** Total number of episodes, if known. */
+  episodes?: number;
+  season?: Season;
+  year?: number;
+  /** Weekday the show airs on, normalized to e.g. "Monday". */
+  broadcastDay?: string;
+  /** ISO date the show started airing. */
+  airedFrom?: string;
+  genres: string[];
+}
+
+export interface EpisodeInfo {
+  number: number;
+  /** Empty string when the title is unknown. */
+  title: string;
+  /** ISO date, absent when the air date is unknown. */
+  aired?: string;
+  filler: boolean;
+  recap: boolean;
+}
+
+export interface Paginated<T> {
+  items: T[];
+  hasNextPage: boolean;
+}
+
+export interface SeasonListEntry {
+  year: number;
+  seasons: Season[];
+}
+
+export interface AnimeProvider {
+  /** Minimum delay between consecutive paginated requests. */
+  readonly pageDelayMs: number;
+  searchAnime(page: number, animeName: string): Promise<Paginated<AnimeInfo>>;
+  getAnimeById(malId: number): Promise<AnimeInfo>;
+  getEpisodes(page: number, malId: number): Promise<Paginated<EpisodeInfo>>;
+  getSchedule(page: number): Promise<Paginated<AnimeInfo>>;
+  getSeasonsList(): Promise<SeasonListEntry[]>;
+  getSeasonAnime(
+    year: number,
+    season: Season,
+    page: number,
+  ): Promise<Paginated<AnimeInfo>>;
+}

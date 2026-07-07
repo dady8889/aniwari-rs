@@ -1,9 +1,12 @@
 import { TOKENS } from "@/services/tokens";
 import { useInjection } from "brandi-react";
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { useUserStore } from "@/hooks/useUserStore";
 
 export const useGetEpisodes = (animeId: number) => {
-  const jikanService = useInjection(TOKENS.jikanService);
+  const animeService = useInjection(TOKENS.animeService);
+  const { userStore } = useUserStore();
+  const provider = userStore?.apiProvider ?? "jikan";
 
   const {
     data,
@@ -13,15 +16,15 @@ export const useGetEpisodes = (animeId: number) => {
     isFetching,
     isFetchingNextPage,
   } = useInfiniteQuery({
-    queryKey: ["episodes", animeId],
-    queryFn: ({ pageParam }) => jikanService.getEpisodes(pageParam, animeId),
+    queryKey: ["episodes", provider, animeId],
+    queryFn: ({ pageParam }) => animeService.getEpisodes(pageParam, animeId),
     initialPageParam: 1,
     getNextPageParam: (lastPage, _allPages, lastPageParam) =>
-      lastPage.pagination?.has_next_page ? lastPageParam + 1 : undefined,
+      lastPage.hasNextPage ? lastPageParam + 1 : undefined,
     enabled: animeId > 0,
   });
 
-  const episodeList = data?.pages.flatMap((page) => page.data) ?? [];
+  const episodeList = data?.pages.flatMap((page) => page.items) ?? [];
 
   return {
     isFetching: isFetching || isFetchingNextPage,

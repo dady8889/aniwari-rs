@@ -18,14 +18,18 @@ import { useDragScroll } from "@/hooks/useDragScroll";
 import { getTitle } from "@/lib/utils";
 import { useUserStore } from "@/hooks/useUserStore";
 import { scheduleRoute } from "@/routes/nav";
-import { Anime, AnimeSeason, SeasonsListData } from "@tutkli/jikan-ts";
+import {
+  AnimeInfo,
+  Season,
+  SeasonListEntry,
+} from "@/services/anime/types";
 import { useCallback, useMemo } from "react";
 
-const SEASON_ORDER: AnimeSeason[] = ["winter", "spring", "summer", "fall"];
+const SEASON_ORDER: Season[] = ["winter", "spring", "summer", "fall"];
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-function buildSeasonOptions(entries: SeasonsListData[]) {
+function buildSeasonOptions(entries: SeasonListEntry[]) {
   return [...entries]
     .sort((a, b) => b.year - a.year)
     .flatMap((entry) =>
@@ -40,10 +44,10 @@ function buildSeasonOptions(entries: SeasonsListData[]) {
 
 function parseSeasonValue(value: string): {
   year: number;
-  season: AnimeSeason;
+  season: Season;
 } {
   const [yearStr, seasonStr] = value.split("-");
-  return { year: parseInt(yearStr, 10), season: seasonStr as AnimeSeason };
+  return { year: parseInt(yearStr, 10), season: seasonStr as Season };
 }
 
 const DayRow = ({
@@ -54,7 +58,7 @@ const DayRow = ({
   preferredTitleType,
 }: {
   day: string;
-  animeList: Anime[];
+  animeList: AnimeInfo[];
   isLoading: boolean;
   isFetchingMore: boolean;
   preferredTitleType?: string;
@@ -70,10 +74,10 @@ const DayRow = ({
             ? Array.from({ length: 6 }).map((_, i) => <AnimeCard key={i} />)
             : animeList.map((anime) => (
                 <AnimeCard
-                  key={anime.mal_id}
+                  key={anime.malId}
                   title={getTitle(anime, { type: preferredTitleType })}
-                  imageUrl={anime.images.jpg.image_url}
-                  malId={anime.mal_id}
+                  imageUrl={anime.imageUrl}
+                  malId={anime.malId}
                 />
               ))}
           {isFetchingMore &&
@@ -90,7 +94,7 @@ const SchedulePage = () => {
   const searchParams = scheduleRoute.useSearch();
   const { userStore } = useUserStore();
   const year = searchParams.year;
-  const season = searchParams.season as AnimeSeason | undefined;
+  const season = searchParams.season as Season | undefined;
 
   const { schedule, isLoading, isFetchingMore, error } = useGetSchedule(
     year,
@@ -99,7 +103,7 @@ const SchedulePage = () => {
   const { data: seasonsData } = useGetSeasonsList();
 
   const seasonOptions = useMemo(
-    () => (seasonsData?.data ? buildSeasonOptions(seasonsData.data) : []),
+    () => (seasonsData ? buildSeasonOptions(seasonsData) : []),
     [seasonsData],
   );
 
@@ -153,7 +157,7 @@ const SchedulePage = () => {
                 .get(day)
                 ?.filter(
                   (anime, index, self) =>
-                    index === self.findIndex((a) => a.mal_id === anime.mal_id),
+                    index === self.findIndex((a) => a.malId === anime.malId),
                 ) ?? [];
 
             if (!isLoading && !isFetchingMore && animeList.length === 0)
