@@ -7,7 +7,7 @@
 
 ### Windows
 
-Ensure you have the Rust toolchain and Node 23+ installed.
+Ensure you have the Rust toolchain and [Bun](https://bun.sh) 1.2+ installed.
 
 Download boost sources and unpack them anywhere, then set `BOOST_ROOT` environment variable to the target path. Then:  
 ```ps1
@@ -20,8 +20,8 @@ Ensure that static libs are available.
 
 With the paths set, now run:
 ```ps1
-pnpm install
-pnpm run tauri build
+bun install
+bun run tauri build
 ```
 
 ## Linux / Mac

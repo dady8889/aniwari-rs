@@ -20,7 +20,7 @@ export default tseslint.config(
     {
       ignores: [
         "eslint.config.mjs",
-        "vite.config.ts",
+        "build.ts",
         "*.js",
         "src-tauri/*",
         "src/hooks/use-toast.ts",
