@@ -5,9 +5,11 @@ import { NyaaService } from "./nyaaService";
 import { initSession } from "@/lib/tauri";
 import { TorrentService } from "./torrentService";
 import { CacheService } from "./cacheService";
+import { MalService } from "./malService";
 import { TOKENS } from "./tokens";
 
 injected(AnimeService, TOKENS.storeService);
+injected(MalService, TOKENS.storeService);
 
 export const container = new Container();
 
@@ -19,6 +21,7 @@ container
   .toInstance(TorrentService)
   .inSingletonScope();
 container.bind(TOKENS.cacheService).toInstance(CacheService).inSingletonScope();
+container.bind(TOKENS.malService).toInstance(MalService).inSingletonScope();
 
 await container.get(TOKENS.cacheService).init();
 

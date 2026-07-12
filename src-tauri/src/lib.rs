@@ -13,6 +13,12 @@ pub fn run() {
     tauri::Builder::default()
         .on_window_event(|window, event| match event {
             tauri::WindowEvent::CloseRequested { api: _, .. } => {
+                // secondary windows (e.g. the MAL login window) must not tear
+                // down the torrent session
+                if window.label() != "main" {
+                    return;
+                }
+
                 let app_handle = window.app_handle();
 
                 // we need to manually cancel all running background threads
@@ -81,6 +87,13 @@ pub fn run() {
             commands::pause_torrent::pause_torrent,
             commands::resume_torrent::resume_torrent,
             commands::check_episode_file::check_episode_file,
+            commands::mal::mal_login,
+            commands::mal::mal_logout,
+            commands::mal::mal_refresh_session,
+            commands::mal::mal_get_anime_list,
+            commands::mal::mal_add_anime,
+            commands::mal::mal_edit_anime,
+            commands::mal::mal_delete_anime,
         ])
         .run(tauri::generate_context!())
         .expect("Error while running tauri application.");

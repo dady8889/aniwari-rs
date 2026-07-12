@@ -75,6 +75,7 @@ version = "0.1.4"
 dependencies = [
  "libtorrent-rasterbar-rs",
  "log",
+ "regex",
  "sanitise-file-name",
  "serde",
  "serde_json",

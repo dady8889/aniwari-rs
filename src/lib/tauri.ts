@@ -255,6 +255,190 @@ export const resumeTorrent = (infoHash: string): AsyncResult<void, Error> => {
   return Result.fromAsyncCatching(promise);
 };
 
+export interface MalCredentials {
+  mal_session_id: string;
+  csrf_token: string;
+  username: string;
+}
+
+export interface MalSessionInfo {
+  csrf_token: string;
+  username: string;
+}
+
+export interface MalAnimeEntry {
+  status: number;
+  num_watched_episodes: number;
+  anime_id: number;
+}
+
+export const MAL_ANIME_STATE = {
+  Watching: 1,
+  Completed: 2,
+  OnHold: 3,
+  Dropped: 4,
+  PlanToWatch: 6,
+  Any: 7,
+} as const;
+
+export type MalAnimeState =
+  (typeof MAL_ANIME_STATE)[keyof typeof MAL_ANIME_STATE];
+
+export const malLogin = (): AsyncResult<MalCredentials, Error> => {
+  const promise: Promise<MalCredentials> = invoke("mal_login").then(
+    (res) => res as MalCredentials,
+    (err: AniwariError) => {
+      void error(JSON.stringify(err));
+      console.error(err);
+      throw new Error("Failed to login to MyAnimeList.", {
+        cause: err,
+      });
+    },
+  );
+
+  return Result.fromAsyncCatching(promise);
+};
+
+export const malRefreshSession = (
+  sessionId: string,
+): AsyncResult<MalSessionInfo, Error> => {
+  const promise: Promise<MalSessionInfo> = invoke("mal_refresh_session", {
+    session_id: sessionId,
+  }).then(
+    (res) => res as MalSessionInfo,
+    (err: AniwariError) => {
+      void error(JSON.stringify(err));
+      console.error(err);
+      throw new Error("Failed to refresh the MyAnimeList session.", {
+        cause: err,
+      });
+    },
+  );
+
+  return Result.fromAsyncCatching(promise);
+};
+
+export const malLogout = (): AsyncResult<void, Error> => {
+  const promise: Promise<void> = invoke("mal_logout").then(
+    undefined,
+    (err: AniwariError) => {
+      void error(JSON.stringify(err));
+      console.error(err);
+      throw new Error("Failed to logout from MyAnimeList.", {
+        cause: err,
+      });
+    },
+  );
+
+  return Result.fromAsyncCatching(promise);
+};
+
+export const malGetAnimeList = (
+  sessionId: string,
+  username: string,
+  status: MalAnimeState,
+  offset: number,
+): AsyncResult<MalAnimeEntry[], Error> => {
+  const promise: Promise<MalAnimeEntry[]> = invoke("mal_get_anime_list", {
+    session_id: sessionId,
+    username,
+    status,
+    offset,
+  }).then(
+    (res) => res as MalAnimeEntry[],
+    (err: AniwariError) => {
+      void error(JSON.stringify(err));
+      console.error(err);
+      throw new Error("Failed to get the MyAnimeList anime list.", {
+        cause: err,
+      });
+    },
+  );
+
+  return Result.fromAsyncCatching(promise);
+};
+
+export const malAddAnime = (
+  sessionId: string,
+  csrfToken: string,
+  username: string,
+  animeId: number,
+  status: MalAnimeState,
+): AsyncResult<void, Error> => {
+  const now = new Date();
+  const promise: Promise<void> = invoke("mal_add_anime", {
+    session_id: sessionId,
+    csrf_token: csrfToken,
+    username,
+    anime_id: animeId,
+    status,
+    start_date: {
+      year: now.getFullYear(),
+      month: now.getMonth() + 1,
+      day: now.getDate(),
+    },
+  }).then(undefined, (err: AniwariError) => {
+    void error(JSON.stringify(err));
+    console.error(err);
+    throw new Error("Failed to add the anime on MyAnimeList.", {
+      cause: err,
+    });
+  });
+
+  return Result.fromAsyncCatching(promise);
+};
+
+export const malEditAnime = (
+  sessionId: string,
+  csrfToken: string,
+  username: string,
+  animeId: number,
+  watchedEpisodes: number,
+  status: MalAnimeState,
+): AsyncResult<boolean, Error> => {
+  const promise: Promise<boolean> = invoke("mal_edit_anime", {
+    session_id: sessionId,
+    csrf_token: csrfToken,
+    username,
+    anime_id: animeId,
+    num_watched_episodes: watchedEpisodes,
+    status,
+  }).then(
+    (res) => res as boolean,
+    (err: AniwariError) => {
+      void error(JSON.stringify(err));
+      console.error(err);
+      throw new Error("Failed to edit the anime on MyAnimeList.", {
+        cause: err,
+      });
+    },
+  );
+
+  return Result.fromAsyncCatching(promise);
+};
+
+export const malDeleteAnime = (
+  sessionId: string,
+  csrfToken: string,
+  username: string,
+  animeId: number,
+): AsyncResult<void, Error> => {
+  const promise: Promise<void> = invoke("mal_delete_anime", {
+    session_id: sessionId,
+    csrf_token: csrfToken,
+    username,
+    anime_id: animeId,
+  }).then(undefined, (err: AniwariError) => {
+    void error(JSON.stringify(err));
+    console.error(err);
+    throw new Error("Failed to delete the anime on MyAnimeList.", {
+      cause: err,
+    });
+  });
+
+  return Result.fromAsyncCatching(promise);
+};
+
 export const checkEpisodeFile = async (
   vaultPath: string,
   animeId: number,

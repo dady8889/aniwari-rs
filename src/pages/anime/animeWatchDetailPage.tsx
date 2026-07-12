@@ -17,6 +17,7 @@ import { useInjection } from "brandi-react";
 import { useCallback, useEffect, useState } from "react";
 import { cancelDownload, checkEpisodeFile, openAnime, removeTorrentData } from "@/lib/tauri";
 import { useTorrentStatus } from "@/hooks/useTorrentStatus";
+import { useToast } from "@/hooks/useToast";
 
 interface Episode {
   id: number;
@@ -29,6 +30,8 @@ const AnimeWatchDetailPage = () => {
   const storeService = useInjection(TOKENS.storeService);
   const nyaaService = useInjection(TOKENS.nyaaService);
   const torrentService = useInjection(TOKENS.torrentService);
+  const malService = useInjection(TOKENS.malService);
+  const { toast } = useToast();
   const { animeId } = animeDetailWatchRoute.useParams();
   const navigate = animeDetailWatchRoute.useNavigate();
   const { torrentStatus } = useTorrentStatus();
@@ -120,11 +123,77 @@ const AnimeWatchDetailPage = () => {
     [actualEpisodeList, storeService, setActualEpisodeList],
   );
 
+  // best-effort MAL sync; failures must not block the local state change
+  const updateMal = useCallback(async () => {
+    try {
+      const watchedCount = await malService.updateAnime(animeId);
+      if (watchedCount !== undefined) {
+        toast({
+          title: `Updated MyAnimeList entry to ${watchedCount} episodes.`,
+        });
+      }
+    } catch (e) {
+      console.error(e);
+      toast({
+        title: "Could not update the anime on MyAnimeList.",
+        description: e instanceof Error ? e.message : undefined,
+        variant: "destructive",
+      });
+    }
+  }, [malService, animeId, toast]);
+
+  const handleMarkWatched = useCallback(
+    async (episodeId: number) => {
+      const episodeStore = (await storeService.getEpisode(
+        animeId,
+        episodeId,
+      )) ?? {
+        state: "unset" as EpisodeState,
+        malId: animeId,
+        episodeId,
+      };
+
+      episodeStore.state = "watched";
+      episodeStore.whenFinished = new Date();
+      await storeService.setEpisode(episodeStore);
+
+      const actualEpisodeIndex = actualEpisodeList.findIndex(
+        (ep) => ep.id === episodeId,
+      );
+      if (actualEpisodeIndex >= 0) {
+        actualEpisodeList[actualEpisodeIndex].episodeStore = episodeStore;
+        setActualEpisodeList([...actualEpisodeList]);
+      }
+
+      void updateMal();
+    },
+    [storeService, animeId, actualEpisodeList, setActualEpisodeList, updateMal],
+  );
+
   const handleDeleteEpisode = useCallback(
     async (animeId: number, episodeId: number, infoHash?: string) => {
       const vaultPath = (await storeService.getUserStore())?.vaultPath;
       const episodeStore = await storeService.getEpisode(animeId, episodeId);
       const animeStore = await storeService.getAnime(animeId);
+
+      // episodes marked as watched by hand have no downloaded file;
+      // deleting them just clears the watched mark
+      if (episodeStore && !infoHash && !episodeStore.targetFile) {
+        episodeStore.state = "unset";
+        episodeStore.whenFinished = undefined;
+        await storeService.setEpisode(episodeStore);
+
+        const actualEpisodeIndex = actualEpisodeList.findIndex(
+          (ep) => ep.id === episodeId,
+        );
+        if (actualEpisodeIndex >= 0) {
+          actualEpisodeList[actualEpisodeIndex].episodeStore = episodeStore;
+          setActualEpisodeList([...actualEpisodeList]);
+        }
+
+        void updateMal();
+        return;
+      }
 
       if (
         !vaultPath ||
@@ -155,7 +224,7 @@ const AnimeWatchDetailPage = () => {
         setActualEpisodeList([...actualEpisodeList]);
       }
     },
-    [storeService, actualEpisodeList, setActualEpisodeList],
+    [storeService, actualEpisodeList, setActualEpisodeList, updateMal],
   );
 
   const handlePlayEpisode = useCallback(
@@ -317,7 +386,12 @@ const AnimeWatchDetailPage = () => {
                     episode.episodeStore?.torrentInfo?.infoHash,
                   )
                 }
-                onPlay={() => handlePlayEpisode(animeId, episode.id)}
+                onPlay={
+                  episode.episodeStore?.targetFile
+                    ? () => handlePlayEpisode(animeId, episode.id)
+                    : undefined
+                }
+                onMarkWatched={() => handleMarkWatched(episode.id)}
                 state={episode.episodeStore?.state ?? "unset"}
                 malId={animeId}
                 episode={episode.id}

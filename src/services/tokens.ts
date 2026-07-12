@@ -4,6 +4,7 @@ import { NyaaService } from "./nyaaService";
 import { StoreService } from "./storeService";
 import { TorrentService } from "./torrentService";
 import { CacheService } from "./cacheService";
+import { MalService } from "./malService";
 
 export const TOKENS = {
   animeService: token<AnimeService>("animeService"),
@@ -11,4 +12,5 @@ export const TOKENS = {
   nyaaService: token<NyaaService>("nyaaService"),
   torrentService: token<TorrentService>("torrentService"),
   cacheService: token<CacheService>("cacheService"),
+  malService: token<MalService>("malService"),
 };

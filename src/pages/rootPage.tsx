@@ -1,4 +1,5 @@
 import Navbar from "@/components/navbar";
+import { Toaster } from "@/components/ui/toaster";
 import { TvModeProvider } from "@/contexts/tvModeContext";
 import { Outlet } from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
@@ -10,6 +11,7 @@ const RootPage = () => {
         <Outlet />
       </main>
       <Navbar className="mx-5 py-5" />
+      <Toaster />
       <TanStackRouterDevtools />
     </TvModeProvider>
   );

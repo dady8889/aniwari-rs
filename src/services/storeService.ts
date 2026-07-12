@@ -19,6 +19,9 @@ export interface UserStore {
   fullscreenOnTvMode?: boolean;
   apiProvider?: AnimeApiProvider;
   apiCustomUrl?: string;
+  malSessionId?: string;
+  malCsrfToken?: string;
+  malUsername?: string;
 }
 
 export interface AnimeListStore {

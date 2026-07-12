@@ -8,6 +8,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { useAnimeStore } from "@/hooks/useAnimeStore";
+import { useToast } from "@/hooks/useToast";
 import { openAnime } from "@/lib/tauri";
 import { animeWatchEpisodeRoute } from "@/routes/anime";
 import { EpisodeStore } from "@/services/storeService";
@@ -18,6 +19,8 @@ import { useCallback, useEffect, useState } from "react";
 
 const AnimeWatchEpisodePage = () => {
   const storeService = useInjection(TOKENS.storeService);
+  const malService = useInjection(TOKENS.malService);
+  const { toast } = useToast();
   const { animeId, episodeId } = animeWatchEpisodeRoute.useParams();
   const navigate = animeWatchEpisodeRoute.useNavigate();
   const { animeStore } = useAnimeStore(animeId);
@@ -36,6 +39,25 @@ const AnimeWatchEpisodePage = () => {
     (nextEpisodeStore.state === "pending" ||
       nextEpisodeStore.state === "watched");
 
+  // best-effort MAL sync; failures must not block the watch flow
+  const updateMal = useCallback(async () => {
+    try {
+      const watchedCount = await malService.updateAnime(animeId);
+      if (watchedCount !== undefined) {
+        toast({
+          title: `Updated MyAnimeList entry to ${watchedCount} episodes.`,
+        });
+      }
+    } catch (e) {
+      console.error(e);
+      toast({
+        title: "Could not update the anime on MyAnimeList.",
+        description: e instanceof Error ? e.message : undefined,
+        variant: "destructive",
+      });
+    }
+  }, [malService, animeId, toast]);
+
   const handleFinish = useCallback(async () => {
     const episodeStore = await storeService.getEpisode(animeId, episodeId);
     if (!episodeStore) {
@@ -46,10 +68,12 @@ const AnimeWatchEpisodePage = () => {
     episodeStore.whenFinished = new Date();
     await storeService.setEpisode(episodeStore);
 
+    void updateMal();
+
     await navigate({
       to: "/anime/$animeId/watch",
     });
-  }, [navigate]);
+  }, [navigate, updateMal]);
 
   const handleCancel = useCallback(async () => {
     await navigate({
@@ -104,6 +128,8 @@ const AnimeWatchEpisodePage = () => {
       currentEpisodeStore.state = "watched";
       currentEpisodeStore.whenFinished = new Date();
       await storeService.setEpisode(currentEpisodeStore);
+
+      void updateMal();
     }
 
     await openAnime(
@@ -119,7 +145,7 @@ const AnimeWatchEpisodePage = () => {
         episodeId: episodeId + 1,
       },
     });
-  }, [storeService, animeId, episodeId, navigate]);
+  }, [storeService, animeId, episodeId, navigate, updateMal]);
 
   return (
     <Empty className="w-full">

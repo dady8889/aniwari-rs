@@ -3,7 +3,7 @@ import { useCardSize } from "./animeCard";
 import { LiquidProgress } from "./liquidProgress";
 import { Skeleton } from "./ui/skeleton";
 import { Link } from "@tanstack/react-router";
-import { Download, Play, Settings, Trash2, X } from "lucide-react";
+import { Check, Download, Play, Settings, Trash2, X } from "lucide-react";
 import { EpisodeState } from "@/services/storeService";
 
 export const EpisodeCard = ({
@@ -19,6 +19,7 @@ export const EpisodeCard = ({
   onCancel,
   onDelete,
   onPlay,
+  onMarkWatched,
   watched,
 }: {
   malId: number;
@@ -34,6 +35,7 @@ export const EpisodeCard = ({
   onCancel?: () => void;
   onDelete?: () => void;
   onPlay?: () => void;
+  onMarkWatched?: () => void;
 }) => {
   const cardSize = useCardSize();
 
@@ -70,19 +72,32 @@ export const EpisodeCard = ({
       />
       <div tabIndex={-1} className="absolute z-1 rounded-xl top-0 left-0 h-full w-full bg-primary/60 group-focus-within:opacity-100 group-hover:opacity-100 opacity-0">
         {state == "unset" && (
-          <Link
-            to="/anime/$animeId/search/{-$episodeId}"
-            params={{
-              animeId: malId,
-              episodeId: episode,
-            }}
-            search={{
-              searchText,
-            }}
-            className="absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-16 w-16 transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
-          >
-            <Settings className="text-secondary-foreground m-auto h-8 w-8" />
-          </Link>
+          <>
+            <Link
+              to="/anime/$animeId/search/{-$episodeId}"
+              params={{
+                animeId: malId,
+                episodeId: episode,
+              }}
+              search={{
+                searchText,
+              }}
+              className="absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-16 w-16 transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
+            >
+              <Settings className="text-secondary-foreground m-auto h-8 w-8" />
+            </Link>
+            {onMarkWatched && (
+              <button
+                onClick={onMarkWatched}
+                className="cursor-pointer absolute top-0 left-0 bg-secondary h-20 w-20 rounded-tl-xl -m-px"
+                style={{
+                  clipPath: "polygon(0 100%, 100% 0, 0 0)",
+                }}
+              >
+                <Check className="absolute text-secondary-foreground top-1 left-1 m-1 h-8 w-8" />
+              </button>
+            )}
+          </>
         )}
         {state == "prepared" && magnetUri && (
           <Link
@@ -109,12 +124,14 @@ export const EpisodeCard = ({
         )}
         {(state == "pending" || state == "watched") && (
           <>
-            <button
-              onClick={onPlay}
-              className="cursor-pointer absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-16 w-16 transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
-            >
-              <Play className="text-secondary-foreground m-auto h-8 w-8" />
-            </button>
+            {onPlay && (
+              <button
+                onClick={onPlay}
+                className="cursor-pointer absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-16 w-16 transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
+              >
+                <Play className="text-secondary-foreground m-auto h-8 w-8" />
+              </button>
+            )}
             <button
               onClick={onDelete}
               className="cursor-pointer absolute top-0 right-0 bg-secondary h-20 w-20 rounded-tr-xl -m-px"
