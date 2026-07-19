@@ -108,6 +108,11 @@ export class NyaaService {
     );
   }
 
+  parseBatchSearchString(searchString: string): string {
+    const additionRegex = /@(ep|EP)(?:\+(\d+))?/g;
+    return searchString.replace(additionRegex, "").replace(/\s+/g, " ").trim();
+  }
+
   parseSearchString(searchString: string, episode: number): string {
     const additionRegex = /@(ep|EP)(?:\+(\d+))?/g;
     return searchString.replace(additionRegex, (_match, numberType, addStr) => {

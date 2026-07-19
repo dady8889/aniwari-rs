@@ -17,6 +17,7 @@ export const useSearchAnime = () => {
     hasNextPage,
     isFetching,
     isFetchingNextPage,
+    refetch,
   } = useInfiniteQuery({
     queryKey: ["searchAnime", provider, searchName],
     queryFn: ({ pageParam }) =>
@@ -40,6 +41,10 @@ export const useSearchAnime = () => {
     setSearchName("");
   }, []);
 
+  const retry = useCallback(() => {
+    void refetch();
+  }, [refetch]);
+
   return {
     isFetching: isFetching || isFetchingNextPage,
     hasNextPage: hasNextPage ?? false,
@@ -47,6 +52,7 @@ export const useSearchAnime = () => {
     itemList: animeList,
     fetchNextPage,
     search,
+    retry,
     reset,
   };
 };

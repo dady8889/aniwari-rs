@@ -11,24 +11,38 @@ export const useNyaaSearch = (query: string) => {
   const [error, setError] = useState<Error | undefined>();
   const [itemList, setItemList] = useState<Torrent[]>([]);
 
-  const fetchNextPage = useCallback(async () => {
-    setIsFetching(true);
-    setError(undefined);
-    await nyaaService.searchForAnime(query, currentPage + 1).fold(
-      (response) => {
-        setItemList([...itemList, ...response.torrents]);
-        setHasNextPage(response.next ?? false);
-        setIsFetching(false);
-        setCurrentPage(currentPage + 1);
-      },
-      (error) => {
-        setIsFetching(false);
-        setCurrentPage(0);
-        setHasNextPage(false);
-        setError(error);
-      },
-    );
-  }, [currentPage, query]);
+  const fetchPage = useCallback(
+    async (page: number, existingItems: Torrent[]) => {
+      setIsFetching(true);
+      setError(undefined);
+      await nyaaService.searchForAnime(query, page).fold(
+        (response) => {
+          setItemList([...existingItems, ...response.torrents]);
+          setHasNextPage(response.next ?? false);
+          setIsFetching(false);
+          setCurrentPage(page);
+        },
+        (error) => {
+          setIsFetching(false);
+          setCurrentPage(0);
+          setHasNextPage(false);
+          setError(error);
+        },
+      );
+    },
+    [query],
+  );
+
+  const fetchNextPage = useCallback(
+    () => fetchPage(currentPage + 1, itemList),
+    [fetchPage, currentPage, itemList],
+  );
+
+  // restart from the first page, discarding any partially loaded results
+  const retry = useCallback(() => {
+    setItemList([]);
+    return fetchPage(1, []);
+  }, [fetchPage]);
 
   const reset = useCallback(() => {
     setItemList([]);
@@ -45,6 +59,7 @@ export const useNyaaSearch = (query: string) => {
     error,
     itemList,
     fetchNextPage,
+    retry,
     reset,
   };
 };

@@ -1,11 +1,13 @@
-import { Frown } from "lucide-react";
+import { Frown, RotateCcw } from "lucide-react";
 import {
   Empty,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
   EmptyDescription,
+  EmptyContent,
 } from "./ui/empty";
+import { Button } from "./ui/button";
 import { FloatingNav } from "./nav/floatingNav";
 import { ReturnNavButton } from "./nav/returnNavButton";
 import { ScrollArea, ScrollBar } from "./ui/scroll-area";
@@ -20,9 +22,11 @@ const ErrorExplain = ({ error }: { error?: Error }) => (
 export const ErrorEmpty = ({
   error,
   errors,
+  onRetry,
 }: {
   error?: Error;
   errors?: (Error | undefined)[];
+  onRetry?: () => void;
 }) => {
   return (
     <Empty>
@@ -50,6 +54,18 @@ export const ErrorEmpty = ({
           </ScrollArea>
         </EmptyDescription>
       </EmptyHeader>
+      {onRetry && (
+        <EmptyContent>
+          <Button
+            className="cursor-pointer"
+            variant="outline"
+            onClick={onRetry}
+          >
+            <RotateCcw />
+            Retry
+          </Button>
+        </EmptyContent>
+      )}
     </Empty>
   );
 };

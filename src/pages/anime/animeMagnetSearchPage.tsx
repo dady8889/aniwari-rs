@@ -21,8 +21,15 @@ const AnimeMagnetSearchPage = () => {
   const { animeId, episodeId } = animeMagnetSearchRoute.useParams();
   const searchParams = animeMagnetSearchRoute.useSearch();
   const [searchText, setSearchText] = useState("");
-  const { itemList, error, fetchNextPage, hasNextPage, isFetching, reset } =
-    useNyaaSearch(searchText);
+  const {
+    itemList,
+    error,
+    fetchNextPage,
+    hasNextPage,
+    isFetching,
+    retry,
+    reset,
+  } = useNyaaSearch(searchText);
   const [chosenInfoHash, setChosenInfoHash] = useState<string | undefined>();
 
   const fetchDebounced = useDebouncedCallback(fetchNextPage, 500);
@@ -113,7 +120,7 @@ const AnimeMagnetSearchPage = () => {
   );
 
   return error ? (
-    <ErrorEmpty error={error} />
+    <ErrorEmpty error={error} onRetry={retry} />
   ) : (
     <div className="flex flex-col p-5 overflow-hidden">
       <FloatingNav>

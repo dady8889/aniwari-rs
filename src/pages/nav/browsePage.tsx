@@ -22,6 +22,7 @@ const BrowsePage = () => {
     hasNextPage,
     isFetching,
     search,
+    retry,
     reset,
   } = useSearchAnime();
   const searchDebounced = useDebouncedCallback(search, 500);
@@ -57,7 +58,7 @@ const BrowsePage = () => {
   }, []);
 
   return error ? (
-    <ErrorEmpty error={error} />
+    <ErrorEmpty error={error} onRetry={retry} />
   ) : (
     <div className="flex flex-col p-5 overflow-hidden">
       <Input

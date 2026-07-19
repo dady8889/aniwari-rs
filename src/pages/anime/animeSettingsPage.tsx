@@ -35,6 +35,7 @@ import { useGetAnime } from "@/hooks/useGetAnime";
 
 const AnimeSettingsPage = () => {
   const storeService = useInjection(TOKENS.storeService);
+  const nyaaService = useInjection(TOKENS.nyaaService);
   const { animeId } = animeSettingsRoute.useParams();
   const { animeStore } = useAnimeStore(animeId);
   const { anime } = useGetAnime(animeId);
@@ -160,7 +161,11 @@ const AnimeSettingsPage = () => {
                 to="/anime/$animeId/search/{-$episodeId}"
                 params={{ animeId }}
                 search={{
-                  searchText: `${animeStore?.title}`,
+                  searchText: animeSetting.searchString
+                    ? nyaaService.parseBatchSearchString(
+                        animeSetting.searchString,
+                      )
+                    : `${animeStore?.title}`,
                   isBatch: true,
                 }}
               >
