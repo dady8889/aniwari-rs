@@ -24,6 +24,7 @@ import { Switch } from "@/components/ui/switch";
 import { DEFAULT_TV_MODE_FONT_SIZE, useTvMode } from "@/contexts/tvModeContext";
 import { getVideoFolder, initSession, removeTorrentData } from "@/lib/tauri";
 import { UserStore } from "@/services/storeService";
+import type { AnimeApiProvider } from "@/services/anime/types";
 import { TOKENS } from "@/services/tokens";
 import { useQueryClient } from "@tanstack/react-query";
 import { useInjection } from "brandi-react";
@@ -70,10 +71,12 @@ const SettingsPage = () => {
       );
     }
 
-    // drop cached metadata when the provider or its URL changes
+    // drop cached metadata when the provider or its own URL changes
+    const activeProvider = userStore.apiProvider ?? "jikan";
     if (
       userStore.apiProvider !== currentUserStore?.apiProvider ||
-      userStore.apiCustomUrl !== currentUserStore?.apiCustomUrl
+      userStore.apiCustomUrls?.[activeProvider] !==
+        currentUserStore?.apiCustomUrls?.[activeProvider]
     ) {
       await cacheService.clear();
       await queryClient.invalidateQueries();
@@ -96,6 +99,26 @@ const SettingsPage = () => {
       await saveSettingsDebounced();
     },
     [userStore, setUserStore, saveSettingsDebounced],
+  );
+
+  const apiProvider = userStore?.apiProvider ?? "jikan";
+
+  const setCustomApiUrl = useCallback(
+    (url?: string) =>
+      setSetting((u) => {
+        const provider = u.apiProvider ?? "jikan";
+        const urls: Partial<Record<AnimeApiProvider, string>> =
+          Object.fromEntries(
+            Object.entries(u.apiCustomUrls ?? {}).filter(
+              ([key]) => key !== provider,
+            ),
+          );
+        if (url) {
+          urls[provider] = url;
+        }
+        u.apiCustomUrls = Object.keys(urls).length > 0 ? urls : undefined;
+      }),
+    [setSetting],
   );
 
   const handleCleanupWatched = useCallback(async () => {
@@ -404,21 +427,17 @@ const SettingsPage = () => {
             <Input
               type="text"
               placeholder={
-                (userStore?.apiProvider ?? "jikan") === "anilist"
+                apiProvider === "anilist"
                   ? "https://graphql.anilist.co"
                   : "https://api.jikan.moe/v4"
               }
-              value={userStore?.apiCustomUrl ?? ""}
-              onChange={(e) =>
-                setSetting(
-                  (u) => (u.apiCustomUrl = e.target.value.trim() || undefined),
-                )
-              }
+              value={userStore?.apiCustomUrls?.[apiProvider] ?? ""}
+              onChange={(e) => setCustomApiUrl(e.target.value.trim())}
             />
             <Button
               className="cursor-pointer"
               variant="outline"
-              onClick={() => setSetting((u) => (u.apiCustomUrl = undefined))}
+              onClick={() => setCustomApiUrl(undefined)}
             >
               <RotateCcw />
             </Button>

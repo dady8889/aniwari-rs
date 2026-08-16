@@ -25,7 +25,7 @@ export class AnimeService {
   private async provider(): Promise<AnimeProvider> {
     const userStore = await this._storeService.getUserStore();
     const type: AnimeApiProvider = userStore?.apiProvider ?? "jikan";
-    const customUrl = userStore?.apiCustomUrl?.trim() || undefined;
+    const customUrl = userStore?.apiCustomUrls?.[type]?.trim() || undefined;
 
     const configKey = `${type}|${customUrl ?? ""}`;
     if (!this._provider || this._configKey !== configKey) {

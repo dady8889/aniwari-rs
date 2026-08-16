@@ -18,7 +18,8 @@ export interface UserStore {
   preferredTitleType?: string;
   fullscreenOnTvMode?: boolean;
   apiProvider?: AnimeApiProvider;
-  apiCustomUrl?: string;
+  /** Base URL override per provider; a missing entry means the official API. */
+  apiCustomUrls?: Partial<Record<AnimeApiProvider, string>>;
   malSessionId?: string;
   malCsrfToken?: string;
   malUsername?: string;
