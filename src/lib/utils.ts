@@ -6,6 +6,22 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/**
+ * Drop entries whose malId was already seen, keeping the first occurrence.
+ * Providers paginate without a stable sort, so the same anime can come back
+ * on more than one page of a single search.
+ */
+export const dedupeByMalId = (animeList: AnimeInfo[]): AnimeInfo[] => {
+  const seen = new Set<number>();
+  const items: AnimeInfo[] = [];
+  for (const anime of animeList) {
+    if (seen.has(anime.malId)) continue;
+    seen.add(anime.malId);
+    items.push(anime);
+  }
+  return items;
+};
+
 export const getTitle = (
   anime: AnimeInfo,
   options?: { type?: string; customTitle?: string },

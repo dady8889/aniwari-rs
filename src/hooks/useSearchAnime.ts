@@ -1,8 +1,9 @@
 import { TOKENS } from "@/services/tokens";
 import { useInjection } from "brandi-react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useUserStore } from "@/hooks/useUserStore";
+import { dedupeByMalId } from "@/lib/utils";
 
 export const useSearchAnime = () => {
   const animeService = useInjection(TOKENS.animeService);
@@ -28,7 +29,10 @@ export const useSearchAnime = () => {
     enabled: searchName.length > 0,
   });
 
-  const animeList = data?.pages.flatMap((page) => page.items) ?? [];
+  const animeList = useMemo(
+    () => dedupeByMalId(data?.pages.flatMap((page) => page.items) ?? []),
+    [data],
+  );
 
   const search = useCallback(
     (animeName: string) => {
