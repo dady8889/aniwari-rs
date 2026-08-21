@@ -83,10 +83,19 @@ pub async fn execute_get_torrent_info(
 
     // Snapshot hashes already in session before adding, so we know whether
     // we own this torrent entry or if it was already there (e.g. downloading).
+    // get_torrents() only reports torrents that already have their metadata,
+    // so the statuses are needed as well - otherwise a download that is still
+    // fetching metadata looks like ours and gets removed from the session.
     let pre_existing_hashes: std::collections::HashSet<String> = session
         .get_torrents()
         .into_iter()
         .map(|t| t.info_hash)
+        .chain(
+            session
+                .get_all_torrent_status()
+                .into_iter()
+                .map(|t| t.info_hash),
+        )
         .collect();
 
     // The add_torrent_params class has a flags field.

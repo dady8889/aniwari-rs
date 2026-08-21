@@ -9,11 +9,19 @@ export interface FileMappingStore {
   relativePath: string;
 }
 
+/**
+ * Kept well above libtorrent's own default of 3, which used to be the
+ * effective cap on how many episodes could download at the same time.
+ */
+export const DEFAULT_MAX_CONCURRENT_DOWNLOADS = 10;
+
 export interface UserStore {
   vaultPath: string;
   maxSeedRatio?: number;
   maxDownloadSpeed?: number;
   maxUploadSpeed?: number;
+  /** Torrents downloading at once; 0 means no limit. */
+  maxConcurrentDownloads?: number;
   tvModeScale?: number;
   preferredTitleType?: string;
   fullscreenOnTvMode?: boolean;

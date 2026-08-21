@@ -40,6 +40,7 @@ pub async fn init_session<R: Runtime>(
     vault_path: String,
     upload_rate_limit: u32,
     download_rate_limit: u32,
+    max_concurrent_downloads: i32,
 ) -> Result<(), AniwariError> {
     let state: tauri::State<'_, Mutex<AppState>> = app
         .try_state::<Mutex<AppState>>()
@@ -61,6 +62,15 @@ pub async fn init_session<R: Runtime>(
         sleep(time::Duration::from_millis(100)).await;
     }
 
+    // libtorrent queues auto managed torrents above active_downloads (3 by
+    // default), which is what limits how many episodes download at once;
+    // anything below 1 becomes -1, libtorrent's value for "no limit"
+    let active_downloads = if max_concurrent_downloads < 1 {
+        -1
+    } else {
+        max_concurrent_downloads
+    };
+
     let vault_path = Path::new(&vault_path);
     let session = LTSession::new(
         false,
@@ -74,6 +84,10 @@ pub async fn init_session<R: Runtime>(
                 "upload_rate_limit",
                 &upload_rate_limit.mul(1000).to_string(),
             ),
+            ("active_downloads", &active_downloads.to_string()),
+            // the hard cap on active torrents must not undercut the download
+            // limit, otherwise torrents stay queued regardless
+            ("active_limit", &active_downloads.max(500).to_string()),
         ],
         SaveStateFlags::save_dht_state.bits(),
         vault_path

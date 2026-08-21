@@ -1,6 +1,6 @@
 import { Container, injected } from "brandi";
 import { AnimeService } from "./anime/animeService";
-import { StoreService } from "./storeService";
+import { DEFAULT_MAX_CONCURRENT_DOWNLOADS, StoreService } from "./storeService";
 import { NyaaService } from "./nyaaService";
 import { initSession, setSessionPaused } from "@/lib/tauri";
 import { TorrentService } from "./torrentService";
@@ -49,6 +49,7 @@ await container
       userStore.vaultPath,
       userStore.maxUploadSpeed ?? 0,
       userStore.maxDownloadSpeed ?? 0,
+      userStore.maxConcurrentDownloads ?? DEFAULT_MAX_CONCURRENT_DOWNLOADS,
     );
 
     // init_session resumes the session, so offline mode has to stop it again
