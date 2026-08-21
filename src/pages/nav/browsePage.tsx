@@ -8,6 +8,14 @@ import { VirtualizedGrid } from "@/components/virtualizedGrid";
 import { getTitle } from "@/lib/utils";
 import { useUserStore } from "@/hooks/useUserStore";
 import { ErrorEmpty } from "@/components/errorEmpty";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { WifiOff } from "lucide-react";
 import { browseRoute } from "@/routes/nav";
 
 const BrowsePage = () => {
@@ -24,6 +32,7 @@ const BrowsePage = () => {
     search,
     retry,
     reset,
+    offlineMode,
   } = useSearchAnime();
   const searchDebounced = useDebouncedCallback(search, 500);
   const { userStore } = useUserStore();
@@ -57,7 +66,20 @@ const BrowsePage = () => {
     void handleInit();
   }, []);
 
-  return error ? (
+  return offlineMode ? (
+    <Empty className="flex-1">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <WifiOff className="size-8" />
+        </EmptyMedia>
+        <EmptyTitle>Offline mode is enabled</EmptyTitle>
+        <EmptyDescription>
+          Searching for anime needs the metadata API. Turn offline mode off in
+          the settings to browse again.
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  ) : error ? (
     <ErrorEmpty error={error} onRetry={retry} />
   ) : (
     <div className="flex flex-col p-5 overflow-hidden">

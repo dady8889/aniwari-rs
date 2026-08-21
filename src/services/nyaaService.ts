@@ -3,6 +3,8 @@ import { tauriHttpAdapter } from "@/lib/tauriHttpAdapter";
 import { parse } from "node-html-parser";
 import { AsyncResult, Result } from "typescript-result";
 import { setupCache } from "axios-cache-interceptor";
+import { OfflineError } from "@/lib/offline";
+import type { StoreService } from "./storeService";
 
 export enum SearchParams {
   query = "q",
@@ -95,7 +97,7 @@ export class NyaaService {
   private _axiosInstance;
   private _baseUrl = "https://nyaa.si";
 
-  constructor() {
+  constructor(private _storeService: StoreService) {
     this._axiosInstance = setupCache(
       axios.create({
         timeout: 5000,
@@ -133,6 +135,11 @@ export class NyaaService {
     query: string,
     options?: SearchOptions,
   ): Promise<SearchResponse> {
+    // hard stop for offline mode: Nyaa must not be contacted at all
+    if ((await this._storeService.getUserStore())?.offlineMode) {
+      throw new OfflineError("Torrent search");
+    }
+
     const url = new URL(this._baseUrl);
 
     url.searchParams.set(SearchParams.query, query);

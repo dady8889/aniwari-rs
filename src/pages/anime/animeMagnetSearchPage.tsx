@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { VirtualizedTable } from "@/components/virtualizedTable";
 import { useNyaaSearch } from "@/hooks/useNyaaSearch";
+import { useUserStore } from "@/hooks/useUserStore";
+import { OfflineError } from "@/lib/offline";
 import { animeMagnetSearchRoute } from "@/routes/anime";
 import { TOKENS } from "@/services/tokens";
 import { Torrent } from "@/services/nyaaService";
@@ -31,6 +33,7 @@ const AnimeMagnetSearchPage = () => {
     reset,
   } = useNyaaSearch(searchText);
   const [chosenInfoHash, setChosenInfoHash] = useState<string | undefined>();
+  const { offlineMode } = useUserStore();
 
   const fetchDebounced = useDebouncedCallback(fetchNextPage, 500);
 
@@ -119,7 +122,9 @@ const AnimeMagnetSearchPage = () => {
     [storeService, animeId, episodeId, searchText, searchParams],
   );
 
-  return error ? (
+  return offlineMode ? (
+    <ErrorEmpty error={new OfflineError("Torrent search")} />
+  ) : error ? (
     <ErrorEmpty error={error} onRetry={retry} />
   ) : (
     <div className="flex flex-col p-5 overflow-hidden">

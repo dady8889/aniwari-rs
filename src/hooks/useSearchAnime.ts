@@ -7,7 +7,7 @@ import { dedupeByMalId } from "@/lib/utils";
 
 export const useSearchAnime = () => {
   const animeService = useInjection(TOKENS.animeService);
-  const { userStore } = useUserStore();
+  const { userStore, isLoaded, offlineMode } = useUserStore();
   const provider = userStore?.apiProvider ?? "jikan";
   const [searchName, setSearchName] = useState("");
 
@@ -26,7 +26,8 @@ export const useSearchAnime = () => {
     initialPageParam: 1,
     getNextPageParam: (lastPage, _allPages, lastPageParam) =>
       lastPage.hasNextPage ? lastPageParam + 1 : undefined,
-    enabled: searchName.length > 0,
+    // searching always hits the API, so it stays disabled while offline
+    enabled: searchName.length > 0 && isLoaded && !offlineMode,
   });
 
   const animeList = useMemo(
@@ -50,6 +51,7 @@ export const useSearchAnime = () => {
   }, [refetch]);
 
   return {
+    offlineMode,
     isFetching: isFetching || isFetchingNextPage,
     hasNextPage: hasNextPage ?? false,
     error: error ?? undefined,

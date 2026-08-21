@@ -72,6 +72,17 @@ export class CacheService {
     }
   }
 
+  /**
+   * Returns the cached value regardless of its age, or undefined when nothing
+   * is cached. Used by offline mode, which must never run a fetcher.
+   */
+  get<T>(key: QueryKey): T | undefined {
+    const cached = this._memory.get(CacheService.serializeKey(key)) as
+      | CacheEntry<T>
+      | undefined;
+    return cached?.data;
+  }
+
   /** Removes a single entry from memory and disk. */
   async invalidate(key: QueryKey): Promise<void> {
     const cacheKey = CacheService.serializeKey(key);

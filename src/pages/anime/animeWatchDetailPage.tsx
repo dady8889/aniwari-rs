@@ -18,6 +18,8 @@ import { useCallback, useEffect, useState } from "react";
 import { cancelDownload, checkEpisodeFile, openAnime, removeTorrentData } from "@/lib/tauri";
 import { useTorrentStatus } from "@/hooks/useTorrentStatus";
 import { useToast } from "@/hooks/useToast";
+import { useUserStore } from "@/hooks/useUserStore";
+import { resolveEpisodeCount } from "@/lib/offline";
 
 interface Episode {
   id: number;
@@ -35,6 +37,7 @@ const AnimeWatchDetailPage = () => {
   const { animeId } = animeDetailWatchRoute.useParams();
   const navigate = animeDetailWatchRoute.useNavigate();
   const { torrentStatus } = useTorrentStatus();
+  const { offlineMode } = useUserStore();
   const [actualEpisodeList, setActualEpisodeList] = useState<Episode[]>([]);
   const [animeSetting, setAnimeSetting] = useState<AnimeSettingStore>({
     malId: animeId,
@@ -272,7 +275,6 @@ const AnimeWatchDetailPage = () => {
   }, [animeId]);
 
   useEffect(() => {
-    const animeEpisodeCount = animeSetting.episodeCountOverride ?? anime?.episodes ?? 0;
     const animeEpisodeList = episodeList
       .slice(0, animeSetting.episodeCountOverride ?? episodeList.length)
       .map(
@@ -283,19 +285,25 @@ const AnimeWatchDetailPage = () => {
       );
     const episodesFetchCount = animeEpisodeList.length;
 
-    if (episodesFetchCount < animeEpisodeCount) {
-      for (
-        let i = episodesFetchCount + 1;
-        i <= animeEpisodeCount;
-        i++
-      ) {
+    void storeService.getAnimeEpisodes(animeId).then(async (storedEpisodes) => {
+      // offline mode may know neither the fetched nor the overridden count,
+      // so the list falls back to the episodes stored locally
+      const animeEpisodeCount = resolveEpisodeCount({
+        override: animeSetting.episodeCountOverride,
+        fetched: anime?.episodes,
+        stored: storedEpisodes.reduce(
+          (max, ep) => Math.max(max, ep.episodeId),
+          0,
+        ),
+        offlineMode,
+      });
+
+      for (let i = episodesFetchCount + 1; i <= animeEpisodeCount; i++) {
         animeEpisodeList.push({
           id: i,
         });
       }
-    }
 
-    void storeService.getAnimeEpisodes(animeId).then(async (storedEpisodes) => {
       const vaultPath = (await storeService.getUserStore())?.vaultPath;
       const animeStore = await storeService.getAnime(animeId);
 
@@ -331,7 +339,7 @@ const AnimeWatchDetailPage = () => {
 
       setActualEpisodeList(allDataList);
     });
-  }, [anime, episodeList, animeSetting]);
+  }, [anime, episodeList, animeSetting, offlineMode]);
 
   return animeError || episodeError ? (
     <ErrorEmpty errors={[animeError, episodeError]} />

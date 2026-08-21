@@ -7,6 +7,7 @@ import { Play, Settings, Trash2 } from "lucide-react";
 import { useCallback } from "react";
 import { LiquidProgress } from "./liquidProgress";
 import { Skeleton } from "./ui/skeleton";
+import { useCachedImage } from "@/hooks/useCachedImage";
 
 export const DEFAULT_ANIME_CARD_HEIGHT = 335;
 export const DEFAULT_ANIME_CARD_WIDTH = 225;
@@ -40,6 +41,7 @@ export const AnimeCard = ({
 }) => {
   const cardSize = useCardSize();
   const storeService = useInjection(TOKENS.storeService);
+  const { src: imageSrc } = useCachedImage(imageUrl);
   const handleDelete = useCallback(async () => {
     if (!malId) {
       return;
@@ -86,7 +88,7 @@ export const AnimeCard = ({
       <div className="absolute rounded-xl top-0 left-0 h-full w-full bg-linear-to-t from-primary via-transparent"></div>
       <img
         className="z-0 rounded-xl h-full w-full object-cover bg-primary"
-        src={imageUrl}
+        src={imageSrc}
       />
       {progress !== undefined && <LiquidProgress progress={progress} />}
       <Link to="/anime/$animeId" params={{ animeId: malId }}>

@@ -2,25 +2,33 @@ import { TOKENS } from "@/services/tokens";
 import { useInjection } from "brandi-react";
 import { useQuery } from "@tanstack/react-query";
 import { useUserStore } from "@/hooks/useUserStore";
+import type { AnimeInfo } from "@/services/anime/types";
 
 export const useGetAnime = (id: number) => {
   const animeService = useInjection(TOKENS.animeService);
   const cacheService = useInjection(TOKENS.cacheService);
-  const { userStore } = useUserStore();
+  const { userStore, isLoaded, offlineMode } = useUserStore();
   const provider = userStore?.apiProvider ?? "jikan";
 
   const { data, error, isFetching } = useQuery({
     queryKey: ["anime", provider, id],
-    queryFn: () =>
-      cacheService.fetch(["anime", provider, id], () =>
-        animeService.getAnimeById(id),
-      ),
-    enabled: id > 0,
+    queryFn: () => {
+      const key = ["anime", provider, id];
+      // offline mode serves a cached entry of any age and never fetches;
+      // null tells the caller that nothing is cached for this anime
+      if (offlineMode) {
+        return cacheService.get<AnimeInfo>(key) ?? null;
+      }
+      return cacheService.fetch(key, () => animeService.getAnimeById(id));
+    },
+    enabled: id > 0 && isLoaded,
   });
 
   return {
     isFetching,
     error: error ?? undefined,
-    anime: data,
+    anime: data ?? undefined,
+    /** True once offline mode established that nothing is cached for this id. */
+    offlineCacheMiss: data === null,
   };
 };

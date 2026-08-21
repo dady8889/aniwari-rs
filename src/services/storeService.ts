@@ -18,6 +18,8 @@ export interface UserStore {
   preferredTitleType?: string;
   fullscreenOnTvMode?: boolean;
   apiProvider?: AnimeApiProvider;
+  /** Blocks every API request; only cached and locally stored data is used. */
+  offlineMode?: boolean;
   /** Base URL override per provider; a missing entry means the official API. */
   apiCustomUrls?: Partial<Record<AnimeApiProvider, string>>;
   malSessionId?: string;

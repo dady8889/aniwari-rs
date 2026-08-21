@@ -5,6 +5,7 @@ import { Skeleton } from "./ui/skeleton";
 import { Link } from "@tanstack/react-router";
 import { Check, Download, Play, Settings, Trash2, X } from "lucide-react";
 import { EpisodeState } from "@/services/storeService";
+import { useCachedImage } from "@/hooks/useCachedImage";
 
 export const EpisodeCard = ({
   malId,
@@ -38,6 +39,7 @@ export const EpisodeCard = ({
   onMarkWatched?: () => void;
 }) => {
   const cardSize = useCardSize();
+  const { src: imageSrc } = useCachedImage(imageUrl);
 
   if (!episode) {
     return (
@@ -68,7 +70,7 @@ export const EpisodeCard = ({
       ></div>
       <img
         className="z-0 rounded-xl h-full w-full object-cover bg-primary"
-        src={imageUrl}
+        src={imageSrc}
       />
       <div tabIndex={-1} className="absolute z-1 rounded-xl top-0 left-0 h-full w-full bg-primary/60 group-focus-within:opacity-100 group-hover:opacity-100 opacity-0">
         {state == "unset" && (

@@ -15,6 +15,7 @@ import {
 import type { AnimeService } from "./anime/animeService";
 import type { CacheService } from "./cacheService";
 import { StoreService } from "./storeService";
+import { OfflineError } from "@/lib/offline";
 
 interface MalCredentialsStore {
   sessionId: string;
@@ -51,6 +52,10 @@ export class MalService {
     return (await this.getCredentials()) !== undefined;
   }
 
+  private async isOffline(): Promise<boolean> {
+    return (await this._storeService.getUserStore())?.offlineMode === true;
+  }
+
   private async getCredentials(): Promise<MalCredentialsStore | undefined> {
     const userStore = await this._storeService.getUserStore();
     if (
@@ -70,6 +75,10 @@ export class MalService {
 
   /** Opens the MAL login window and stores the captured credentials. */
   async login(): Promise<string> {
+    if (await this.isOffline()) {
+      throw new OfflineError("MyAnimeList login");
+    }
+
     const credentials = await malLogin().getOrThrow();
 
     const userStore = await this._storeService.getUserStore();
@@ -133,6 +142,10 @@ export class MalService {
     status: MalAnimeState,
     offset = 0,
   ): Promise<MalAnimeEntry[]> {
+    if (await this.isOffline()) {
+      throw new OfflineError("The MyAnimeList anime list");
+    }
+
     const credentials = await this.getCredentials();
     if (!credentials) {
       throw new Error("Not logged in to MyAnimeList.");
@@ -158,9 +171,16 @@ export class MalService {
    * The count on MAL is never lowered; when it already has the same or a
    * higher count, the entry is left untouched.
    *
-   * Returns the synced episode count, or undefined when not logged in.
+   * Returns the synced episode count, or undefined when not logged in or
+   * when offline mode is enabled.
    */
   updateAnime(malId: number): Promise<MalUpdateResult | undefined> {
+    // offline mode skips the sync entirely; the local watch state stays the
+    // source of truth and MAL is updated again on the next online watch
+    if (await this.isOffline()) {
+      return undefined;
+    }
+
     // updates are fire-and-forget, so queue them per anime; otherwise an
     // older request with a lower count can land on MAL after a newer one
     const previous = this._pendingUpdates.get(malId) ?? Promise.resolve();
@@ -313,6 +333,10 @@ export class MalService {
 
   /** Removes an anime from the user's MAL page. No-op when not logged in. */
   async deleteAnime(malId: number): Promise<void> {
+    if (await this.isOffline()) {
+      return;
+    }
+
     const credentials = await this.getCredentials();
     if (!credentials) {
       return;

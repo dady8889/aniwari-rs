@@ -24,6 +24,7 @@ import { useAnimeStore } from "@/hooks/useAnimeStore";
 import { useUserStore } from "@/hooks/useUserStore";
 import { AnimeSettingStore, FileMappingStore } from "@/services/storeService";
 import { useEpisodeStore } from "@/hooks/useEpisodeStore";
+import { OfflineError, resolveEpisodeCount } from "@/lib/offline";
 
 export const SpinnerEmpty = () => {
   return (
@@ -51,7 +52,7 @@ const AnimeDownloadPage = (): JSX.Element => {
   const { magnetUri, isBatch } = animeDownloadRoute.useSearch();
   const { animeId, episodeId } = animeDownloadRoute.useParams();
   const { animeStore } = useAnimeStore(animeId);
-  const { userStore } = useUserStore();
+  const { userStore, offlineMode } = useUserStore();
   const { episodeStore } = useEpisodeStore(animeId, episodeId);
   const [fileMapping, setFileMapping] = useState<FileMappingStore[]>([]);
   const { fetch, itemList, isFetching, error } = useGetTorrentInfo();
@@ -59,6 +60,14 @@ const AnimeDownloadPage = (): JSX.Element => {
     AnimeSettingStore | undefined
   >();
   const { anime } = useGetAnime(animeId);
+
+  // offline mode may not know the episode count reported by the API, so the
+  // batch mapping falls back to the override or the offline default
+  const batchEpisodeCount = resolveEpisodeCount({
+    override: animeSetting?.episodeCountOverride,
+    fetched: anime?.episodes,
+    offlineMode,
+  });
 
   useEffect(() => {
     if (!isBatch) return;
@@ -72,19 +81,20 @@ const AnimeDownloadPage = (): JSX.Element => {
       ? animeSetting?.batchTorrentInfo?.magnetUri
       : magnetUri;
 
-    if (!effectiveMagnetUri || !vaultPath || !animeTitle) {
+    // offline mode must not talk to trackers or peers either
+    if (offlineMode || !effectiveMagnetUri || !vaultPath || !animeTitle) {
       return;
     }
 
     void fetch(effectiveMagnetUri, vaultPath, animeId, animeTitle);
-  }, [magnetUri, animeSetting, animeStore, animeId, userStore]);
+  }, [magnetUri, animeSetting, animeStore, animeId, userStore, offlineMode]);
 
   useEffect(() => {
     let mappedData = itemList.map((m, idx): FileMappingStore => {
       return {
         file: m.name,
         episode:
-          isBatch && anime && idx < (animeSetting?.episodeCountOverride ?? anime?.episodes ?? 0)
+          isBatch && idx < batchEpisodeCount
             ? idx + 1
             : idx === 0
               ? episodeId
@@ -109,7 +119,7 @@ const AnimeDownloadPage = (): JSX.Element => {
     }
 
     setFileMapping(mappedData);
-  }, [itemList, episodeStore, isBatch, anime, animeSetting]);
+  }, [itemList, episodeStore, isBatch, batchEpisodeCount, episodeId]);
 
   const handleRowChanged = useCallback(
     (file: string, episode: number) => {
@@ -189,15 +199,17 @@ const AnimeDownloadPage = (): JSX.Element => {
 
   const episodeList = useMemo<number[]>(
     () =>
-      isBatch && anime
-        ? Array.from({ length: animeSetting?.episodeCountOverride ?? anime.episodes ?? 0 }, (_, i) => i + 1)
+      isBatch
+        ? Array.from({ length: batchEpisodeCount }, (_, i) => i + 1)
         : episodeId != null
           ? [episodeId]
           : [],
-    [isBatch, anime, episodeId, animeSetting],
+    [isBatch, batchEpisodeCount, episodeId],
   );
 
-  return error ? (
+  return offlineMode ? (
+    <ErrorEmpty error={new OfflineError("Downloading")} />
+  ) : error ? (
     <ErrorEmpty error={error} />
   ) : isFetching || itemList.length == 0 ? (
     <SpinnerEmpty />

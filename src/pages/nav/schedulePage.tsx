@@ -10,6 +10,14 @@ import {
 } from "@/components/ui/select";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { WifiOff } from "lucide-react";
+import {
   DAYS_OF_WEEK,
   getCurrentSeason,
   useGetSchedule,
@@ -68,7 +76,7 @@ const DayRow = ({
 const SchedulePage = () => {
   const navigate = scheduleRoute.useNavigate();
   const searchParams = scheduleRoute.useSearch();
-  const { userStore } = useUserStore();
+  const { userStore, offlineMode } = useUserStore();
   const year = searchParams.year;
   const season = searchParams.season as Season | undefined;
 
@@ -155,7 +163,28 @@ const SchedulePage = () => {
     [applySelection, selected.year],
   );
 
+  const hasSchedule = DAYS_OF_WEEK.some(
+    (day) => (schedule.get(day)?.length ?? 0) > 0,
+  );
+
   if (error) return <ErrorEmpty error={error} />;
+
+  if (offlineMode && !isLoading && !hasSchedule) {
+    return (
+      <Empty className="flex-1">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <WifiOff className="size-8" />
+          </EmptyMedia>
+          <EmptyTitle>Nothing cached for this season</EmptyTitle>
+          <EmptyDescription>
+            Offline mode only shows seasons that were loaded while online. Turn
+            offline mode off in the settings to fetch this one.
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    );
+  }
 
   return (
     <div className="flex flex-col p-5 overflow-hidden">
