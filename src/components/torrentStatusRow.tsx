@@ -60,8 +60,18 @@ export const TorrentStatusRow = ({
   const progressText = `${parseFloat((progress * 100.0).toFixed(1))} %`;
   const ratioText = `${seedRatio.toFixed(2)}`;
 
+  // only an unfinished download may lose its data. `state` and `progress` have
+  // to stay in the dependency list, otherwise the callback keeps the values
+  // captured when the row first rendered - a torrent that was downloading back
+  // then would get its completed files deleted. Torrents that are being checked
+  // are kept as well, their data is already on disk and the state says nothing
+  // about how complete it is.
   const handleDelete = useCallback(async () => {
-    const shouldDeleteFiles = state != "seeding" && state != "finished";
+    const isComplete =
+      state == "seeding" || state == "finished" || progress >= 1;
+    const isChecking =
+      state == "checking_files" || state == "checking_resume_data";
+    const shouldDeleteFiles = !isComplete && !isChecking;
 
     if (shouldDeleteFiles) {
       const episodes = (
@@ -77,7 +87,7 @@ export const TorrentStatusRow = ({
 
     setPendingDelete(true);
     onDelete?.();
-  }, [infoHash, storeService]);
+  }, [infoHash, storeService, state, progress, onDelete]);
 
   const handlePause = useCallback(async () => {
     await pauseTorrent(infoHash);

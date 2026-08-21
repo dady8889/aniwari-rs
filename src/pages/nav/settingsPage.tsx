@@ -23,13 +23,17 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
 import { DEFAULT_TV_MODE_FONT_SIZE, useTvMode } from "@/contexts/tvModeContext";
 import {
+  cancelDownload,
   getVideoFolder,
   initSession,
   removeTorrentData,
   setSessionPaused,
 } from "@/lib/tauri";
 import { DEFAULT_OFFLINE_EPISODE_COUNT } from "@/lib/offline";
-import { UserStore } from "@/services/storeService";
+import {
+  DEFAULT_MAX_CONCURRENT_DOWNLOADS,
+  UserStore,
+} from "@/services/storeService";
 import type { AnimeApiProvider } from "@/services/anime/types";
 import { TOKENS } from "@/services/tokens";
 import { useQueryClient } from "@tanstack/react-query";
@@ -68,12 +72,15 @@ const SettingsPage = () => {
     if (
       userStore.vaultPath !== currentUserStore?.vaultPath ||
       userStore.maxUploadSpeed !== currentUserStore?.maxUploadSpeed ||
-      userStore.maxDownloadSpeed !== currentUserStore?.maxDownloadSpeed
+      userStore.maxDownloadSpeed !== currentUserStore?.maxDownloadSpeed ||
+      userStore.maxConcurrentDownloads !==
+        currentUserStore?.maxConcurrentDownloads
     ) {
       await initSession(
         userStore.vaultPath,
         userStore.maxUploadSpeed ?? 0,
         userStore.maxDownloadSpeed ?? 0,
+        userStore.maxConcurrentDownloads ?? DEFAULT_MAX_CONCURRENT_DOWNLOADS,
       );
 
       // a fresh session starts running, offline mode has to stop it again
@@ -166,8 +173,8 @@ const SettingsPage = () => {
         const infoHash = episode.torrentInfo?.infoHash;
 
         if (infoHash && !removedTorrents.has(infoHash)) {
-          // removing a torrent deletes all of its files, so a batch torrent
-          // may only go away once every episode it contains is watched
+          // a batch torrent may only go away once every episode it contains is
+          // watched, because the whole torrent is dropped from the session
           const sharedEpisodes = episodes.filter(
             (ep) => ep.torrentInfo?.infoHash === infoHash,
           );
@@ -176,13 +183,36 @@ const SettingsPage = () => {
             continue;
           }
 
-          await removeTorrentData(
-            infoHash,
-            vaultPath,
-            episode.malId,
-            anime.title,
-            episode.targetFile ?? "",
-          );
+          // every file of the torrent is deleted by its own path; the first
+          // call also drops the torrent from the session so libtorrent stops
+          // holding the files, the rest only delete
+          let torrentRemoved = false;
+          for (const shared of sharedEpisodes) {
+            if (!shared.targetFile) {
+              continue;
+            }
+            const sharedAnime =
+              shared.malId === episode.malId
+                ? anime
+                : await storeService.getAnime(shared.malId);
+            if (!sharedAnime) {
+              continue;
+            }
+            await removeTorrentData(
+              torrentRemoved ? "" : infoHash,
+              vaultPath,
+              shared.malId,
+              sharedAnime.title,
+              shared.targetFile,
+            );
+            torrentRemoved = true;
+          }
+
+          // nothing was mapped to a file, the torrent still has to stop
+          if (!torrentRemoved) {
+            await cancelDownload(infoHash, false);
+          }
+
           removedTorrents.add(infoHash);
         } else if (!infoHash && episode.targetFile) {
           await removeTorrentData(
@@ -406,6 +436,40 @@ const SettingsPage = () => {
               className="cursor-pointer"
               variant="outline"
               onClick={() => setSetting((u) => (u.maxUploadSpeed = undefined))}
+            >
+              <RotateCcw />
+            </Button>
+          </div>
+          <div>
+            <Label variant="settingHeader">Max. concurrent downloads</Label>
+            <p className="text-sm">
+              How many torrents may download at the same time. The rest wait in
+              a queue until a slot frees up. Set to 0 to download everything at
+              once.
+            </p>
+          </div>
+          <div className="flex gap-1">
+            <Input
+              type="number"
+              placeholder={`${DEFAULT_MAX_CONCURRENT_DOWNLOADS}`}
+              value={userStore?.maxConcurrentDownloads ?? ""}
+              step={1}
+              min={0}
+              onChange={(e) =>
+                setSetting((u) => {
+                  const value = parseInt(e.target.value, 10);
+                  u.maxConcurrentDownloads = isNaN(value)
+                    ? undefined
+                    : Math.max(0, value);
+                })
+              }
+            />
+            <Button
+              className="cursor-pointer"
+              variant="outline"
+              onClick={() =>
+                setSetting((u) => (u.maxConcurrentDownloads = undefined))
+              }
             >
               <RotateCcw />
             </Button>

@@ -147,11 +147,13 @@ export const initSession = (
   vaultPath: string,
   uploadRateLimit: number,
   downloadRateLimit: number,
+  maxConcurrentDownloads: number,
 ): AsyncResult<void, Error> => {
   const promise: Promise<void> = invoke("init_session", {
     vault_path: vaultPath,
     upload_rate_limit: uploadRateLimit,
     download_rate_limit: downloadRateLimit,
+    max_concurrent_downloads: maxConcurrentDownloads,
   }).then(undefined, (err: AniwariError) => {
     void error(JSON.stringify(err));
     console.error(err);
