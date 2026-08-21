@@ -8,13 +8,22 @@ import {
 } from "@/components/ui/empty";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useTorrentStatus } from "@/hooks/useTorrentStatus";
-import { Coffee } from "lucide-react";
+import { useUserStore } from "@/hooks/useUserStore";
+import { Coffee, WifiOff } from "lucide-react";
 
 const DownloadsPage = () => {
   const { torrentStatus } = useTorrentStatus();
+  const { offlineMode } = useUserStore();
 
   return (
     <>
+      {offlineMode && (
+        <div className="flex items-center gap-2 m-2 p-2 rounded-md border text-sm text-muted-foreground">
+          <WifiOff className="size-4 shrink-0" />
+          Torrenting is stopped while offline mode is enabled. Downloaded
+          episodes stay playable.
+        </div>
+      )}
       {torrentStatus.length === 0 ? (
         <Empty className="flex-1">
           <EmptyHeader>

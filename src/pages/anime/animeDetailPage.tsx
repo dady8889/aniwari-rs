@@ -20,6 +20,8 @@ import { ErrorEmpty } from "@/components/errorEmpty";
 import { animeDetailRoute } from "@/routes/anime";
 import { useAnimeStore } from "@/hooks/useAnimeStore";
 import { useWatchedCount } from "@/hooks/useWatchedCount";
+import { OfflineError } from "@/lib/offline";
+import { useCachedImage } from "@/hooks/useCachedImage";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -142,7 +144,9 @@ const AnimeDetailPage = () => {
   const cardSize = useCardSize();
   const storeService = useInjection(TOKENS.storeService);
   const { animeId } = animeDetailRoute.useParams();
-  const { anime, error, isFetching } = useGetAnime(animeId);
+  const { anime, error, isFetching, offlineCacheMiss } =
+    useGetAnime(animeId);
+  const { src: imageSrc } = useCachedImage(anime?.imageUrl);
   const { animeStore } = useAnimeStore(animeId);
   const { watchedCount } = useWatchedCount(animeId);
   const { preferredTitle } = usePreferredTitle(anime);
@@ -193,8 +197,13 @@ const AnimeDetailPage = () => {
     }
   }, [hasMoreEpisodes, isFetchingEpisodes, fetchMoreEpisodes]);
 
-  return error ? (
-    <ErrorEmpty error={error} />
+  // offline mode has no way to fetch an anime that was never cached
+  const offlineError = offlineCacheMiss
+    ? new OfflineError("This anime")
+    : undefined;
+
+  return error || offlineError ? (
+    <ErrorEmpty error={error ?? offlineError} />
   ) : (
     <ScrollArea className="pl-26 overflow-hidden">
       <FloatingNav>
@@ -296,11 +305,7 @@ const AnimeDetailPage = () => {
             <Skeleton style={cardSize} />
           ) : (
             anime && (
-              <img
-                className="rounded-xl"
-                style={cardSize}
-                src={anime.imageUrl}
-              />
+              <img className="rounded-xl" style={cardSize} src={imageSrc} />
             )
           )}
         </div>

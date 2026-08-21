@@ -163,6 +163,22 @@ export const initSession = (
   return Result.fromAsyncCatching(promise);
 };
 
+export const setSessionPaused = (
+  paused: boolean,
+): AsyncResult<void, Error> => {
+  const promise: Promise<void> = invoke("set_session_paused", {
+    paused,
+  }).then(undefined, (err: AniwariError) => {
+    void error(JSON.stringify(err));
+    console.error(err);
+    throw new Error("Failed to change the torrent session state.", {
+      cause: err,
+    });
+  });
+
+  return Result.fromAsyncCatching(promise);
+};
+
 export const cancelDownload = (
   infoHash: string,
   deleteFiles: boolean,
@@ -492,6 +508,28 @@ export const malDeleteAnime = (
   });
 
   return Result.fromAsyncCatching(promise);
+};
+
+/**
+ * Returns the local path of a cached image, downloading it when it is missing
+ * and `allowDownload` is set. Returns undefined when the image is neither
+ * cached nor downloadable, i.e. in offline mode.
+ */
+export const cacheImage = async (
+  url: string,
+  allowDownload: boolean,
+): Promise<string | undefined> => {
+  return await invoke("cache_image", {
+    url,
+    allow_download: allowDownload,
+  }).then(
+    (res) => (res as string | null) ?? undefined,
+    (err: AniwariError) => {
+      void error(JSON.stringify(err));
+      console.error(err);
+      return undefined;
+    },
+  );
 };
 
 export const checkEpisodeFile = async (

@@ -2,6 +2,7 @@ import type {
   AnimeInfo,
   Paginated,
   Season,
+  SeasonListEntry,
 } from "@/services/anime/types";
 import { useInjection } from "brandi-react";
 import { TOKENS } from "@/services/tokens";
@@ -79,7 +80,7 @@ export const useGetSchedule = (
 ) => {
   const animeService = useInjection(TOKENS.animeService);
   const cacheService = useInjection(TOKENS.cacheService);
-  const { userStore } = useUserStore();
+  const { userStore, isLoaded, offlineMode } = useUserStore();
   const provider = userStore?.apiProvider ?? "jikan";
   const current = getCurrentSeason();
   const year = selectedYear ?? current.year;
@@ -88,29 +89,37 @@ export const useGetSchedule = (
 
   const scheduleQuery = useQuery({
     queryKey: ["schedule", provider, "current"] as const,
-    queryFn: () =>
-      cacheService.fetch(["schedule", provider, "current"], async () => {
+    queryFn: () => {
+      const key = ["schedule", provider, "current"];
+      // offline mode falls back to whatever was cached before, if anything
+      if (offlineMode) {
+        return cacheService.get<AnimeInfo[]>(key) ?? [];
+      }
+      return cacheService.fetch(key, async () => {
         const delayMs = await animeService.getPageDelayMs();
         return fetchAllPages((page) => animeService.getSchedule(page), delayMs);
-      }),
-    enabled: isCurrentSeason,
+      });
+    },
+    enabled: isCurrentSeason && isLoaded,
     staleTime: 5 * 60 * 1000,
   });
 
   const seasonQuery = useQuery({
     queryKey: ["schedule", provider, "season", year, season] as const,
-    queryFn: () =>
-      cacheService.fetch(
-        ["schedule", provider, "season", year, season],
-        async () => {
-          const delayMs = await animeService.getPageDelayMs();
-          return fetchAllPages(
-            (page) => animeService.getSeasonAnime(year, season, page),
-            delayMs,
-          );
-        },
-      ),
-    enabled: !isCurrentSeason,
+    queryFn: () => {
+      const key = ["schedule", provider, "season", year, season];
+      if (offlineMode) {
+        return cacheService.get<AnimeInfo[]>(key) ?? [];
+      }
+      return cacheService.fetch(key, async () => {
+        const delayMs = await animeService.getPageDelayMs();
+        return fetchAllPages(
+          (page) => animeService.getSeasonAnime(year, season, page),
+          delayMs,
+        );
+      });
+    },
+    enabled: !isCurrentSeason && isLoaded,
     staleTime: 5 * 60 * 1000,
   });
 
@@ -132,14 +141,18 @@ export const useGetSchedule = (
 export const useGetSeasonsList = () => {
   const animeService = useInjection(TOKENS.animeService);
   const cacheService = useInjection(TOKENS.cacheService);
-  const { userStore } = useUserStore();
+  const { userStore, isLoaded, offlineMode } = useUserStore();
   const provider = userStore?.apiProvider ?? "jikan";
   return useQuery({
     queryKey: ["seasonsList", provider] as const,
-    queryFn: () =>
-      cacheService.fetch(["seasonsList", provider], () =>
-        animeService.getSeasonsList(),
-      ),
+    queryFn: () => {
+      const key = ["seasonsList", provider];
+      if (offlineMode) {
+        return cacheService.get<SeasonListEntry[]>(key) ?? [];
+      }
+      return cacheService.fetch(key, () => animeService.getSeasonsList());
+    },
+    enabled: isLoaded,
     staleTime: 60 * 60 * 1000,
   });
 };

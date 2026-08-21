@@ -1,4 +1,5 @@
 import type { StoreService } from "../storeService";
+import { OfflineError } from "@/lib/offline";
 import { AniListProvider } from "./anilistProvider";
 import { JikanProvider } from "./jikanProvider";
 import type {
@@ -24,6 +25,13 @@ export class AnimeService {
 
   private async provider(): Promise<AnimeProvider> {
     const userStore = await this._storeService.getUserStore();
+
+    // hard stop for offline mode: no provider may ever be reached, no matter
+    // which caller slipped through the UI level guards
+    if (userStore?.offlineMode) {
+      throw new OfflineError("Anime metadata");
+    }
+
     const type: AnimeApiProvider = userStore?.apiProvider ?? "jikan";
     const customUrl = userStore?.apiCustomUrls?.[type]?.trim() || undefined;
 

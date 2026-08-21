@@ -41,7 +41,7 @@ const WatchlistPage = () => {
   const storeService = useInjection(TOKENS.storeService);
   const animeService = useInjection(TOKENS.animeService);
   const cacheService = useInjection(TOKENS.cacheService);
-  const { userStore } = useUserStore();
+  const { userStore, isLoaded, offlineMode } = useUserStore();
   const { torrentStatus } = useTorrentStatus();
   const [animeList, setAnimeList] = useState<AnimeListStore[]>([]);
   const [allEpisodes, setAllEpisodes] = useState<EpisodeStore[]>([]);
@@ -66,10 +66,17 @@ const WatchlistPage = () => {
   const animeMetaQueries = useQueries({
     queries: animeList.map((a) => ({
       queryKey: ["anime", provider, a.malId],
-      queryFn: () =>
-        cacheService.fetch(["anime", provider, a.malId], () =>
+      queryFn: () => {
+        const key = ["anime", provider, a.malId];
+        // offline mode only shows what was cached while online
+        if (offlineMode) {
+          return cacheService.get<AnimeInfo>(key) ?? null;
+        }
+        return cacheService.fetch(key, () =>
           animeService.getAnimeById(a.malId),
-        ),
+        );
+      },
+      enabled: isLoaded,
       staleTime: 5 * 60 * 1000,
     })),
   });

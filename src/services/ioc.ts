@@ -2,7 +2,7 @@ import { Container, injected } from "brandi";
 import { AnimeService } from "./anime/animeService";
 import { StoreService } from "./storeService";
 import { NyaaService } from "./nyaaService";
-import { initSession } from "@/lib/tauri";
+import { initSession, setSessionPaused } from "@/lib/tauri";
 import { TorrentService } from "./torrentService";
 import { CacheService } from "./cacheService";
 import { MalService } from "./malService";
@@ -15,6 +15,8 @@ injected(
   TOKENS.animeService,
   TOKENS.cacheService,
 );
+injected(MalService, TOKENS.storeService);
+injected(NyaaService, TOKENS.storeService);
 
 export const container = new Container();
 
@@ -48,4 +50,9 @@ await container
       userStore.maxUploadSpeed ?? 0,
       userStore.maxDownloadSpeed ?? 0,
     );
+
+    // init_session resumes the session, so offline mode has to stop it again
+    if (userStore.offlineMode) {
+      await setSessionPaused(true);
+    }
   });

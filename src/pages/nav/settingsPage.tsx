@@ -22,7 +22,13 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
 import { DEFAULT_TV_MODE_FONT_SIZE, useTvMode } from "@/contexts/tvModeContext";
-import { getVideoFolder, initSession, removeTorrentData } from "@/lib/tauri";
+import {
+  getVideoFolder,
+  initSession,
+  removeTorrentData,
+  setSessionPaused,
+} from "@/lib/tauri";
+import { DEFAULT_OFFLINE_EPISODE_COUNT } from "@/lib/offline";
 import { UserStore } from "@/services/storeService";
 import type { AnimeApiProvider } from "@/services/anime/types";
 import { TOKENS } from "@/services/tokens";
@@ -69,6 +75,19 @@ const SettingsPage = () => {
         userStore.maxUploadSpeed ?? 0,
         userStore.maxDownloadSpeed ?? 0,
       );
+
+      // a fresh session starts running, offline mode has to stop it again
+      if (userStore.offlineMode) {
+        await setSessionPaused(true);
+      }
+    }
+
+    // leaving offline mode has to refetch everything that was served from
+    // the cache, entering it has to drop half-loaded queries; torrenting is
+    // pointless without internet, so the session follows the setting
+    if (userStore.offlineMode !== currentUserStore?.offlineMode) {
+      await setSessionPaused(userStore.offlineMode ?? false);
+      await queryClient.invalidateQueries();
     }
 
     // drop cached metadata when the provider or its own URL changes
@@ -392,6 +411,22 @@ const SettingsPage = () => {
             </Button>
           </div>
           <div>
+            <Label variant="settingHeader">Offline mode</Label>
+            <p className="text-sm">
+              Stops all API requests to the metadata provider, Nyaa and
+              MyAnimeList, and pauses torrent downloading and seeding. Only
+              cached information and thumbnails are shown; anime without a
+              known episode count fall back to the episode count override, or{" "}
+              {DEFAULT_OFFLINE_EPISODE_COUNT} episodes.
+            </p>
+          </div>
+          <Switch
+            checked={userStore?.offlineMode ?? false}
+            onCheckedChange={(checked) =>
+              setSetting((u) => (u.offlineMode = checked))
+            }
+          />
+          <div>
             <Label variant="settingHeader">Metadata provider</Label>
             <p className="text-sm">
               API used to fetch anime information. Jikan (MyAnimeList) offers
@@ -466,6 +501,10 @@ const SettingsPage = () => {
                   Logout
                 </Button>
               </>
+            ) : userStore?.offlineMode ? (
+              <p className="text-sm text-muted-foreground">
+                Unavailable in offline mode.
+              </p>
             ) : (
               <Button
                 className="cursor-pointer"
