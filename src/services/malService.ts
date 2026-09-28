@@ -19,6 +19,8 @@ interface MalCredentialsStore {
 }
 
 export class MalService {
+  private _pendingUpdates = new Map<number, Promise<number | undefined>>();
+
   constructor(private _storeService: StoreService) {}
 
   async getUsername(): Promise<string | undefined> {
@@ -132,16 +134,34 @@ export class MalService {
    *
    * Returns the synced episode count, or undefined when not logged in.
    */
-  async updateAnime(malId: number): Promise<number | undefined> {
+  updateAnime(malId: number): Promise<number | undefined> {
+    // updates are fire-and-forget, so queue them per anime; otherwise an
+    // older request with a lower count can land on MAL after a newer one
+    const previous = this._pendingUpdates.get(malId) ?? Promise.resolve();
+    const next = previous
+      .catch(() => undefined)
+      .then(() => this.syncAnime(malId));
+    this._pendingUpdates.set(malId, next);
+    void next
+      .catch(() => undefined)
+      .finally(() => {
+        if (this._pendingUpdates.get(malId) === next) {
+          this._pendingUpdates.delete(malId);
+        }
+      });
+    return next;
+  }
+
+  private async syncAnime(malId: number): Promise<number | undefined> {
     let credentials = await this.getCredentials();
     if (!credentials) {
       return undefined;
     }
 
+    // count by whenFinished (like the watchlist does), since the state of a
+    // watched episode drops back to "prepared" once its file is deleted
     const episodes = await this._storeService.getAnimeEpisodes(malId);
-    const watchedCount = episodes.filter(
-      (ep) => ep.state === "watched",
-    ).length;
+    const watchedCount = episodes.filter((ep) => !!ep.whenFinished).length;
 
     const edit = (creds: MalCredentialsStore) =>
       malEditAnime(

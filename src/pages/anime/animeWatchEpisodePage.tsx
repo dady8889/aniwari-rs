@@ -73,7 +73,7 @@ const AnimeWatchEpisodePage = () => {
     await navigate({
       to: "/anime/$animeId/watch",
     });
-  }, [navigate, updateMal]);
+  }, [storeService, animeId, episodeId, navigate, updateMal]);
 
   const handleCancel = useCallback(async () => {
     await navigate({
