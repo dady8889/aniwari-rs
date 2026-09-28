@@ -9,7 +9,12 @@ import { MalService } from "./malService";
 import { TOKENS } from "./tokens";
 
 injected(AnimeService, TOKENS.storeService);
-injected(MalService, TOKENS.storeService);
+injected(
+  MalService,
+  TOKENS.storeService,
+  TOKENS.animeService,
+  TOKENS.cacheService,
+);
 
 export const container = new Container();
 

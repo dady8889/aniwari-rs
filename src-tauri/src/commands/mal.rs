@@ -25,6 +25,14 @@ fn get_delete_anime_url(mal_anime_id: i32) -> String {
     format!("https://myanimelist.net/ownlist/anime/{}/delete", mal_anime_id)
 }
 
+fn get_edit_anime_form_url(mal_anime_id: i32) -> String {
+    format!("https://myanimelist.net/ownlist/anime/{}/edit", mal_anime_id)
+}
+
+fn get_edit_anime_page_url(mal_anime_id: i32) -> String {
+    format!("{}?hideLayout", get_edit_anime_form_url(mal_anime_id))
+}
+
 #[derive(Serialize)]
 pub struct MalCredentials {
     pub mal_session_id: String,
@@ -104,6 +112,14 @@ fn with_mal_headers(
         )
 }
 
+/// Scrapes the CSRF token out of the meta tag of any MAL page.
+fn scrape_csrf_token(html: &str) -> Option<String> {
+    let csrf_regex =
+        regex::Regex::new(r#"<meta[^>]*name=["']csrf_token["'][^>]*content=["']([^"']+)["']"#)
+            .expect("Invalid csrf regex.");
+    csrf_regex.captures(html).map(|c| c[1].to_string())
+}
+
 /// Fetches the MAL homepage with the session cookie and scrapes the CSRF token
 /// (meta tag) and the username (header profile link) out of the HTML.
 async fn fetch_session_info(session_id: &str) -> Result<(String, String), AniwariError> {
@@ -118,12 +134,7 @@ async fn fetch_session_info(session_id: &str) -> Result<(String, String), Aniwar
         .await
         .map_err(|err| AniwariError::new("Failed to read MyAnimeList page.").with_cause(&err))?;
 
-    let csrf_regex =
-        regex::Regex::new(r#"<meta[^>]*name=["']csrf_token["'][^>]*content=["']([^"']+)["']"#)
-            .expect("Invalid csrf regex.");
-    let csrf_token = csrf_regex
-        .captures(&html)
-        .map(|c| c[1].to_string())
+    let csrf_token = scrape_csrf_token(&html)
         .ok_or_else(|| AniwariError::new("Could not find the CSRF token. The session may be invalid."))?;
 
     let username_regex =
@@ -320,6 +331,302 @@ pub async fn mal_get_anime_list(
         .map_err(|err| AniwariError::new("Failed to parse the anime list.").with_cause(&err))?;
 
     Ok(anime_list)
+}
+
+/// Fields of the edit form that are sent back when saving it, mirroring
+/// what MAL-Sync submits; anything left out would be reset by MAL.
+const EDIT_FORM_INPUTS: [&str; 7] = [
+    "anime_id",
+    "aeps",
+    "astatus",
+    "add_anime[num_watched_episodes]",
+    "add_anime[storage_value]",
+    "add_anime[num_watched_times]",
+    "submitIt",
+];
+const EDIT_FORM_SELECTS: [&str; 10] = [
+    "add_anime[status]",
+    "add_anime[score]",
+    "add_anime[start_date][month]",
+    "add_anime[start_date][day]",
+    "add_anime[start_date][year]",
+    "add_anime[priority]",
+    "add_anime[storage_type]",
+    "add_anime[rewatch_value]",
+    "add_anime[is_asked_to_discuss]",
+    "add_anime[sns_post_type]",
+];
+const EDIT_FORM_TEXTAREAS: [&str; 2] = ["add_anime[tags]", "add_anime[comments]"];
+
+fn unescape_html(value: &str) -> String {
+    value
+        .replace("&quot;", "\"")
+        .replace("&#039;", "'")
+        .replace("&#39;", "'")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&amp;", "&")
+}
+
+/// Returns the opening tag of the form element with the given name.
+fn find_form_tag<'a>(form: &'a str, tag: &str, name: &str) -> Option<&'a str> {
+    let regex = regex::Regex::new(&format!(
+        r#"<{}\b[^>]*\bname="{}"[^>]*>"#,
+        tag,
+        regex::escape(name)
+    ))
+    .expect("Invalid form tag regex.");
+    regex.find(form).map(|m| m.as_str())
+}
+
+fn form_input_value(form: &str, name: &str) -> Option<String> {
+    let value_regex = regex::Regex::new(r#"\bvalue="([^"]*)""#).expect("Invalid value regex.");
+    let tag = find_form_tag(form, "input", name)?;
+    // an input without a value attribute submits an empty string
+    Some(
+        value_regex
+            .captures(tag)
+            .map(|c| unescape_html(&c[1]))
+            .unwrap_or_default(),
+    )
+}
+
+fn form_checkbox_checked(form: &str, name: &str) -> bool {
+    let checked_regex = regex::Regex::new(r#"\bchecked\b"#).expect("Invalid checked regex.");
+    find_form_tag(form, "input", name).is_some_and(|tag| checked_regex.is_match(tag))
+}
+
+/// Value of the selected option, or an empty string when none is selected.
+fn form_select_value(form: &str, name: &str) -> Option<String> {
+    let select_regex = regex::Regex::new(&format!(
+        r#"(?s)<select\b[^>]*\bname="{}"[^>]*>(.*?)</select>"#,
+        regex::escape(name)
+    ))
+    .expect("Invalid select regex.");
+    let selected_regex = regex::Regex::new(r#"\bselected\b"#).expect("Invalid selected regex.");
+    let value_regex = regex::Regex::new(r#"\bvalue="([^"]*)""#).expect("Invalid value regex.");
+
+    let options = select_regex.captures(form)?.get(1)?.as_str();
+    Some(
+        options
+            .split("<option")
+            // only look at the attributes, not at the option label
+            .map(|option| option.split('>').next().unwrap_or(""))
+            .find(|attributes| selected_regex.is_match(attributes))
+            .and_then(|attributes| value_regex.captures(attributes))
+            .map(|c| unescape_html(&c[1]))
+            .unwrap_or_default(),
+    )
+}
+
+fn form_textarea_value(form: &str, name: &str) -> Option<String> {
+    let textarea_regex = regex::Regex::new(&format!(
+        r#"(?s)<textarea\b[^>]*\bname="{}"[^>]*>(.*?)</textarea>"#,
+        regex::escape(name)
+    ))
+    .expect("Invalid textarea regex.");
+    textarea_regex
+        .captures(form)
+        .map(|c| unescape_html(&c[1]))
+}
+
+/// Loads the HTML of the entry's edit form page.
+async fn fetch_edit_anime_page(
+    session_id: &str,
+    username: &str,
+    anime_id: i32,
+) -> Result<String, AniwariError> {
+    let client = reqwest::Client::new();
+    let response = with_mal_headers(
+        client.get(get_edit_anime_page_url(anime_id)),
+        session_id,
+        &get_anime_list_url(username),
+    )
+    .send()
+    .await
+    .map_err(|err| AniwariError::new("Failed to load the anime entry.").with_cause(&err))?;
+
+    debug!(
+        "fetch_edit_anime_page: request ended with code {}",
+        response.status()
+    );
+
+    // an invalid session gets redirected to the login page
+    let redirected_to_login = response.url().path().contains("login.php");
+    if redirected_to_login || !response.status().is_success() {
+        return Err(AniwariError::new(
+            "MyAnimeList rejected the request. The session may be invalid.",
+        ));
+    }
+
+    let html = response
+        .text()
+        .await
+        .map_err(|err| AniwariError::new("Failed to read the anime entry.").with_cause(&err))?;
+
+    if html.contains("you are not a bot") {
+        return Err(AniwariError::new(
+            "MyAnimeList restricted the access. Please open myanimelist.net in a browser.",
+        ));
+    }
+
+    Ok(html)
+}
+
+/// Returns the edit form out of the page, or None when the anime is not on
+/// the list, since MAL then serves the "Add Anime" form instead.
+fn extract_edit_form(html: &str) -> Result<Option<&str>, AniwariError> {
+    let form_regex = regex::Regex::new(r#"(?s)<form name="(.*?)</form>"#).expect("Invalid form regex.");
+    let form = form_regex
+        .captures(html)
+        .and_then(|c| c.get(1))
+        .map(|m| m.as_str())
+        .ok_or_else(|| AniwariError::new("MyAnimeList returned an unexpected edit page."))?;
+
+    if html.contains("Add Anime") {
+        return Ok(None);
+    }
+
+    Ok(Some(form))
+}
+
+/// Reads a single entry of the user's list from its edit form, which is
+/// cheaper than paging through the whole list. Returns None when the anime
+/// is not on the list.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn mal_get_anime_entry(
+    session_id: String,
+    username: String,
+    anime_id: i32,
+) -> Result<Option<MalAnime>, AniwariError> {
+    let html = fetch_edit_anime_page(&session_id, &username, anime_id).await?;
+    let Some(form) = extract_edit_form(&html)? else {
+        return Ok(None);
+    };
+
+    // an entry without a selected status is treated as Plan to Watch
+    let status = form_select_value(form, "add_anime[status]")
+        .ok_or_else(|| AniwariError::new("Could not find the anime status on MyAnimeList."))?
+        .parse::<i32>()
+        .unwrap_or(6);
+
+    let num_watched_episodes = form_input_value(form, "add_anime[num_watched_episodes]")
+        .ok_or_else(|| AniwariError::new("Could not find the watched episodes on MyAnimeList."))?
+        .parse::<i32>()
+        // an empty value means no episode was watched yet
+        .unwrap_or(0);
+
+    Ok(Some(MalAnime {
+        status,
+        num_watched_episodes,
+        anime_id,
+    }))
+}
+
+/// Sets the finish date of an entry. edit.json does not take dates, so the
+/// whole edit form is scraped and submitted again with the new date, the
+/// same way the MAL page itself saves it.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn mal_set_finish_date(
+    session_id: String,
+    csrf_token: String,
+    username: String,
+    anime_id: i32,
+    finish_date: MalDate,
+) -> Result<(), AniwariError> {
+    let html = fetch_edit_anime_page(&session_id, &username, anime_id).await?;
+    let form = extract_edit_form(&html)?
+        .ok_or_else(|| AniwariError::new("The anime is not on the MyAnimeList list."))?;
+
+    let mut fields: Vec<(String, String)> = Vec::new();
+    for name in EDIT_FORM_INPUTS {
+        if let Some(value) = form_input_value(form, name) {
+            fields.push((name.to_string(), value));
+        }
+    }
+    for name in EDIT_FORM_SELECTS {
+        if let Some(mut value) = form_select_value(form, name) {
+            // MAL rejects an empty value here (MAL-Sync #15)
+            if name == "add_anime[is_asked_to_discuss]" && value.is_empty() {
+                value = "0".to_string();
+            }
+            fields.push((name.to_string(), value));
+        }
+    }
+    for name in EDIT_FORM_TEXTAREAS {
+        if let Some(value) = form_textarea_value(form, name) {
+            fields.push((name.to_string(), value));
+        }
+    }
+    // an unchecked checkbox is not submitted at all
+    if form_checkbox_checked(form, "add_anime[is_rewatching]") {
+        fields.push(("add_anime[is_rewatching]".to_string(), "1".to_string()));
+    }
+
+    // submitting a partially scraped form would reset the missing fields
+    let has_field = |name: &str| fields.iter().any(|(n, _)| n == name);
+    if !has_field("anime_id")
+        || !has_field("add_anime[status]")
+        || !has_field("add_anime[num_watched_episodes]")
+    {
+        return Err(AniwariError::new(
+            "MyAnimeList returned an unexpected edit form.",
+        ));
+    }
+
+    fields.push((
+        "add_anime[finish_date][year]".to_string(),
+        finish_date.year.to_string(),
+    ));
+    fields.push((
+        "add_anime[finish_date][month]".to_string(),
+        finish_date.month.to_string(),
+    ));
+    fields.push((
+        "add_anime[finish_date][day]".to_string(),
+        finish_date.day.to_string(),
+    ));
+    // prefer the token of the page itself, it belongs to the same session
+    fields.push((
+        "csrf_token".to_string(),
+        scrape_csrf_token(&html).unwrap_or(csrf_token),
+    ));
+
+    // Url's query serializer does x-www-form-urlencoded encoding
+    let mut encoder = Url::parse("http://localhost/").expect("Invalid encoder URL.");
+    encoder.query_pairs_mut().extend_pairs(&fields);
+    let body = encoder.query().unwrap_or_default().to_string();
+
+    let client = reqwest::Client::new();
+    let response = with_mal_headers(
+        client.post(get_edit_anime_form_url(anime_id)),
+        &session_id,
+        &get_edit_anime_page_url(anime_id),
+    )
+    .header("content-type", "application/x-www-form-urlencoded; charset=UTF-8")
+    .body(body)
+    .send()
+    .await
+    .map_err(|err| AniwariError::new("Failed to set the finish date.").with_cause(&err))?;
+
+    debug!(
+        "mal_set_finish_date: request ended with code {}",
+        response.status()
+    );
+
+    let text = response
+        .text()
+        .await
+        .map_err(|err| AniwariError::new("Failed to read the edit response.").with_cause(&err))?;
+
+    // MAL answers with the form page again, with a success message on top
+    if !text.contains("Successfully") {
+        return Err(AniwariError::new(
+            "MyAnimeList did not accept the finish date.",
+        ));
+    }
+
+    Ok(())
 }
 
 #[tauri::command(rename_all = "snake_case")]

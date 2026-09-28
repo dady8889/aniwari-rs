@@ -358,6 +358,61 @@ export const malGetAnimeList = (
   return Result.fromAsyncCatching(promise);
 };
 
+/** Resolves to null when the anime is not on the user's list. */
+export const malGetAnimeEntry = (
+  sessionId: string,
+  username: string,
+  animeId: number,
+): AsyncResult<MalAnimeEntry | null, Error> => {
+  const promise: Promise<MalAnimeEntry | null> = invoke(
+    "mal_get_anime_entry",
+    {
+      session_id: sessionId,
+      username,
+      anime_id: animeId,
+    },
+  ).then(
+    (res) => res as MalAnimeEntry | null,
+    (err: AniwariError) => {
+      void error(JSON.stringify(err));
+      console.error(err);
+      throw new Error("Failed to get the anime entry from MyAnimeList.", {
+        cause: err,
+      });
+    },
+  );
+
+  return Result.fromAsyncCatching(promise);
+};
+
+export const malSetFinishDate = (
+  sessionId: string,
+  csrfToken: string,
+  username: string,
+  animeId: number,
+  finishDate: Date,
+): AsyncResult<void, Error> => {
+  const promise: Promise<void> = invoke("mal_set_finish_date", {
+    session_id: sessionId,
+    csrf_token: csrfToken,
+    username,
+    anime_id: animeId,
+    finish_date: {
+      year: finishDate.getFullYear(),
+      month: finishDate.getMonth() + 1,
+      day: finishDate.getDate(),
+    },
+  }).then(undefined, (err: AniwariError) => {
+    void error(JSON.stringify(err));
+    console.error(err);
+    throw new Error("Failed to set the finish date on MyAnimeList.", {
+      cause: err,
+    });
+  });
+
+  return Result.fromAsyncCatching(promise);
+};
+
 export const malAddAnime = (
   sessionId: string,
   csrfToken: string,

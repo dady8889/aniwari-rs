@@ -5,11 +5,15 @@ import {
   malAddAnime,
   malDeleteAnime,
   malEditAnime,
+  malGetAnimeEntry,
   malGetAnimeList,
   malLogin,
   malLogout,
   malRefreshSession,
+  malSetFinishDate,
 } from "@/lib/tauri";
+import type { AnimeService } from "./anime/animeService";
+import type { CacheService } from "./cacheService";
 import { StoreService } from "./storeService";
 
 interface MalCredentialsStore {
@@ -18,10 +22,25 @@ interface MalCredentialsStore {
   username: string;
 }
 
-export class MalService {
-  private _pendingUpdates = new Map<number, Promise<number | undefined>>();
+export interface MalUpdateResult {
+  watchedCount: number;
+  /** True when the entry was moved from Watching to Completed. */
+  completed: boolean;
+  /** False when MAL already had the same or a higher count. */
+  updated: boolean;
+}
 
-  constructor(private _storeService: StoreService) {}
+export class MalService {
+  private _pendingUpdates = new Map<
+    number,
+    Promise<MalUpdateResult | undefined>
+  >();
+
+  constructor(
+    private _storeService: StoreService,
+    private _animeService: AnimeService,
+    private _cacheService: CacheService,
+  ) {}
 
   async getUsername(): Promise<string | undefined> {
     const userStore = await this._storeService.getUserStore();
@@ -132,9 +151,16 @@ export class MalService {
    * If the anime is not on the list yet, it is added first (same fallback
    * as the original Aniwari client). No-op when not logged in.
    *
+   * When every episode known from the metadata is watched and the entry is
+   * in the Watching state, it is moved to Completed with today as the
+   * finish date.
+   *
+   * The count on MAL is never lowered; when it already has the same or a
+   * higher count, the entry is left untouched.
+   *
    * Returns the synced episode count, or undefined when not logged in.
    */
-  updateAnime(malId: number): Promise<number | undefined> {
+  updateAnime(malId: number): Promise<MalUpdateResult | undefined> {
     // updates are fire-and-forget, so queue them per anime; otherwise an
     // older request with a lower count can land on MAL after a newer one
     const previous = this._pendingUpdates.get(malId) ?? Promise.resolve();
@@ -152,7 +178,9 @@ export class MalService {
     return next;
   }
 
-  private async syncAnime(malId: number): Promise<number | undefined> {
+  private async syncAnime(
+    malId: number,
+  ): Promise<MalUpdateResult | undefined> {
     let credentials = await this.getCredentials();
     if (!credentials) {
       return undefined;
@@ -163,14 +191,34 @@ export class MalService {
     const episodes = await this._storeService.getAnimeEpisodes(malId);
     const watchedCount = episodes.filter((ep) => !!ep.whenFinished).length;
 
+    const entry = await this.getListEntry(credentials, malId);
+    const malCount = entry?.num_watched_episodes ?? 0;
+
+    // only complete entries that are in Watching (or not on the list yet, as
+    // they get added as Watching), so other states picked on MAL are kept
+    const complete =
+      (entry === undefined || entry.status === MAL_ANIME_STATE.Watching) &&
+      (await this.isFinishedByMetadata(malId, watchedCount));
+
+    // the count on MAL must never go down, e.g. after rewatching an older
+    // episode or when the progress was made in another client
+    if (entry && watchedCount <= malCount && !complete) {
+      return { watchedCount: malCount, completed: false, updated: false };
+    }
+
+    const syncedCount = Math.max(watchedCount, malCount);
+    const status = complete
+      ? MAL_ANIME_STATE.Completed
+      : MAL_ANIME_STATE.Watching;
+
     const edit = (creds: MalCredentialsStore) =>
       malEditAnime(
         creds.sessionId,
         creds.csrfToken,
         creds.username,
         malId,
-        watchedCount,
-        MAL_ANIME_STATE.Watching,
+        syncedCount,
+        status,
       ).getOrThrow();
 
     if (!(await edit(credentials))) {
@@ -195,7 +243,72 @@ export class MalService {
       }
     }
 
-    return watchedCount;
+    if (complete) {
+      try {
+        await malSetFinishDate(
+          credentials.sessionId,
+          credentials.csrfToken,
+          credentials.username,
+          malId,
+          new Date(),
+        ).getOrThrow();
+      } catch (e) {
+        throw new Error(
+          "The anime was marked as completed, but its finish date could not be set.",
+          { cause: e },
+        );
+      }
+    }
+
+    return { watchedCount: syncedCount, completed: complete, updated: true };
+  }
+
+  /**
+   * True when the metadata knows the total episode count and all of them
+   * are watched. Unknown metadata is never treated as finished.
+   */
+  private async isFinishedByMetadata(
+    malId: number,
+    watchedCount: number,
+  ): Promise<boolean> {
+    try {
+      // same cache key as useGetAnime, so the fetched metadata is reused
+      const provider =
+        (await this._storeService.getUserStore())?.apiProvider ?? "jikan";
+      const anime = await this._cacheService.fetch(
+        ["anime", provider, malId],
+        () => this._animeService.getAnimeById(malId),
+      );
+      return !!anime.episodes && watchedCount >= anime.episodes;
+    } catch (e) {
+      console.warn(`Could not get the metadata of anime ${malId}.`, e);
+      return false;
+    }
+  }
+
+  /**
+   * Finds the anime on the user's MAL list, or undefined when it is not
+   * there. Throws when the list cannot be read, since syncing blindly could
+   * lower the count on MAL.
+   */
+  private async getListEntry(
+    credentials: MalCredentialsStore,
+    malId: number,
+  ): Promise<MalAnimeEntry | undefined> {
+    const fetchEntry = async (creds: MalCredentialsStore) =>
+      (await malGetAnimeEntry(
+        creds.sessionId,
+        creds.username,
+        malId,
+      ).getOrThrow()) ?? undefined;
+
+    try {
+      return await fetchEntry(credentials);
+    } catch {
+      // refreshing throws a readable error when the session has expired,
+      // otherwise retry once with the refreshed session
+      return await fetchEntry(await this.refreshSession());
+    }
   }
 
   /** Removes an anime from the user's MAL page. No-op when not logged in. */

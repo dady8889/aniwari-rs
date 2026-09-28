@@ -91,6 +91,8 @@ pub fn run() {
             commands::mal::mal_logout,
             commands::mal::mal_refresh_session,
             commands::mal::mal_get_anime_list,
+            commands::mal::mal_get_anime_entry,
+            commands::mal::mal_set_finish_date,
             commands::mal::mal_add_anime,
             commands::mal::mal_edit_anime,
             commands::mal::mal_delete_anime,

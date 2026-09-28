@@ -42,10 +42,14 @@ const AnimeWatchEpisodePage = () => {
   // best-effort MAL sync; failures must not block the watch flow
   const updateMal = useCallback(async () => {
     try {
-      const watchedCount = await malService.updateAnime(animeId);
-      if (watchedCount !== undefined) {
+      const result = await malService.updateAnime(animeId);
+      if (result !== undefined) {
         toast({
-          title: `Updated MyAnimeList entry to ${watchedCount} episodes.`,
+          title: !result.updated
+            ? `MyAnimeList entry is already at ${result.watchedCount} episodes, left unchanged.`
+            : result.completed
+              ? `Updated MyAnimeList entry to ${result.watchedCount} episodes and marked it as completed.`
+              : `Updated MyAnimeList entry to ${result.watchedCount} episodes.`,
         });
       }
     } catch (e) {
