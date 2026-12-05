@@ -8,13 +8,23 @@ on:
       - "LICENSE"
       - ".prettierrc"
       - ".gitignore"
+  # GitHub evicts caches not accessed for 7 days. Pushes are often weeks apart,
+  # so a twice-weekly run restores the caches to keep them alive (see keep-cache-warm).
+  schedule:
+    - cron: "0 4 * * 1,4"
+  workflow_dispatch:
 
 env:
   CARGO_TERM_COLOR: always
   BOOST_VERSION: 1.90.0
+  # Pinned on purpose: the rust-cache key contains the exact rustc version, so a
+  # floating `nightly`/`stable` throws the whole cache away whenever it moves.
+  # The code needs no nightly features. Bump deliberately (costs one full rebuild).
+  RUST_TOOLCHAIN: 1.98.1
 
 jobs:
   build:
+    if: github.event_name != 'schedule'
 
     runs-on: windows-2022
 
@@ -23,6 +33,20 @@ jobs:
       name: Pull project
       with:
         submodules: recursive
+
+    # Cargo decides whether a path dependency (our libtorrent-rasterbar-sys
+    # submodule, ~25 min of C++) is stale by comparing file mtimes against the
+    # cached build outputs. A fresh checkout stamps every file with "now", so
+    # without this the cached libtorrent build is always thrown away.
+    # Stamp each repo's files with that repo's HEAD commit time instead: an
+    # unchanged submodule then looks older than the cached build and is skipped,
+    # while a changed one (or our own crate after any commit) still rebuilds.
+    - name: Restore source mtimes
+      shell: bash
+      run: |
+          stamp='git ls-files -z | xargs -0 -r touch -c -m -d "@$(git log -1 --format=%ct)" --'
+          sh -c "$stamp"
+          git submodule foreach --quiet --recursive "$stamp"
 
     - uses: oven-sh/setup-bun@v2
       name: Install Bun
@@ -33,45 +57,56 @@ jobs:
     - name: Run lint check
       run: bun run lint
         
-    - uses: dtolnay/rust-toolchain@stable
+    - uses: dtolnay/rust-toolchain@master
       name: Install Rust toolchain
       with:
-        toolchain: nightly
-        
-    #- name: Cache Boost sources
-    #  uses: actions/cache@v5
-    #  id: cache-boost
-    #  with:
-    #    path: ${{ github.workspace }}\boost
-    #    key: ${{ runner.os }}-boost-${{ env.BOOST_VERSION }}
-         
+        toolchain: ${{ env.RUST_TOOLCHAIN }}
+
     - name: Cache Rust dependencies
       uses: Swatinem/rust-cache@v2
       with:
         workspaces: "./src-tauri"
+        # Same key from both jobs (the default key includes the job id).
+        shared-key: windows-release
         cache-all-crates: true
         cache-workspace-crates: true
+        # Keep finished dependency builds (libtorrent) even if a later step fails.
+        cache-on-failure: true
 
-    - name: Setup boost
-    #if: steps.cache-boost.outputs.cache-hit != 'true'
+    # Boost is taken from the official release archive instead of a git clone:
+    # the release already contains the merged boost/ header tree (no bootstrap
+    # or `b2 headers`, so no symlinks/hardlinks that break tar-based caching),
+    # and only the parts the build uses are kept, so the cache stays small.
+    # Bump the -v1 suffix to force a fresh cache.
+    - name: Restore Boost cache
+      id: cache-boost
+      uses: actions/cache/restore@v5
+      with:
+        path: boost
+        key: ${{ runner.os }}-boost-${{ env.BOOST_VERSION }}-v1
+
+    - name: Download Boost
+      if: steps.cache-boost.outputs.cache-hit != 'true'
+      shell: pwsh
       run: |
-          git clone -c core.symlinks=true --recurse-submodules -j10 --branch=boost-${{ env.BOOST_VERSION }} https://github.com/boostorg/boost.git ${{ github.workspace }}\boost
-  
-    #- name: Restore boost cache
-    #  if: steps.cache-boost.outputs.cache-hit == 'true'
-    #  run: |
-    #      cd ${{ github.workspace }}\boost
-    #      git fetch origin boost-${{ env.BOOST_VERSION }}
-    #      git submodule update --init --recursive
-    #      git pull origin boost-${{ env.BOOST_VERSION }}
-    #      git reset --hard HEAD
-          
-    - name: Setup boost headers
-      run: |
-          cd ${{ github.workspace }}\boost
-          .\bootstrap.bat
-          .\b2 headers
-          
+          $ver = "${{ env.BOOST_VERSION }}"
+          $archive = "$env:RUNNER_TEMP\boost.tar.gz"
+          Invoke-WebRequest -Uri "https://github.com/boostorg/boost/releases/download/boost-$ver/boost-$ver-b2-nodocs.tar.gz" -OutFile $archive
+          New-Item -ItemType Directory -Force boost | Out-Null
+          # Headers + Boost.Filesystem sources (compiled by libtorrent-rasterbar-sys/build.rs)
+          & "$env:SystemRoot\System32\tar.exe" -xzf $archive -C boost --strip-components=1 "boost-$ver/boost" "boost-$ver/libs/filesystem"
+          if ($LASTEXITCODE -ne 0) { throw "tar failed with exit code $LASTEXITCODE" }
+          if (-not (Test-Path boost\boost\version.hpp)) { throw "boost/version.hpp missing after extraction" }
+          if (-not (Test-Path boost\libs\filesystem\src)) { throw "libs/filesystem/src missing after extraction" }
+
+    # Saved right away (not in a post-job step) so a later build failure doesn't lose it.
+    - name: Save Boost cache
+      if: steps.cache-boost.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v5
+      with:
+        path: boost
+        key: ${{ steps.cache-boost.outputs.cache-primary-key }}
+
     - name: Setup environment
       shell: pwsh
       run: |
@@ -98,3 +133,34 @@ jobs:
       with:
         name: Windows x64 Portable
         path: src-tauri/target/release/aniwari-rs.exe
+
+  # Restores (and so "touches") the caches the build job uses, so GitHub's
+  # 7-day eviction doesn't delete them between pushes. Never saves anything.
+  # Must compute the same keys as the build job: same toolchain, same lockfiles,
+  # same shared-key, same workflow env.
+  keep-cache-warm:
+    if: github.event_name == 'schedule'
+
+    runs-on: windows-2022
+
+    steps:
+    - uses: actions/checkout@v5
+      with:
+        submodules: recursive
+
+    - uses: dtolnay/rust-toolchain@master
+      with:
+        toolchain: ${{ env.RUST_TOOLCHAIN }}
+
+    - uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: "./src-tauri"
+        shared-key: windows-release
+        cache-all-crates: true
+        cache-workspace-crates: true
+        save-if: false
+
+    - uses: actions/cache/restore@v5
+      with:
+        path: boost
+        key: ${{ runner.os }}-boost-${{ env.BOOST_VERSION }}-v1
