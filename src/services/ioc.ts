@@ -15,7 +15,6 @@ injected(
   TOKENS.animeService,
   TOKENS.cacheService,
 );
-injected(MalService, TOKENS.storeService);
 injected(NyaaService, TOKENS.storeService);
 
 export const container = new Container();

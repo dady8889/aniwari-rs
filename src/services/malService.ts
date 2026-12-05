@@ -174,7 +174,7 @@ export class MalService {
    * Returns the synced episode count, or undefined when not logged in or
    * when offline mode is enabled.
    */
-  updateAnime(malId: number): Promise<MalUpdateResult | undefined> {
+  async updateAnime(malId: number): Promise<MalUpdateResult | undefined> {
     // offline mode skips the sync entirely; the local watch state stays the
     // source of truth and MAL is updated again on the next online watch
     if (await this.isOffline()) {
