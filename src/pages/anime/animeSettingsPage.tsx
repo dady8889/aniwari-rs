@@ -32,10 +32,10 @@ import { useCallback, useEffect, useState } from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { useAnimeStore } from "@/hooks/useAnimeStore";
 import { useGetAnime } from "@/hooks/useGetAnime";
+import { parseBatchSearchString } from "@/lib/searchString";
 
 const AnimeSettingsPage = () => {
   const storeService = useInjection(TOKENS.storeService);
-  const nyaaService = useInjection(TOKENS.nyaaService);
   const { animeId } = animeSettingsRoute.useParams();
   const { animeStore } = useAnimeStore(animeId);
   const { anime } = useGetAnime(animeId);
@@ -162,7 +162,7 @@ const AnimeSettingsPage = () => {
                 params={{ animeId }}
                 search={{
                   searchText: animeSetting.searchString
-                    ? nyaaService.parseBatchSearchString(
+                    ? parseBatchSearchString(
                         animeSetting.searchString,
                       )
                     : `${animeStore?.title}`,

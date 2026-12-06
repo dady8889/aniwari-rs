@@ -1,13 +1,13 @@
 use std::error::Error;
 
-#[derive(serde::Serialize)]
+#[derive(Debug, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ErrorKind {
     Generic,
     OperationCancelled,
 }
 
-#[derive(serde::Serialize)]
+#[derive(Debug, serde::Serialize)]
 pub struct AniwariError {
     message: String,
     cause: Option<String>,

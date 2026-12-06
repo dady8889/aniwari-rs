@@ -88,3 +88,52 @@ pub async fn remove_torrent_data(
 
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn accepts_a_file_name() {
+        assert_eq!(
+            validate_relative_path("Episode 01.mkv").unwrap(),
+            Path::new("Episode 01.mkv")
+        );
+    }
+
+    #[test]
+    fn accepts_a_nested_path() {
+        let path = validate_relative_path("Batch/Episode 01.mkv").unwrap();
+        assert_eq!(path, Path::new("Batch").join("Episode 01.mkv"));
+    }
+
+    #[test]
+    fn rejects_empty_and_blank_paths() {
+        // an empty path would resolve to the anime folder itself
+        assert!(validate_relative_path("").is_err());
+        assert!(validate_relative_path("   ").is_err());
+    }
+
+    #[test]
+    fn rejects_paths_that_climb_out_of_the_anime_folder() {
+        assert!(validate_relative_path("..").is_err());
+        assert!(validate_relative_path("../other anime").is_err());
+        assert!(validate_relative_path("Batch/../../x.mkv").is_err());
+    }
+
+    #[test]
+    fn rejects_current_dir_components() {
+        assert!(validate_relative_path(".").is_err());
+        assert!(validate_relative_path("./Episode 01.mkv").is_err());
+    }
+
+    #[test]
+    fn rejects_absolute_paths() {
+        assert!(validate_relative_path("/etc/passwd").is_err());
+        #[cfg(windows)]
+        {
+            assert!(validate_relative_path(r"C:\Videos\x.mkv").is_err());
+            assert!(validate_relative_path(r"\x.mkv").is_err());
+        }
+    }
+}

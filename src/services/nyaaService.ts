@@ -110,27 +110,6 @@ export class NyaaService {
     );
   }
 
-  parseBatchSearchString(searchString: string): string {
-    const additionRegex = /@(ep|EP)(?:\+(\d+))?/g;
-    return searchString.replace(additionRegex, "").replace(/\s+/g, " ").trim();
-  }
-
-  parseSearchString(searchString: string, episode: number): string {
-    const additionRegex = /@(ep|EP)(?:\+(\d+))?/g;
-    return searchString.replace(additionRegex, (_match, numberType, addStr) => {
-      let episodeIndex = episode;
-      if (addStr) {
-        episodeIndex += parseInt(addStr as string, 10);
-      }
-      if (numberType === "ep") {
-        return episodeIndex.toString().padStart(2, "0");
-      } else {
-        // 'EP'
-        return episodeIndex.toString();
-      }
-    });
-  }
-
   async search(
     query: string,
     options?: SearchOptions,

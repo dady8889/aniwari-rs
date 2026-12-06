@@ -20,6 +20,7 @@ import { useTorrentStatus } from "@/hooks/useTorrentStatus";
 import { useToast } from "@/hooks/useToast";
 import { useUserStore } from "@/hooks/useUserStore";
 import { resolveEpisodeCount } from "@/lib/offline";
+import { parseSearchString } from "@/lib/searchString";
 
 interface Episode {
   id: number;
@@ -30,7 +31,6 @@ interface Episode {
 const AnimeWatchDetailPage = () => {
   const { cardHeight, cardWidth } = useTvMode();
   const storeService = useInjection(TOKENS.storeService);
-  const nyaaService = useInjection(TOKENS.nyaaService);
   const torrentService = useInjection(TOKENS.torrentService);
   const malService = useInjection(TOKENS.malService);
   const { toast } = useToast();
@@ -410,7 +410,7 @@ const AnimeWatchDetailPage = () => {
                 title={episode.title_en}
                 searchText={
                   animeSetting.searchString &&
-                  nyaaService.parseSearchString(
+                  parseSearchString(
                     animeSetting.searchString,
                     episode.id,
                   )

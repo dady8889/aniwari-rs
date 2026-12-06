@@ -8,6 +8,8 @@
     "build": "tsc && bun run build.ts",
     "tauri": "tauri",
     "lint": "eslint src/",
+    "test": "bun test",
+    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
     "pack": "tauri build"
   },
   "dependencies": {

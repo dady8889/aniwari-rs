@@ -2,6 +2,7 @@ import { getVideoFolder } from "@/lib/tauri";
 import { LazyStore } from "@tauri-apps/plugin-store";
 import { AsyncResult } from "typescript-result";
 import type { AnimeApiProvider } from "./anime/types";
+import type { KeyValueBacking } from "./storeBacking";
 
 export interface FileMappingStore {
   file: string;
@@ -84,19 +85,24 @@ const KEYS = {
 } as const;
 
 export class StoreService {
-  private _store: LazyStore;
-  private _userStore: LazyStore;
+  private _store: KeyValueBacking;
+  private _userStore: KeyValueBacking;
 
   static getDefaultVaultPath(): AsyncResult<string, Error> {
     return getVideoFolder("Aniwari");
   }
 
-  constructor() {
-    this._store = new LazyStore("store.json", { autoSave: true, defaults: {} });
-    this._userStore = new LazyStore("user.json", {
-      autoSave: true,
-      defaults: {},
-    });
+  /**
+   * Persists into the Tauri store files by default; pass other backings (e.g.
+   * `MemoryBacking`) to use the store without Tauri.
+   */
+  constructor(backings?: { store: KeyValueBacking; user: KeyValueBacking }) {
+    this._store =
+      backings?.store ??
+      new LazyStore("store.json", { autoSave: true, defaults: {} });
+    this._userStore =
+      backings?.user ??
+      new LazyStore("user.json", { autoSave: true, defaults: {} });
   }
 
   async init(): Promise<StoreService> {

@@ -1,3 +1,6 @@
 # Tailwind CSS support for `bun index.html` dev server
 [serve.static]
 plugins = ["bun-plugin-tailwind"]
+
+[test]
+root = "src"
