@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 // Hook to dynamically calculate the number of columns based on the width of the container
 export const useColumns = (
   columnWidth: number,
-  sizeReference: React.RefObject<HTMLDivElement>
+  sizeReference: React.RefObject<HTMLDivElement | null>
 ) => {
   const [columns, setColumns] = useState(3);
 

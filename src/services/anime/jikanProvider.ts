@@ -4,11 +4,14 @@ import {
   AnimeEpisode,
   BASE_URL,
   JikanResponse,
+  loggingAfterResponse,
+  loggingBeforeError,
+  loggingBeforeRequest,
   SchedulesClient,
   SeasonsClient,
 } from "@tutkli/jikan-ts";
-import axios from "axios";
-import { tauriHttpAdapter } from "@/lib/tauriHttpAdapter";
+import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
+import ky from "ky";
 import type {
   AnimeInfo,
   AnimeProvider,
@@ -76,19 +79,28 @@ export class JikanProvider implements AnimeProvider {
   };
 
   constructor(baseUrl?: string) {
-    const axiosInstance = axios.create({
+    const enableLogging = process.env.NODE_ENV === "development";
+
+    // jikan-ts 3 uses ky; route its requests through the Tauri HTTP plugin
+    // (bypasses webview CORS), as the axios adapter did before.
+    const kyInstance = ky.create({
+      prefixUrl: baseUrl?.trim() || BASE_URL,
       timeout: 5000,
-      adapter: tauriHttpAdapter,
-      baseURL: baseUrl?.trim() || BASE_URL,
+      retry: 0,
+      fetch: tauriFetch,
       headers: {
         "Content-Type": "application/json",
       },
+      hooks: enableLogging
+        ? {
+            beforeRequest: [loggingBeforeRequest],
+            afterResponse: [loggingAfterResponse],
+            beforeError: [loggingBeforeError],
+          }
+        : {},
     });
 
-    const clientOptions = {
-      enableLogging: process.env.NODE_ENV === "development",
-      axiosInstance,
-    };
+    const clientOptions = { enableLogging, kyInstance };
 
     this._client = {
       anime: new AnimeClient(clientOptions),

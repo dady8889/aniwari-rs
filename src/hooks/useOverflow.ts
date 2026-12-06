@@ -1,6 +1,6 @@
 import { RefObject, useEffect, useState } from "react";
 
-export const useOverflow = (ref: RefObject<HTMLElement>) => {
+export const useOverflow = (ref: RefObject<HTMLElement | null>) => {
   const [isOverflowing, setIsOverflowing] = useState(false);
 
   useEffect(() => {

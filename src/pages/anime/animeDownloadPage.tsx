@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import { ConfirmNavButton } from "@/components/nav/confirmNavButton";
 import { FileInfoRow } from "@/components/fileInfoRow";
 import { FloatingNav } from "@/components/nav/floatingNav";

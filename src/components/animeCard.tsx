@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import { useTvMode } from "@/contexts/tvModeContext";
 import { cn } from "@/lib/utils";
 import { TOKENS } from "@/services/tokens";

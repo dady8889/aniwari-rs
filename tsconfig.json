@@ -20,6 +20,9 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
 
+    /* TS 6+ no longer auto-includes @types/*; bun types provide process.env etc. */
+    "types": ["bun"],
+
     "paths": {
       "@/*": ["./src/*"]
     }

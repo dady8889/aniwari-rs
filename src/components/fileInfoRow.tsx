@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import { useOverflow } from "@/hooks/useOverflow";
 import { memo, useMemo, useRef } from "react";
 import {

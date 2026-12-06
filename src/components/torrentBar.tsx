@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import { Torrent } from "@/services/nyaaService";
 import { ArrowDown, ArrowUp, Link, Star } from "lucide-react";
 import { Button } from "./ui/button";

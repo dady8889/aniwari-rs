@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useCallback } from "react";

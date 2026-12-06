@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import { useColumns } from "@/hooks/useColumns";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import React, { useCallback, useEffect, useRef } from "react";

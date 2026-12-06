@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import { Trash2 } from "lucide-react";
 import { FloatingNavButton } from "./floatingNavButton";
 

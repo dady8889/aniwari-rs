@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import { Link } from "lucide-react";
 import { FloatingNavButton } from "./floatingNavButton";
 import { openUrl } from "@tauri-apps/plugin-opener";
