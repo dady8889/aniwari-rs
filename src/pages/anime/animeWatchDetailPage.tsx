@@ -20,6 +20,7 @@ import { useTorrentStatus } from "@/hooks/useTorrentStatus";
 import { useToast } from "@/hooks/useToast";
 import { useUserStore } from "@/hooks/useUserStore";
 import { resolveEpisodeCount } from "@/lib/offline";
+import { cancelTorrentDownload } from "@/services/torrentCancel";
 import { parseSearchString } from "@/lib/searchString";
 
 interface Episode {
@@ -103,19 +104,27 @@ const AnimeWatchDetailPage = () => {
       if (!infoHash) {
         return;
       }
-      await cancelDownload(infoHash, true);
 
-      const batchEpisodes = (
-        await storeService.getEpisodesByInfoHash(infoHash)
-      ).filter((ep) => ep.state === "downloading");
-
-      for (const ep of batchEpisodes) {
-        ep.state = "prepared";
-        await storeService.setEpisode(ep);
+      // same policy as the torrent status row, but scoped to one Episode:
+      // a Batch torrent keeps the other Episodes' files
+      const result = await cancelTorrentDownload({
+        infoHash,
+        torrent: torrentStatus.find((t) => t.info_hash === infoHash),
+        scope: "episode",
+        storeService,
+        cancelDownload,
+      });
+      if (!result.ok) {
+        toast({
+          title: "Could not cancel the download.",
+          description: result.error.message,
+          variant: "destructive",
+        });
+        return;
       }
 
       const updatedList = [...actualEpisodeList];
-      for (const ep of batchEpisodes) {
+      for (const ep of result.value) {
         const idx = updatedList.findIndex((e) => e.id === ep.episodeId);
         if (idx >= 0) {
           updatedList[idx].episodeStore = ep;
@@ -123,7 +132,7 @@ const AnimeWatchDetailPage = () => {
       }
       setActualEpisodeList(updatedList);
     },
-    [actualEpisodeList, storeService, setActualEpisodeList],
+    [actualEpisodeList, storeService, setActualEpisodeList, torrentStatus, toast],
   );
 
   // best-effort MAL sync; failures must not block the local state change

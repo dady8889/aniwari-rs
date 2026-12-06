@@ -12,6 +12,8 @@ import { ChevronDown, ChevronRight, Pause, Play, Trash2 } from "lucide-react";
 import { TOKENS } from "@/services/tokens";
 import { useInjection } from "brandi-react";
 import { Progress } from "./ui/progress";
+import { cancelTorrentDownload } from "@/services/torrentCancel";
+import { useToast } from "@/hooks/useToast";
 
 const convertState = (status: TorrentState): string => {
   switch (status) {
@@ -52,6 +54,7 @@ export const TorrentStatusRow = ({
   onDelete?: () => void;
 }) => {
   const storeService = useInjection(TOKENS.storeService);
+  const { toast } = useToast();
   const containerRef = useRef<HTMLDivElement>(null);
   const { isOverflowing } = useOverflow(containerRef);
   const [pendingDelete, setPendingDelete] = useState(false);
@@ -60,34 +63,29 @@ export const TorrentStatusRow = ({
   const progressText = `${parseFloat((progress * 100.0).toFixed(1))} %`;
   const ratioText = `${seedRatio.toFixed(2)}`;
 
-  // only an unfinished download may lose its data. `state` and `progress` have
-  // to stay in the dependency list, otherwise the callback keeps the values
-  // captured when the row first rendered - a torrent that was downloading back
-  // then would get its completed files deleted. Torrents that are being checked
-  // are kept as well, their data is already on disk and the state says nothing
-  // about how complete it is.
+  // `state` and `progress` have to stay in the dependency list, otherwise the
+  // callback keeps the values captured when the row first rendered - a torrent
+  // that was downloading back then would get its completed files deleted.
   const handleDelete = useCallback(async () => {
-    const isComplete =
-      state == "seeding" || state == "finished" || progress >= 1;
-    const isChecking =
-      state == "checking_files" || state == "checking_resume_data";
-    const shouldDeleteFiles = !isComplete && !isChecking;
-
-    if (shouldDeleteFiles) {
-      const episodes = (
-        await storeService.getEpisodesByInfoHash(infoHash)
-      ).filter((ep) => ep.state == "downloading");
-      for (const episode of episodes) {
-        episode.state = "prepared";
-        await storeService.setEpisode(episode);
-      }
+    const result = await cancelTorrentDownload({
+      infoHash,
+      torrent: { state, progress },
+      scope: "torrent",
+      storeService,
+      cancelDownload,
+    });
+    if (!result.ok) {
+      toast({
+        title: "Could not cancel the download.",
+        description: result.error.message,
+        variant: "destructive",
+      });
+      return;
     }
-
-    await cancelDownload(infoHash, shouldDeleteFiles);
 
     setPendingDelete(true);
     onDelete?.();
-  }, [infoHash, storeService, state, progress, onDelete]);
+  }, [infoHash, storeService, state, progress, onDelete, toast]);
 
   const handlePause = useCallback(async () => {
     await pauseTorrent(infoHash);
