@@ -113,6 +113,7 @@ const BrowsePage = () => {
                 title={getTitle(anime, { type: userStore?.preferredTitleType })}
                 imageUrl={anime.imageUrl}
                 malId={anime.malId}
+                info={anime}
               />
             ) : (
               <AnimeCard className="invisible" />

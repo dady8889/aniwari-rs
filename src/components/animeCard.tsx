@@ -1,4 +1,4 @@
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 import { useTvMode } from "@/contexts/tvModeContext";
 import { cn } from "@/lib/utils";
 import { TOKENS } from "@/services/tokens";
@@ -6,9 +6,16 @@ import { Link } from "@tanstack/react-router";
 import { useInjection } from "brandi-react";
 import { Eye, EyeOff, Play, Settings, Trash2 } from "lucide-react";
 import { useCallback } from "react";
+import {
+  AnimeCardDetails,
+  AnimeCardMeta,
+  AnimeCardProgress,
+  type WatchProgress,
+} from "./animeCardInfo";
 import { LiquidProgress } from "./liquidProgress";
 import { Skeleton } from "./ui/skeleton";
 import { useCachedImage } from "@/hooks/useCachedImage";
+import type { AnimeInfo } from "@/services/anime/types";
 
 export const DEFAULT_ANIME_CARD_HEIGHT = 335;
 export const DEFAULT_ANIME_CARD_WIDTH = 225;
@@ -23,6 +30,28 @@ export const useCardSize = (): React.CSSProperties => {
   };
 };
 
+/**
+ * Holds everything inside of a card, whose rounded corners clip it. The opacity
+ * makes the browser draw the content as a whole before it is clipped. Otherwise
+ * every layer gets its own smoothed edge, and the dark cover shows as a thin
+ * line around the light buttons in the corners.
+ */
+export const CardContent = ({ children }: { children: ReactNode }) => (
+  <div className="absolute inset-0 opacity-[0.999]">{children}</div>
+);
+
+/** The cover, which comes a bit closer while the card is hovered or focused. */
+export const cardImageClassName =
+  "z-0 h-full w-full object-cover bg-primary transition-transform duration-300 ease-out motion-safe:group-hover:scale-105 motion-safe:group-focus-visible:scale-105 motion-safe:group-focus-within:scale-105";
+
+/** Darkens the cover of a hovered or focused card to show more on top of it. */
+export const cardOverlayClassName =
+  "absolute top-0 left-0 h-full w-full bg-primary/75 transition-opacity duration-200 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 group-focus-within:opacity-100";
+
+/** Makes room for the action in the bottom corner. */
+const yieldToActions =
+  "transition-opacity duration-200 group-hover:opacity-0 group-focus-within:opacity-0";
+
 export const AnimeCard = ({
   title,
   malId,
@@ -33,6 +62,9 @@ export const AnimeCard = ({
   onDelete,
   hidden,
   onToggleHidden,
+  info,
+  watchProgress,
+  hideDay,
 }: {
   title?: string;
   malId?: number;
@@ -44,6 +76,12 @@ export const AnimeCard = ({
   /** Whether the anime is hidden from the watchlist. */
   hidden?: boolean;
   onToggleHidden?: (malId: number) => void;
+  /** Metadata to show on the card, besides the title. */
+  info?: AnimeInfo;
+  /** Watched episodes, for anime in the watchlist. */
+  watchProgress?: WatchProgress;
+  /** Leaves out the airing day, where it is obvious. */
+  hideDay?: boolean;
 }) => {
   const cardSize = useCardSize();
   const storeService = useInjection(TOKENS.storeService);
@@ -64,51 +102,81 @@ export const AnimeCard = ({
       <Skeleton className={cn(className, "rounded-xl")} style={cardSize} />
     );
   }
+
+  const cardClassName = cn(
+    className,
+    "text-primary-foreground relative overflow-hidden rounded-xl group",
+  );
   const wrapper = (body: JSX.Element) =>
     watchable ? (
-      <div
-        className={cn(
-          className,
-          "text-primary-foreground relative overflow-hidden rounded-xl group",
-        )}
-        style={cardSize}
-      >
+      <div className={cardClassName} style={cardSize}>
         {body}
       </div>
     ) : (
       <Link
         to="/anime/$animeId"
         params={{ animeId: malId }}
-        className={cn(
-          className,
-          "text-primary-foreground relative overflow-hidden rounded-xl group",
-        )}
+        className={cardClassName}
         style={cardSize}
       >
         {body}
       </Link>
     );
+  const titleText = (
+    <p className="absolute items-center justify-center text-shadow-sm shadow-primary text-xl text-center z-1 top-0 left-0 right-0 px-5 mt-[100%] min-h-20 max-h-20 overflow-hidden line-clamp-3">
+      {title}
+    </p>
+  );
 
   return wrapper(
-    <>
-      <div className="absolute rounded-xl top-0 left-0 h-full w-full bg-linear-to-t from-primary via-transparent"></div>
-      <img
-        className="z-0 rounded-xl h-full w-full object-cover bg-primary"
-        src={imageSrc}
-      />
+    <CardContent>
+      <img className={cardImageClassName} src={imageSrc} />
+      <div className="absolute top-0 left-0 h-full w-full bg-linear-to-t from-primary via-primary/50 via-40% to-transparent to-75%"></div>
       {progress !== undefined && <LiquidProgress progress={progress} />}
-      <Link to="/anime/$animeId" params={{ animeId: malId }}>
-        <p className="absolute items-center justify-center text-shadow-sm shadow-primary text-xl text-center z-1 top-0 left-0 right-0 px-5 mt-[100%] min-h-20 max-h-20 overflow-hidden line-clamp-3">
-          {title}
-        </p>
-      </Link>
+      {watchable ? (
+        <Link to="/anime/$animeId" params={{ animeId: malId }}>
+          {titleText}
+        </Link>
+      ) : (
+        titleText
+      )}
+      <AnimeCardMeta
+        info={info}
+        progress={watchProgress}
+        hideDay={hideDay}
+        className={onToggleHidden && yieldToActions}
+      />
+      {watchProgress && (
+        <AnimeCardProgress
+          info={info}
+          progress={watchProgress}
+          className={onToggleHidden && yieldToActions}
+        />
+      )}
 
+      {!watchable && info && (
+        <div className={cardOverlayClassName}>
+          <AnimeCardDetails
+            info={info}
+            className="top-0 h-full max-h-[67%] justify-center"
+            tagsClassName="max-h-23"
+          />
+        </div>
+      )}
       {watchable && (
-        <div tabIndex={-1} className="absolute rounded-xl top-0 left-0 h-full w-full bg-primary/60 group-focus-within:opacity-100 group-hover:opacity-100 opacity-0">
+        <div tabIndex={-1} className={cardOverlayClassName}>
+          {info && (
+            <AnimeCardDetails
+              info={info}
+              progress={watchProgress}
+              className="top-[23%]"
+              tagsClassName="max-h-5"
+            />
+          )}
           <Link
             to="/anime/$animeId/settings"
             params={{ animeId: malId }}
-            className="cursor-pointer absolute top-0 left-0 bg-secondary h-20 w-20 rounded-tl-xl -m-px"
+            className="cursor-pointer absolute top-0 left-0 bg-secondary h-20 w-20 -m-px"
             style={{
               clipPath: "polygon(0 100%, 100% 0, 0 0)",
             }}
@@ -117,7 +185,7 @@ export const AnimeCard = ({
           </Link>
           <button
             onClick={handleDelete}
-            className="cursor-pointer absolute top-0 right-0 bg-secondary h-20 w-20 rounded-tr-xl -m-px"
+            className="cursor-pointer absolute top-0 right-0 bg-secondary h-20 w-20 -m-px"
             style={{
               clipPath: "polygon(100% 100%, 0 0, 100% 0)",
             }}
@@ -135,7 +203,7 @@ export const AnimeCard = ({
             <button
               onClick={() => onToggleHidden(malId)}
               aria-label={hidden ? "Show in watchlist" : "Hide from watchlist"}
-              className="cursor-pointer absolute z-2 bottom-0 right-0 bg-secondary h-20 w-20 rounded-br-xl -m-px"
+              className="cursor-pointer absolute z-2 bottom-0 right-0 bg-secondary h-20 w-20 -m-px"
               style={{
                 clipPath: "polygon(100% 0, 100% 100%, 0 100%)",
               }}
@@ -149,6 +217,6 @@ export const AnimeCard = ({
           )}
         </div>
       )}
-    </>,
+    </CardContent>,
   );
 };

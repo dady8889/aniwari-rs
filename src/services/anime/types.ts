@@ -9,6 +9,8 @@ export interface AnimeTitle {
   title: string;
 }
 
+export type AiringStatus = "upcoming" | "airing" | "finished";
+
 export interface AnimeInfo {
   malId: number;
   /** Link to the anime page on the provider's site (MAL, AniList). */
@@ -18,6 +20,10 @@ export interface AnimeInfo {
   synopsis?: string;
   /** Total number of episodes, if known. */
   episodes?: number;
+  /** Number of episodes that have aired, if the provider tells. */
+  airedEpisodes?: number;
+  /** Absent in data cached by versions that did not store it. */
+  status?: AiringStatus;
   season?: Season;
   year?: number;
   /** Weekday the show airs on, normalized to e.g. "Monday". */

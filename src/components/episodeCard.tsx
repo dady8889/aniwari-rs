@@ -1,5 +1,10 @@
 import { cn } from "@/lib/utils";
-import { useCardSize } from "./animeCard";
+import {
+  CardContent,
+  cardImageClassName,
+  cardOverlayClassName,
+  useCardSize,
+} from "./animeCard";
 import { LiquidProgress } from "./liquidProgress";
 import { Skeleton } from "./ui/skeleton";
 import { Link } from "@tanstack/react-router";
@@ -64,19 +69,88 @@ export const EpisodeCard = ({
       )}
       style={cardSize}
     >
-      <div
-        className={cn(
-          tintClass,
-          "absolute rounded-xl top-0 left-0 h-full w-full",
-        )}
-      ></div>
-      <img
-        className="z-0 rounded-xl h-full w-full object-cover bg-primary"
-        src={imageSrc}
-      />
-      <div tabIndex={-1} className="absolute z-1 rounded-xl top-0 left-0 h-full w-full bg-primary/60 group-focus-within:opacity-100 group-hover:opacity-100 opacity-0">
-        {state == "unset" && (
-          <>
+      <CardContent>
+        <img className={cardImageClassName} src={imageSrc} />
+        <div
+          className={cn(
+            tintClass,
+            "absolute top-0 left-0 h-full w-full",
+          )}
+        ></div>
+        <div tabIndex={-1} className={cn(cardOverlayClassName, "z-1 bg-primary/60")}>
+          {state == "unset" && (
+            <>
+              <Link
+                to="/anime/$animeId/search/{-$episodeId}"
+                params={{
+                  animeId: malId,
+                  episodeId: episode,
+                }}
+                search={{
+                  searchText,
+                }}
+                className="absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-16 w-16 transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
+              >
+                <Settings className="text-secondary-foreground m-auto h-8 w-8" />
+              </Link>
+              {onMarkWatched && (
+                <button
+                  onClick={onMarkWatched}
+                  className="cursor-pointer absolute top-0 left-0 bg-secondary h-20 w-20 -m-px"
+                  style={{
+                    clipPath: "polygon(0 100%, 100% 0, 0 0)",
+                  }}
+                >
+                  <Check className="absolute text-secondary-foreground top-1 left-1 m-1 h-8 w-8" />
+                </button>
+              )}
+            </>
+          )}
+          {state == "prepared" && magnetUri && (
+            <Link
+              to="/anime/$animeId/download/{-$episodeId}"
+              params={{
+                animeId: malId,
+                episodeId: episode,
+              }}
+              search={{
+                magnetUri,
+              }}
+              className="cursor-pointer absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-16 w-16 transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
+            >
+              <Download className="text-secondary-foreground m-auto h-8 w-8" />
+            </Link>
+          )}
+          {state == "downloading" && (
+            <button
+              onClick={onCancel}
+              className="cursor-pointer absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-16 w-16 transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
+            >
+              <X className="text-secondary-foreground m-auto h-8 w-8" />
+            </button>
+          )}
+          {(state == "pending" || state == "watched") && (
+            <>
+              {onPlay && (
+                <button
+                  onClick={onPlay}
+                  className="cursor-pointer absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-16 w-16 transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
+                >
+                  <Play className="text-secondary-foreground m-auto h-8 w-8" />
+                </button>
+              )}
+              <button
+                onClick={onDelete}
+                className="cursor-pointer absolute top-0 right-0 bg-secondary h-20 w-20 -m-px"
+                style={{
+                  clipPath: "polygon(100% 100%, 0 0, 100% 0)",
+                }}
+              >
+                <Trash2 className="absolute text-secondary-foreground top-1 right-1 m-1 h-8 w-8" />
+              </button>
+            </>
+          )}
+          {(state == "pending" || state == "prepared") && (
             <Link
               to="/anime/$animeId/search/{-$episodeId}"
               params={{
@@ -86,101 +160,31 @@ export const EpisodeCard = ({
               search={{
                 searchText,
               }}
-              className="absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-16 w-16 transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
-            >
-              <Settings className="text-secondary-foreground m-auto h-8 w-8" />
-            </Link>
-            {onMarkWatched && (
-              <button
-                onClick={onMarkWatched}
-                className="cursor-pointer absolute top-0 left-0 bg-secondary h-20 w-20 rounded-tl-xl -m-px"
-                style={{
-                  clipPath: "polygon(0 100%, 100% 0, 0 0)",
-                }}
-              >
-                <Check className="absolute text-secondary-foreground top-1 left-1 m-1 h-8 w-8" />
-              </button>
-            )}
-          </>
-        )}
-        {state == "prepared" && magnetUri && (
-          <Link
-            to="/anime/$animeId/download/{-$episodeId}"
-            params={{
-              animeId: malId,
-              episodeId: episode,
-            }}
-            search={{
-              magnetUri,
-            }}
-            className="cursor-pointer absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-16 w-16 transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
-          >
-            <Download className="text-secondary-foreground m-auto h-8 w-8" />
-          </Link>
-        )}
-        {state == "downloading" && (
-          <button
-            onClick={onCancel}
-            className="cursor-pointer absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-16 w-16 transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
-          >
-            <X className="text-secondary-foreground m-auto h-8 w-8" />
-          </button>
-        )}
-        {(state == "pending" || state == "watched") && (
-          <>
-            {onPlay && (
-              <button
-                onClick={onPlay}
-                className="cursor-pointer absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-16 w-16 transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
-              >
-                <Play className="text-secondary-foreground m-auto h-8 w-8" />
-              </button>
-            )}
-            <button
-              onClick={onDelete}
-              className="cursor-pointer absolute top-0 right-0 bg-secondary h-20 w-20 rounded-tr-xl -m-px"
+              className="cursor-pointer absolute top-0 left-0 bg-secondary h-20 w-20 -m-px"
               style={{
-                clipPath: "polygon(100% 100%, 0 0, 100% 0)",
+                clipPath: "polygon(0 100%, 100% 0, 0 0)",
               }}
             >
-              <Trash2 className="absolute text-secondary-foreground top-1 right-1 m-1 h-8 w-8" />
-            </button>
-          </>
-        )}
-        {(state == "pending" || state == "prepared") && (
-          <Link
-            to="/anime/$animeId/search/{-$episodeId}"
-            params={{
-              animeId: malId,
-              episodeId: episode,
-            }}
-            search={{
-              searchText,
-            }}
-            className="cursor-pointer absolute top-0 left-0 bg-secondary h-20 w-20 rounded-tl-xl -m-px"
-            style={{
-              clipPath: "polygon(0 100%, 100% 0, 0 0)",
-            }}
-          >
-            <Settings className="absolute text-secondary-foreground top-1 left-1 m-1 h-8 w-8" />
-          </Link>
-        )}
-      </div>
-      {progress !== undefined && <LiquidProgress progress={progress} />}
-      <p className="absolute text-shadow-sm shadow-primary text-xl text-center z-0 top-0 left-0 right-0 p-5">
-        EP {episode}
-      </p>
-      {title ? (
-        <p className="absolute text-shadow-sm shadow-primary text-xl text-center z-0 bottom-0 left-0 right-0 p-5">
-          {title}
+              <Settings className="absolute text-secondary-foreground top-1 left-1 m-1 h-8 w-8" />
+            </Link>
+          )}
+        </div>
+        {progress !== undefined && <LiquidProgress progress={progress} />}
+        <p className="absolute text-shadow-sm shadow-primary text-xl text-center z-0 top-0 left-0 right-0 p-5">
+          EP {episode}
         </p>
-      ) : (
-        isTitleLoading && (
-          <div className="absolute z-0 bottom-0 left-0 right-0 p-5">
-            <Skeleton className="mx-auto my-1 h-5 w-3/4 bg-primary-foreground/30" />
-          </div>
-        )
-      )}
+        {title ? (
+          <p className="absolute text-shadow-sm shadow-primary text-xl text-center z-0 bottom-0 left-0 right-0 p-5">
+            {title}
+          </p>
+        ) : (
+          isTitleLoading && (
+            <div className="absolute z-0 bottom-0 left-0 right-0 p-5">
+              <Skeleton className="mx-auto my-1 h-5 w-3/4 bg-primary-foreground/30" />
+            </div>
+          )
+        )}
+      </CardContent>
     </div>
   );
 };

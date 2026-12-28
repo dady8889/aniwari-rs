@@ -261,6 +261,11 @@ const WatchlistPage = () => {
     }
   }, [animeList, sortBy, sortOrder, getDisplayTitle, watchedCountMap, animeMetaMap]);
 
+  const episodeCountOverrides = useMemo(
+    () => new Map(settingsList.map((s) => [s.malId, s.episodeCountOverride])),
+    [settingsList],
+  );
+
   const completedIds = useMemo(
     () =>
       getCompletedIds(
@@ -403,6 +408,11 @@ const WatchlistPage = () => {
                   malId={anime.malId}
                   watchable={true}
                   progress={animeProgressMap.get(anime.malId)}
+                  info={animeMetaMap.get(anime.malId)}
+                  watchProgress={{
+                    watched: watchedCountMap.get(anime.malId) ?? 0,
+                    total: episodeCountOverrides.get(anime.malId),
+                  }}
                   onDelete={handleDelete}
                   hidden={isHidden(anime, completedIds.has(anime.malId))}
                   onToggleHidden={handleToggleHidden}

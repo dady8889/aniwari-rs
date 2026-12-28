@@ -2,6 +2,7 @@ import axios, { type AxiosInstance } from "axios";
 import { tauriHttpAdapter } from "@/lib/tauriHttpAdapter";
 import { KitsuClient } from "./kitsuClient";
 import type {
+  AiringStatus,
   AnimeInfo,
   AnimeProvider,
   AnimeTitle,
@@ -64,7 +65,11 @@ interface AniListMedia {
         isMediaSpoiler?: boolean | null;
       } | null)[]
     | null;
-  nextAiringEpisode?: { airingAt?: number | null } | null;
+  status?: string | null;
+  nextAiringEpisode?: {
+    airingAt?: number | null;
+    episode?: number | null;
+  } | null;
 }
 
 interface AniListPage {
@@ -96,7 +101,8 @@ const MEDIA_FIELDS = `
   startDate { year month day }
   genres
   tags { name rank isMediaSpoiler }
-  nextAiringEpisode { airingAt }
+  status
+  nextAiringEpisode { airingAt episode }
 `;
 
 const SEARCH_QUERY = `
@@ -189,6 +195,12 @@ function toBroadcastDay(media: AniListMedia): string | undefined {
   return undefined;
 }
 
+const STATUSES: Record<string, AiringStatus | undefined> = {
+  NOT_YET_RELEASED: "upcoming",
+  RELEASING: "airing",
+  FINISHED: "finished",
+};
+
 function toAnimeInfo(media: AniListMedia): AnimeInfo | undefined {
   if (!media.idMal) {
     return undefined;
@@ -227,6 +239,10 @@ function toAnimeInfo(media: AniListMedia): AnimeInfo | undefined {
     titles,
     synopsis: stripHtml(media.description),
     episodes: media.episodes ?? undefined,
+    airedEpisodes: media.nextAiringEpisode?.episode
+      ? media.nextAiringEpisode.episode - 1
+      : undefined,
+    status: STATUSES[media.status ?? ""],
     season: (media.season?.toLowerCase() as Season) ?? undefined,
     year: media.seasonYear ?? media.startDate?.year ?? undefined,
     broadcastDay: toBroadcastDay(media),

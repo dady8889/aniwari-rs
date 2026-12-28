@@ -71,6 +71,8 @@ const DayRow = ({
                     title={getTitle(anime, { type: preferredTitleType })}
                     imageUrl={anime.imageUrl}
                     malId={anime.malId}
+                    info={anime}
+                    hideDay
                   />
                 ))}
             {isFetchingMore &&

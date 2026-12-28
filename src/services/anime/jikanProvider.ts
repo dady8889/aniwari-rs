@@ -13,6 +13,7 @@ import {
 import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
 import ky from "ky";
 import type {
+  AiringStatus,
   AnimeInfo,
   AnimeProvider,
   EpisodeInfo,
@@ -31,6 +32,12 @@ export const DEFAULT_JIKAN_URL = "https://api.tenrai.org/v1";
 const normalizeBroadcastDay = (day?: string | null) =>
   day ? day.replace(/s$/i, "") : undefined;
 
+const STATUSES: Record<string, AiringStatus | undefined> = {
+  "Not yet aired": "upcoming",
+  "Currently Airing": "airing",
+  "Finished Airing": "finished",
+};
+
 function toAnimeInfo(anime: Anime): AnimeInfo {
   const titles = anime.titles?.length
     ? anime.titles
@@ -43,6 +50,7 @@ function toAnimeInfo(anime: Anime): AnimeInfo {
     titles,
     synopsis: anime.synopsis ?? undefined,
     episodes: anime.episodes ?? undefined,
+    status: STATUSES[anime.status ?? ""],
     season: anime.season ?? undefined,
     year: anime.year ?? undefined,
     broadcastDay: normalizeBroadcastDay(anime.broadcast?.day),
