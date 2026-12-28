@@ -2,7 +2,8 @@ import { Container, injected } from "brandi";
 import { AnimeService } from "./anime/animeService";
 import { DEFAULT_MAX_CONCURRENT_DOWNLOADS, StoreService } from "./storeService";
 import { NyaaService } from "./nyaaService";
-import { initSession, setSessionPaused } from "@/lib/tauri";
+import { checkEpisodeFiles, initSession, setSessionPaused } from "@/lib/tauri";
+import { EpisodeFileService } from "./episodeFileService";
 import { TorrentService } from "./torrentService";
 import { CacheService } from "./cacheService";
 import { MalService } from "./malService";
@@ -31,6 +32,16 @@ container
   .inSingletonScope();
 container.bind(TOKENS.cacheService).toInstance(CacheService).inSingletonScope();
 container.bind(TOKENS.malService).toInstance(MalService).inSingletonScope();
+container
+  .bind(TOKENS.episodeFileService)
+  .toInstance(
+    () =>
+      new EpisodeFileService(
+        container.get(TOKENS.storeService),
+        checkEpisodeFiles,
+      ),
+  )
+  .inSingletonScope();
 
 await container.get(TOKENS.cacheService).init();
 

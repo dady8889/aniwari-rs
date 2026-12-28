@@ -109,6 +109,8 @@ const AnimeMagnetSearchPage = () => {
 
         episode.torrentInfo = { title: torrent.title, magnetUri: torrent.magnetLink, infoHash: torrent.infoHash };
         episode.state = "prepared";
+        // the missing file belongs to the torrent that was used before
+        episode.missingState = undefined;
         setChosenInfoHash(torrent.infoHash);
 
         await storeService.setEpisode(episode);

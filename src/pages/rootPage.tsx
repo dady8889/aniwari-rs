@@ -2,11 +2,13 @@ import Navbar from "@/components/navbar";
 import { Toaster } from "@/components/ui/toaster";
 import { TvModeProvider } from "@/contexts/tvModeContext";
 import { useDownloadNotifications } from "@/hooks/useDownloadNotifications";
+import { useEpisodeFileCheck } from "@/hooks/useEpisodeFileCheck";
 import { Outlet } from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 
 const RootPage = () => {
   useDownloadNotifications();
+  useEpisodeFileCheck();
 
   return (
     <TvModeProvider>

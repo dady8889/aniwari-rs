@@ -36,6 +36,7 @@ import {
 import { DEFAULT_OFFLINE_EPISODE_COUNT } from "@/lib/offline";
 import {
   DEFAULT_MAX_CONCURRENT_DOWNLOADS,
+  isWatchedEpisode,
   UserStore,
 } from "@/services/storeService";
 import { DEFAULT_JIKAN_URL } from "@/services/anime/jikanProvider";
@@ -177,7 +178,7 @@ const SettingsPage = () => {
 
       const episodes = await storeService.getEpisodeList();
       const watched = episodes.filter(
-        (ep) => ep.state === "watched" && (ep.targetFile || ep.torrentInfo),
+        (ep) => isWatchedEpisode(ep) && (ep.targetFile || ep.torrentInfo),
       );
 
       const removedTorrents = new Set<string>();
@@ -198,7 +199,7 @@ const SettingsPage = () => {
           const sharedEpisodes = episodes.filter(
             (ep) => ep.torrentInfo?.infoHash === infoHash,
           );
-          if (!sharedEpisodes.every((ep) => ep.state === "watched")) {
+          if (!sharedEpisodes.every(isWatchedEpisode)) {
             skippedCount++;
             continue;
           }
@@ -246,6 +247,7 @@ const SettingsPage = () => {
 
         await storeService.setEpisode({
           ...episode,
+          state: "watched",
           targetFile: undefined,
           torrentInfo: undefined,
         });

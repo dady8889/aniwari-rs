@@ -573,23 +573,27 @@ export const cacheImage = async (
   );
 };
 
-export const checkEpisodeFile = async (
+/**
+ * Tells for each file whether it exists, or null if that is not known. Returns
+ * undefined when the vault is not available, which says nothing about the files.
+ */
+export const checkEpisodeFiles = async (
   vaultPath: string,
-  animeId: number,
-  animeTitle: string,
-  relativePath: string,
-): Promise<boolean> => {
-  return await invoke("check_episode_file", {
+  files: { malId: number; animeTitle: string; path: string }[],
+): Promise<(boolean | null)[] | undefined> => {
+  return await invoke("check_episode_files", {
     vault_path: vaultPath,
-    anime_id: animeId,
-    anime_title: sanitiseLength(animeTitle),
-    relative_path: relativePath,
+    files: files.map((file) => ({
+      anime_id: file.malId,
+      anime_title: sanitiseLength(file.animeTitle),
+      relative_path: file.path,
+    })),
   }).then(
-    (res) => res as boolean,
+    (res) => (res as (boolean | null)[] | null) ?? undefined,
     (err: AniwariError) => {
       void error(JSON.stringify(err));
       console.error(err);
-      return false;
+      return undefined;
     },
   );
 };

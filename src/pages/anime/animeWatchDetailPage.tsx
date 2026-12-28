@@ -15,7 +15,7 @@ import {
 } from "@/services/storeService";
 import { useInjection } from "brandi-react";
 import { useCallback, useEffect, useState } from "react";
-import { cancelDownload, checkEpisodeFile, openAnime, removeTorrentData } from "@/lib/tauri";
+import { cancelDownload, openAnime, removeTorrentData } from "@/lib/tauri";
 import { useTorrentStatus } from "@/hooks/useTorrentStatus";
 import { useToast } from "@/hooks/useToast";
 import { useUserStore } from "@/hooks/useUserStore";
@@ -33,6 +33,7 @@ const AnimeWatchDetailPage = () => {
   const storeService = useInjection(TOKENS.storeService);
   const torrentService = useInjection(TOKENS.torrentService);
   const malService = useInjection(TOKENS.malService);
+  const episodeFileService = useInjection(TOKENS.episodeFileService);
   const { toast } = useToast();
   const { animeId } = animeDetailWatchRoute.useParams();
   const navigate = animeDetailWatchRoute.useNavigate();
@@ -311,7 +312,10 @@ const AnimeWatchDetailPage = () => {
   useEffect(() => {
     let isStale = false;
 
-    void storeService.getAnimeEpisodes(animeId).then(async (storedEpisodes) => {
+    void (async () => {
+      await episodeFileService.check(animeId);
+      const storedEpisodes = await storeService.getAnimeEpisodes(animeId);
+
       // offline mode may know neither the fetched nor the overridden count,
       // so the list falls back to the episodes stored locally
       const animeEpisodeCount = Math.max(
@@ -327,9 +331,6 @@ const AnimeWatchDetailPage = () => {
         }),
       );
 
-      const vaultPath = (await storeService.getUserStore())?.vaultPath;
-      const animeStore = await storeService.getAnime(animeId);
-
       const allDataList = Array.from(
         { length: animeEpisodeCount },
         (_, idx): Episode => ({
@@ -340,31 +341,10 @@ const AnimeWatchDetailPage = () => {
         }),
       );
 
-      if (vaultPath && animeStore) {
-        for (const ep of allDataList) {
-          if (
-            ep.episodeStore?.targetFile &&
-            (ep.episodeStore.state === "watched" ||
-              ep.episodeStore.state === "pending")
-          ) {
-            const exists = await checkEpisodeFile(
-              vaultPath,
-              animeId,
-              animeStore.title,
-              ep.episodeStore.targetFile,
-            );
-            if (!exists) {
-              ep.episodeStore.state = "prepared";
-              await storeService.setEpisode(ep.episodeStore);
-            }
-          }
-        }
-      }
-
       if (!isStale) {
         setActualEpisodeList(allDataList);
       }
-    });
+    })();
 
     return () => {
       isStale = true;

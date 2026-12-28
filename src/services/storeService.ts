@@ -75,7 +75,16 @@ export interface EpisodeStore {
   searchString?: string;
   targetFile?: string;
   whenFinished?: Date;
+  /**
+   * State to return to once the missing file is back. Only set while the
+   * episode is `prepared` because its file has disappeared.
+   */
+  missingState?: "pending" | "watched";
 }
+
+/** Whether the episode is watched, even if its file is missing by now. */
+export const isWatchedEpisode = (episode: EpisodeStore) =>
+  episode.state === "watched" || episode.missingState === "watched";
 
 const KEYS = {
   ANIME_LIST: "animeList",
@@ -234,6 +243,11 @@ export class StoreService {
   }
 
   async setEpisode(episode: EpisodeStore): Promise<void> {
+    // e.g. downloading the episode again makes the missing file irrelevant
+    if (episode.state !== "prepared" && episode.missingState !== undefined) {
+      episode = { ...episode, missingState: undefined };
+    }
+
     const episodeList = await this.getEpisodeList();
     const episodeIndex = episodeList.findIndex(
       (ep) => ep.malId === episode.malId && ep.episodeId === episode.episodeId,
@@ -243,6 +257,20 @@ export class StoreService {
     } else {
       episodeList[episodeIndex] = episode;
       await this._store.set(KEYS.EPISODE_LIST, episodeList);
+    }
+  }
+
+  /**
+   * Updates the stored episodes in a single write, or in none if `update`
+   * returns every episode unchanged.
+   */
+  async updateEpisodes(
+    update: (episode: EpisodeStore) => EpisodeStore,
+  ): Promise<void> {
+    const episodeList = await this.getEpisodeList();
+    const nextList = episodeList.map(update);
+    if (nextList.some((episode, i) => episode !== episodeList[i])) {
+      await this._store.set(KEYS.EPISODE_LIST, nextList);
     }
   }
 

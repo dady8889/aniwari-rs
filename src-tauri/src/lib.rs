@@ -86,7 +86,7 @@ pub fn run() {
             commands::open_anime::open_anime,
             commands::pause_torrent::pause_torrent,
             commands::resume_torrent::resume_torrent,
-            commands::check_episode_file::check_episode_file,
+            commands::check_episode_files::check_episode_files,
             commands::set_file_priority::set_file_priority,
             commands::set_session_paused::set_session_paused,
             commands::cache_image::cache_image,

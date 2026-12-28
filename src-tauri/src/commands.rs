@@ -7,7 +7,7 @@ pub mod remove_torrent_data;
 pub mod open_anime;
 pub mod pause_torrent;
 pub mod resume_torrent;
-pub mod check_episode_file;
+pub mod check_episode_files;
 pub mod mal;
 pub mod set_file_priority;
 pub mod set_session_paused;
