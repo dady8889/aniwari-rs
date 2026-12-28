@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { getStoredTitle } from "@/lib/utils";
 import { TOKENS } from "@/services/tokens";
 import { AnimeListStore, AnimeSettingStore, EpisodeStore } from "@/services/storeService";
 import { useUserStore } from "@/hooks/useUserStore";
@@ -163,11 +164,13 @@ const WatchlistPage = () => {
   const getDisplayTitle = useCallback(
     (anime: AnimeListStore): string => {
       const setting = settingsList.find((s) => s.malId === anime.malId);
-      const type = setting?.preferredTitleType ?? userStore?.preferredTitleType;
-      if (type === "Custom" && setting?.customTitle) return setting.customTitle;
-      const variants = anime.titleVariants ?? fetchedVariants.get(anime.malId);
-      if (type && variants?.[type]) return variants[type];
-      return anime.title;
+      const titleVariants =
+        anime.titleVariants ?? fetchedVariants.get(anime.malId);
+      return getStoredTitle(
+        { ...anime, titleVariants },
+        setting,
+        userStore?.preferredTitleType,
+      );
     },
     [settingsList, userStore, fetchedVariants],
   );

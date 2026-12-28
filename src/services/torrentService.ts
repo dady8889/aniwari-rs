@@ -7,14 +7,25 @@ import { TOKENS } from "./tokens";
 export type TorrentStatusEventCallback = () => void;
 export type UnsubscribeFn = () => void;
 
+/** A torrent that has just finished downloading, with the Episodes it holds. */
+export interface FinishedDownload {
+  malId: number;
+  episodeIds: number[];
+}
+export type DownloadsFinishedCallback = (downloads: FinishedDownload[]) => void;
+
 export class TorrentService {
   _torrentStatusCache: TorrentStatusEvent[];
   _listeners: TorrentStatusEventCallback[];
+  _finishedListeners: DownloadsFinishedCallback[];
+  /** Torrents whose Episodes are being marked as downloaded right now. */
+  private _finishing = new Set<string>();
   _storeService: StoreService;
 
   constructor(storeService: StoreService) {
     this._torrentStatusCache = [];
     this._listeners = [];
+    this._finishedListeners = [];
     this._storeService = storeService;
 
     void listen<TorrentStatusEvent[]>(
@@ -26,22 +37,40 @@ export class TorrentService {
         const autoStopRatio = (await this._storeService.getUserStore())
           ?.maxSeedRatio;
 
+        const finished: FinishedDownload[] = [];
+
         // process episode state changes
         for (const event of nextStatus) {
-          if (event.state == "finished" || event.state == "seeding") {
-            const finishedEpisodes = (
-              await this._storeService.getEpisodeList()
-            ).filter(
-              (e) =>
-                e.torrentInfo?.infoHash === event.info_hash &&
-                e.state === "downloading",
-            );
-            // await writes one by one so they are all persisted before
-            // emit() below, and so concurrent setEpisode calls cannot
-            // overwrite each other's read-modify-write of the episode list
-            for (const episode of finishedEpisodes) {
-              episode.state = "pending";
-              await this._storeService.setEpisode(episode);
+          // the status arrives every second, so the next one can come while the
+          // episodes of a large batch are still being written
+          if (
+            (event.state == "finished" || event.state == "seeding") &&
+            !this._finishing.has(event.info_hash)
+          ) {
+            this._finishing.add(event.info_hash);
+            try {
+              const finishedEpisodes = (
+                await this._storeService.getEpisodeList()
+              ).filter(
+                (e) =>
+                  e.torrentInfo?.infoHash === event.info_hash &&
+                  e.state === "downloading",
+              );
+              // await writes one by one so they are all persisted before
+              // emit() below, and so concurrent setEpisode calls cannot
+              // overwrite each other's read-modify-write of the episode list
+              for (const episode of finishedEpisodes) {
+                episode.state = "pending";
+                await this._storeService.setEpisode(episode);
+              }
+              if (finishedEpisodes.length > 0) {
+                finished.push({
+                  malId: finishedEpisodes[0].malId,
+                  episodeIds: finishedEpisodes.map((e) => e.episodeId),
+                });
+              }
+            } finally {
+              this._finishing.delete(event.info_hash);
             }
           }
 
@@ -58,6 +87,9 @@ export class TorrentService {
 
         this._torrentStatusCache = nextStatus;
         this.emit();
+        if (finished.length > 0) {
+          this._finishedListeners.forEach((listener) => listener(finished));
+        }
       },
     );
   }
@@ -71,6 +103,15 @@ export class TorrentService {
 
     return () => {
       this._listeners = this._listeners.filter((f) => f !== cb);
+    };
+  }
+
+  /** Calls back with all the downloads that finished at the same time. */
+  onDownloadsFinished(cb: DownloadsFinishedCallback): UnsubscribeFn {
+    this._finishedListeners.push(cb);
+
+    return () => {
+      this._finishedListeners = this._finishedListeners.filter((f) => f !== cb);
     };
   }
 

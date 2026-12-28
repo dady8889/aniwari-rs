@@ -1,10 +1,13 @@
 import Navbar from "@/components/navbar";
 import { Toaster } from "@/components/ui/toaster";
 import { TvModeProvider } from "@/contexts/tvModeContext";
+import { useDownloadNotifications } from "@/hooks/useDownloadNotifications";
 import { Outlet } from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 
 const RootPage = () => {
+  useDownloadNotifications();
+
   return (
     <TvModeProvider>
       <main id="main" className="flex flex-col grow min-w-0 bg-primary/5">

@@ -1,4 +1,5 @@
 import { AnimeInfo } from "@/services/anime/types";
+import type { AnimeListStore, AnimeSettingStore } from "@/services/storeService";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
@@ -34,4 +35,15 @@ export const getTitle = (
     if (match) return match.title;
   }
   return anime.titles[0]?.title ?? "";
+};
+
+/** Title of an anime in the watchlist, as preferred by the user. */
+export const getStoredTitle = (
+  anime: AnimeListStore,
+  setting?: AnimeSettingStore,
+  defaultTitleType?: string,
+): string => {
+  const type = setting?.preferredTitleType ?? defaultTitleType;
+  if (type === "Custom" && setting?.customTitle) return setting.customTitle;
+  return (type && anime.titleVariants?.[type]) || anime.title;
 };
