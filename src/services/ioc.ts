@@ -20,7 +20,12 @@ injected(NyaaService, TOKENS.storeService);
 export const container = new Container();
 
 container.bind(TOKENS.animeService).toInstance(AnimeService).inSingletonScope();
-container.bind(TOKENS.storeService).toInstance(StoreService).inSingletonScope();
+// Bound through a function: Brandi rejects a class whose constructor declares a
+// parameter without an `injected` registration, even an optional one.
+container
+  .bind(TOKENS.storeService)
+  .toInstance(() => new StoreService())
+  .inSingletonScope();
 container.bind(TOKENS.nyaaService).toInstance(NyaaService).inSingletonScope();
 container
   .bind(TOKENS.torrentService)
