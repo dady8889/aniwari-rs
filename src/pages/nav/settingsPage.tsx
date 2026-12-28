@@ -38,6 +38,7 @@ import {
   DEFAULT_MAX_CONCURRENT_DOWNLOADS,
   UserStore,
 } from "@/services/storeService";
+import { DEFAULT_JIKAN_URL } from "@/services/anime/jikanProvider";
 import type { AnimeApiProvider } from "@/services/anime/types";
 import { TOKENS } from "@/services/tokens";
 import { useQueryClient } from "@tanstack/react-query";
@@ -517,7 +518,7 @@ const SettingsPage = () => {
             <SettingsRow
               title="Custom API URL"
               htmlFor="custom-api-url"
-              description="Overrides the base URL of the selected metadata provider, e.g. a self-hosted Jikan instance. Leave empty to use the official API."
+              description="Overrides the base URL of the selected metadata provider, e.g. a self-hosted Jikan instance. Leave empty to use the default API."
             >
               <Input
                 id="custom-api-url"
@@ -525,7 +526,7 @@ const SettingsPage = () => {
                 placeholder={
                   apiProvider === "anilist"
                     ? "https://graphql.anilist.co"
-                    : "https://api.jikan.moe/v4"
+                    : DEFAULT_JIKAN_URL
                 }
                 value={userStore?.apiCustomUrls?.[apiProvider] ?? ""}
                 onChange={(e) => setCustomApiUrl(e.target.value.trim())}

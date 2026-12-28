@@ -2,7 +2,6 @@ import {
   Anime,
   AnimeClient,
   AnimeEpisode,
-  BASE_URL,
   JikanResponse,
   loggingAfterResponse,
   loggingBeforeError,
@@ -20,6 +19,12 @@ import type {
   Season,
   SeasonListEntry,
 } from "./types";
+
+/**
+ * Tenrai, a public API that follows the Jikan v4 schema. The original
+ * api.jikan.moe is deprecated.
+ */
+export const DEFAULT_JIKAN_URL = "https://api.tenrai.org/v1";
 
 /** Normalize Jikan broadcast days ("Mondays") to weekday names ("Monday"). */
 const normalizeBroadcastDay = (day?: string | null) =>
@@ -69,8 +74,8 @@ function toAnimePage(response: JikanResponse<Anime[]>): Paginated<AnimeInfo> {
 }
 
 export class JikanProvider implements AnimeProvider {
-  /** Jikan allows ~3 requests per second; keep the pre-existing safety margin. */
-  readonly pageDelayMs = 400;
+  /** Tenrai allows 4 requests per second and 120 per minute. */
+  readonly pageDelayMs = 500;
 
   private _client: {
     anime: AnimeClient;
@@ -84,7 +89,7 @@ export class JikanProvider implements AnimeProvider {
     // jikan-ts 3 uses ky; route its requests through the Tauri HTTP plugin
     // (bypasses webview CORS), as the axios adapter did before.
     const kyInstance = ky.create({
-      prefixUrl: baseUrl?.trim() || BASE_URL,
+      prefixUrl: baseUrl?.trim() || DEFAULT_JIKAN_URL,
       timeout: 5000,
       retry: 0,
       fetch: tauriFetch,
