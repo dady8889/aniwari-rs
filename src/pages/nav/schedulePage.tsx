@@ -1,5 +1,6 @@
 import { AnimeCard } from "@/components/animeCard";
 import { ErrorEmpty } from "@/components/errorEmpty";
+import { ScrollChevrons } from "@/components/scrollChevrons";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -54,23 +55,27 @@ const DayRow = ({
   return (
     <div>
       <h2 className="text-lg font-semibold mb-3">{day}</h2>
-      <ScrollArea ref={dragRef}>
-        <div className="flex gap-5 pb-3">
-          {isLoading
-            ? Array.from({ length: 6 }).map((_, i) => <AnimeCard key={i} />)
-            : animeList.map((anime) => (
-                <AnimeCard
-                  key={anime.malId}
-                  title={getTitle(anime, { type: preferredTitleType })}
-                  imageUrl={anime.imageUrl}
-                  malId={anime.malId}
-                />
-              ))}
-          {isFetchingMore &&
-            Array.from({ length: 3 }).map((_, i) => <AnimeCard key={i} />)}
-        </div>
-        <ScrollBar orientation="horizontal" className="hidden" />
-      </ScrollArea>
+      <div className="relative isolate">
+        <ScrollArea ref={dragRef}>
+          <div className="flex gap-5 pb-3">
+            {isLoading
+              ? Array.from({ length: 6 }).map((_, i) => <AnimeCard key={i} />)
+              : animeList.map((anime) => (
+                  <AnimeCard
+                    key={anime.malId}
+                    title={getTitle(anime, { type: preferredTitleType })}
+                    imageUrl={anime.imageUrl}
+                    malId={anime.malId}
+                  />
+                ))}
+            {isFetchingMore &&
+              Array.from({ length: 3 }).map((_, i) => <AnimeCard key={i} />)}
+          </div>
+          <ScrollBar orientation="horizontal" className="hidden" />
+        </ScrollArea>
+        {/* Leaves out the bottom padding of the list */}
+        <ScrollChevrons scrollRef={dragRef} className="bottom-3" />
+      </div>
     </div>
   );
 };
