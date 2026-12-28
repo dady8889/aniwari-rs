@@ -1,3 +1,5 @@
+import { ClearNavButton } from "@/components/nav/clearNavButton";
+import { FloatingNav } from "@/components/nav/floatingNav";
 import { TorrentStatusRow } from "@/components/torrentStatusRow";
 import {
   Empty,
@@ -7,13 +9,63 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { useToast } from "@/hooks/useToast";
 import { useTorrentStatus } from "@/hooks/useTorrentStatus";
 import { useUserStore } from "@/hooks/useUserStore";
+import { cancelDownload } from "@/lib/tauri";
+import { TOKENS } from "@/services/tokens";
+import { clearDownloadedTorrents, isDownloaded } from "@/services/torrentCancel";
+import { useInjection } from "brandi-react";
 import { Coffee, WifiOff } from "lucide-react";
+import { useCallback, useState } from "react";
 
 const DownloadsPage = () => {
-  const { torrentStatus } = useTorrentStatus();
+  const storeService = useInjection(TOKENS.storeService);
+  const { toast } = useToast();
+  const { torrentStatus: reportedTorrents } = useTorrentStatus();
   const { offlineMode } = useUserStore();
+  const [isClearing, setIsClearing] = useState(false);
+  // the session reports its torrents once a second, so the cleared ones are
+  // hidden until the next report
+  const [cleared, setCleared] = useState<string[]>([]);
+
+  const torrentStatus = reportedTorrents.filter(
+    (torrent) => !(cleared.includes(torrent.info_hash) && isDownloaded(torrent)),
+  );
+
+  const handleClear = useCallback(async () => {
+    setIsClearing(true);
+    try {
+      const result = await clearDownloadedTorrents({
+        torrents: torrentStatus,
+        storeService,
+        cancelDownload,
+      });
+      setCleared((prev) => [...prev, ...result.cleared]);
+
+      if (result.errors.length > 0) {
+        toast({
+          title: `Could not clear ${result.errors.length} of the completed downloads.`,
+          description: result.errors[0].message,
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: `Cleared ${result.cleared.length} completed download(s).`,
+          description: "The downloaded files were kept.",
+        });
+      }
+    } catch (e) {
+      console.error(e);
+      toast({
+        title: "Could not clear the completed downloads.",
+        description: e instanceof Error ? e.message : undefined,
+        variant: "destructive",
+      });
+    } finally {
+      setIsClearing(false);
+    }
+  }, [torrentStatus, storeService, toast]);
 
   return (
     <>
@@ -39,6 +91,13 @@ const DownloadsPage = () => {
         </Empty>
       ) : (
         <div className="flex flex-col p-2 overflow-hidden flex-1">
+          <FloatingNav>
+            <ClearNavButton
+              title="Clear completed downloads (keeps the files)"
+              onClick={handleClear}
+              disabled={isClearing || !torrentStatus.some(isDownloaded)}
+            />
+          </FloatingNav>
           <ScrollArea className="h-full">
             <div className="flex flex-col">
               {torrentStatus.map((torrent) => (

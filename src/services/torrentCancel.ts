@@ -1,5 +1,5 @@
 import { Result } from "typescript-result";
-import type { TorrentState } from "@/lib/tauri";
+import type { TorrentState, TorrentStatusEvent } from "@/lib/tauri";
 import type { EpisodeState, EpisodeStore, StoreService } from "./storeService";
 
 /** The last reported status of a torrent in the session. */
@@ -87,4 +87,46 @@ export const cancelTorrentDownload = async ({
   }
 
   return Result.ok(changed);
+};
+
+/**
+ * Whether the session reports the torrent as done. Stricter than the check
+ * above: a torrent being checked reports the progress of the check, so its
+ * progress must not make it look downloaded.
+ */
+export const isDownloaded = ({ state }: Pick<TorrentSnapshot, "state">) =>
+  state === "finished" || state === "seeding";
+
+/**
+ * Drops every downloaded torrent from the session, keeping the files. Torrents
+ * still in progress are left alone, and one that the session refuses to drop
+ * does not stop the rest.
+ */
+export const clearDownloadedTorrents = async ({
+  torrents,
+  storeService,
+  cancelDownload,
+}: {
+  torrents: Pick<TorrentStatusEvent, "info_hash" | "state" | "progress">[];
+  storeService: StoreService;
+  cancelDownload: Parameters<typeof cancelTorrentDownload>[0]["cancelDownload"];
+}): Promise<{ cleared: string[]; errors: Error[] }> => {
+  const cleared: string[] = [];
+  const errors: Error[] = [];
+  // one by one: every cancel may rewrite the whole Episode list
+  for (const torrent of torrents.filter(isDownloaded)) {
+    const result = await cancelTorrentDownload({
+      infoHash: torrent.info_hash,
+      torrent,
+      scope: "torrent",
+      storeService,
+      cancelDownload,
+    });
+    if (result.ok) {
+      cleared.push(torrent.info_hash);
+    } else {
+      errors.push(result.error);
+    }
+  }
+  return { cleared, errors };
 };

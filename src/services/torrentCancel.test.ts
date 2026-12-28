@@ -3,7 +3,11 @@ import { Result } from "typescript-result";
 import type { TorrentState } from "@/lib/tauri";
 import { createInMemoryStoreService } from "./storeBacking";
 import type { EpisodeState, StoreService } from "./storeService";
-import { cancelTorrentDownload, type CancelScope } from "./torrentCancel";
+import {
+  cancelTorrentDownload,
+  clearDownloadedTorrents,
+  type CancelScope,
+} from "./torrentCancel";
 
 const HASH = "batchhash";
 
@@ -214,5 +218,68 @@ describe("Episode states after cancelling", () => {
 
     expect(result.ok).toBe(false);
     expect(await states(store)).toEqual(["downloading"]);
+  });
+});
+
+describe("clearing downloaded torrents (downloads page)", () => {
+  const torrent = (info_hash: string, state: TorrentState, progress = 1) => ({
+    info_hash,
+    state,
+    progress,
+  });
+
+  test("drops only the downloaded torrents and keeps their files", async () => {
+    const session = fakeSession();
+
+    const result = await clearDownloadedTorrents({
+      torrents: [
+        torrent("a", "seeding"),
+        torrent("b", "downloading", 0.4),
+        torrent("c", "finished"),
+        // the progress of the check, not of the download
+        torrent("d", "checking_files"),
+        torrent("e", "downloading_metadata", 0),
+      ],
+      storeService: createInMemoryStoreService(),
+      cancelDownload: session.cancelDownload,
+    });
+
+    expect(result).toEqual({ cleared: ["a", "c"], errors: [] });
+    expect(session.calls).toEqual([
+      { infoHash: "a", deleteFiles: false },
+      { infoHash: "c", deleteFiles: false },
+    ]);
+  });
+
+  test("Episodes stay playable", async () => {
+    const store = await storeWithEpisodes([
+      { episodeId: 1, state: "downloading" },
+      { episodeId: 2, state: "pending" },
+      { episodeId: 3, state: "watched" },
+    ]);
+
+    await clearDownloadedTorrents({
+      torrents: [torrent(HASH, "seeding")],
+      storeService: store,
+      cancelDownload: fakeSession().cancelDownload,
+    });
+
+    expect(await states(store)).toEqual(["pending", "pending", "watched"]);
+  });
+
+  test("a refused torrent does not stop the rest", async () => {
+    const result = await clearDownloadedTorrents({
+      torrents: [torrent("a", "seeding"), torrent("b", "seeding")],
+      storeService: createInMemoryStoreService(),
+      cancelDownload: (infoHash) =>
+        Promise.resolve(
+          infoHash === "a"
+            ? Result.error(new Error("session gone"))
+            : Result.ok(),
+        ),
+    });
+
+    expect(result.cleared).toEqual(["b"]);
+    expect(result.errors.map((e) => e.message)).toEqual(["session gone"]);
   });
 });
