@@ -174,7 +174,6 @@ const AnimeDetailPage = () => {
       malId: anime.malId,
       title: getTitle(anime),
       imageUrl: anime.imageUrl,
-      hidden: false,
       titleVariants: Object.fromEntries(
         anime.titles.map((t) => [t.type, t.title]),
       ),

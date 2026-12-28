@@ -12,7 +12,6 @@ const entry = (malId: number, rest: Partial<WatchlistEntry> = {}) => ({
   malId,
   title: `Anime ${malId}`,
   imageUrl: `https://cdn.myanimelist.net/images/anime/${malId}.jpg`,
-  hidden: false,
   watched: [],
   mappingType: "single" as const,
   ...rest,
@@ -35,7 +34,7 @@ describe("watchlist codes", () => {
   const full = entry(1, {
     title: "葬送のフリーレン",
     titleVariants: { English: "Frieren", Japanese: "葬送のフリーレン" },
-    hidden: true,
+    visibility: "hidden",
     watched: [1, 2, 3, 5],
     mappingType: "batch",
     searchString: "Frieren @ep 1080p",
@@ -45,11 +44,17 @@ describe("watchlist codes", () => {
   });
 
   test("survive a round trip", async () => {
-    const code = await encodeWatchlist([full, entry(2)]);
+    const code = await encodeWatchlist([
+      full,
+      entry(2),
+      entry(3, { visibility: "visible" }),
+    ]);
     expect(code).toMatch(/^aniwari1\.[\w-]+$/);
     const decoded = await decodeWatchlist(code);
     expect(decoded[0]).toEqual(full);
+    expect(decoded[2].visibility).toBe("visible");
     expect(decoded[1]).toMatchObject(entry(2));
+    expect(decoded[1].visibility).toBeUndefined();
   });
 
   test("may be broken into lines", async () => {
@@ -108,7 +113,7 @@ describe("importing into a store", () => {
       malId: 1,
       title: "Mine",
       imageUrl: "",
-      hidden: false,
+      visibility: "hidden",
     });
 
   test("an exported watchlist can be restored elsewhere", async () => {

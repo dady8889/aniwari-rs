@@ -40,6 +40,7 @@ export const magnetUriParser = <T>(search: T) =>
 export const watchlistSearchSchema = v.object({
   sortBy: v.optional(v.picklist(["name", "watched", "missing", "released"])),
   sortOrder: v.optional(v.picklist(["asc", "desc"])),
+  filter: v.optional(v.picklist(["visible", "completed", "hidden"])),
 });
 
 export type WatchlistSearch = v.InferOutput<typeof watchlistSearchSchema>;

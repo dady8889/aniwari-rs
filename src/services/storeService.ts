@@ -41,7 +41,8 @@ export interface AnimeListStore {
   malId: number;
   title: string;
   imageUrl: string;
-  hidden: boolean;
+  /** Set by the user; without it, the anime is hidden once it is completed. */
+  visibility?: "visible" | "hidden";
   titleVariants?: Record<string, string>;
 }
 
@@ -187,6 +188,17 @@ export class StoreService {
 
     animeList = animeList.filter((a) => a.malId !== malId);
     await this._store.set(KEYS.ANIME_LIST, animeList);
+  }
+
+  async setAnimeVisibility(
+    malId: number,
+    visibility: AnimeListStore["visibility"],
+  ): Promise<void> {
+    const animeList = await this.getAnimeList();
+    await this._store.set(
+      KEYS.ANIME_LIST,
+      animeList.map((a) => (a.malId === malId ? { ...a, visibility } : a)),
+    );
   }
 
   async getAnimeSettingsList(): Promise<AnimeSettingStore[]> {
@@ -378,11 +390,11 @@ export class StoreService {
       await this._store.set(KEYS.ANIME_LIST, [
         ...animeList,
         ...added.map(
-          ({ malId, title, imageUrl, hidden, titleVariants }): AnimeListStore => ({
+          ({ malId, title, imageUrl, visibility, titleVariants }): AnimeListStore => ({
             malId,
             title,
             imageUrl,
-            hidden,
+            visibility,
             titleVariants,
           }),
         ),

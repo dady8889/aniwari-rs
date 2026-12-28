@@ -9,7 +9,6 @@ describe("StoreService (in-memory backing)", () => {
       malId: 52991,
       title: "Sousou no Frieren",
       imageUrl: "https://example.invalid/frieren.jpg",
-      hidden: false,
     });
 
     expect((await store.getAnimeList()).map((a) => a.malId)).toEqual([52991]);

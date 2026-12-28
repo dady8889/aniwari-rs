@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { TOKENS } from "@/services/tokens";
 import { Link } from "@tanstack/react-router";
 import { useInjection } from "brandi-react";
-import { Play, Settings, Trash2 } from "lucide-react";
+import { Eye, EyeOff, Play, Settings, Trash2 } from "lucide-react";
 import { useCallback } from "react";
 import { LiquidProgress } from "./liquidProgress";
 import { Skeleton } from "./ui/skeleton";
@@ -31,6 +31,8 @@ export const AnimeCard = ({
   watchable,
   progress,
   onDelete,
+  hidden,
+  onToggleHidden,
 }: {
   title?: string;
   malId?: number;
@@ -39,6 +41,9 @@ export const AnimeCard = ({
   watchable?: boolean;
   progress?: number;
   onDelete?: (malId: number) => Promise<void>;
+  /** Whether the anime is hidden from the watchlist. */
+  hidden?: boolean;
+  onToggleHidden?: (malId: number) => void;
 }) => {
   const cardSize = useCardSize();
   const storeService = useInjection(TOKENS.storeService);
@@ -126,6 +131,22 @@ export const AnimeCard = ({
           >
             <Play className="text-secondary-foreground m-auto h-8 w-8" />
           </Link>
+          {onToggleHidden && (
+            <button
+              onClick={() => onToggleHidden(malId)}
+              aria-label={hidden ? "Show in watchlist" : "Hide from watchlist"}
+              className="cursor-pointer absolute z-2 bottom-0 right-0 bg-secondary h-20 w-20 rounded-br-xl -m-px"
+              style={{
+                clipPath: "polygon(100% 0, 100% 100%, 0 100%)",
+              }}
+            >
+              {hidden ? (
+                <Eye className="absolute text-secondary-foreground bottom-1 right-1 m-1 h-8 w-8" />
+              ) : (
+                <EyeOff className="absolute text-secondary-foreground bottom-1 right-1 m-1 h-8 w-8" />
+              )}
+            </button>
+          )}
         </div>
       )}
     </>,

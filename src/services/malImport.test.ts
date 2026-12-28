@@ -55,7 +55,6 @@ const createStore = async (
       malId,
       title: `Anime ${malId}`,
       imageUrl: "",
-      hidden: false,
     });
   }
   for (const episode of episodes) await store.setEpisode(episode);

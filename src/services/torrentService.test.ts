@@ -163,7 +163,6 @@ describe("getFinishedMessage", () => {
       malId: 1,
       title: "Sousou no Frieren",
       imageUrl: "",
-      hidden: false,
       titleVariants: { English: "Frieren" },
     });
     return store;

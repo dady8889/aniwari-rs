@@ -17,7 +17,6 @@ const setup = async (
       malId,
       title: `Anime ${malId}`,
       imageUrl: "",
-      hidden: false,
     });
   }
   for (const [i, episode] of episodes.entries()) {

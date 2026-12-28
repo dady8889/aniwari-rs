@@ -17,6 +17,13 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { getStoredTitle } from "@/lib/utils";
+import {
+  getCompletedIds,
+  getVisibility,
+  isHidden,
+  matchesFilter,
+  type WatchlistFilter,
+} from "@/lib/watchlistFilter";
 import { TOKENS } from "@/services/tokens";
 import { AnimeListStore, AnimeSettingStore, EpisodeStore } from "@/services/storeService";
 import { useUserStore } from "@/hooks/useUserStore";
@@ -24,7 +31,7 @@ import { useTorrentStatus } from "@/hooks/useTorrentStatus";
 import { useInjection } from "brandi-react";
 import { useQueries } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, Coffee } from "lucide-react";
+import { ArrowDown, ArrowUp, Coffee, EyeOff } from "lucide-react";
 import type { AnimeInfo } from "@/services/anime/types";
 import { watchlistRoute } from "@/routes/nav";
 import type { WatchlistSearch } from "@/routes/schema";
@@ -38,6 +45,32 @@ const SORT_OPTIONS: { value: SortBy; label: string }[] = [
   { value: "released", label: "Time Released" },
 ];
 
+const FILTER_OPTIONS: { value: WatchlistFilter; label: string }[] = [
+  { value: "visible", label: "No filter" },
+  { value: "completed", label: "Completed" },
+  { value: "hidden", label: "Hidden" },
+];
+
+const EMPTY_FILTER: Record<
+  WatchlistFilter,
+  { title: string; description: string }
+> = {
+  visible: {
+    title: "All your anime are hidden",
+    description:
+      "Completed anime are hidden automatically. Switch to Hidden to find them.",
+  },
+  completed: {
+    title: "No completed anime",
+    description: "Anime show up here once you have watched every episode.",
+  },
+  hidden: {
+    title: "No hidden anime",
+    description:
+      "Anime are hidden once you complete them, or when you hide them yourself.",
+  },
+};
+
 const WatchlistPage = () => {
   const { cardHeight, cardWidth } = useTvMode();
   const storeService = useInjection(TOKENS.storeService);
@@ -48,9 +81,14 @@ const WatchlistPage = () => {
   const [animeList, setAnimeList] = useState<AnimeListStore[]>([]);
   const [allEpisodes, setAllEpisodes] = useState<EpisodeStore[]>([]);
   const [settingsList, setSettingsList] = useState<AnimeSettingStore[]>([]);
-  // The sorting lives in the URL, so it survives navigating back to the page
+  // The sorting and the filter live in the URL, so they survive navigating back to
+  // the page
   const navigate = watchlistRoute.useNavigate();
-  const { sortBy = "name", sortOrder = "asc" } = watchlistRoute.useSearch();
+  const {
+    sortBy = "name",
+    sortOrder = "asc",
+    filter = "visible",
+  } = watchlistRoute.useSearch();
 
   useEffect(() => {
     void Promise.all([
@@ -79,6 +117,10 @@ const WatchlistPage = () => {
           animeService.getAnimeById(a.malId),
         );
       },
+      // until fresh data arrives, so that completed anime do not show up first
+      // and disappear again
+      placeholderData: () =>
+        cacheService.get<AnimeInfo>(["anime", provider, a.malId]),
       enabled: isLoaded,
       staleTime: 5 * 60 * 1000,
     })),
@@ -219,10 +261,44 @@ const WatchlistPage = () => {
     }
   }, [animeList, sortBy, sortOrder, getDisplayTitle, watchedCountMap, animeMetaMap]);
 
-  const updateSorting = useCallback(
-    (sorting: WatchlistSearch) => {
+  const completedIds = useMemo(
+    () =>
+      getCompletedIds(
+        animeList,
+        settingsList,
+        allEpisodes,
+        (malId) => animeMetaMap.get(malId)?.episodes,
+      ),
+    [animeList, settingsList, allEpisodes, animeMetaMap],
+  );
+
+  const shownAnimeList = useMemo(
+    () =>
+      sortedAnimeList.filter((anime) =>
+        matchesFilter(anime, completedIds.has(anime.malId), filter),
+      ),
+    [sortedAnimeList, completedIds, filter],
+  );
+
+  const handleToggleHidden = useCallback(
+    async (malId: number) => {
+      const anime = animeList.find((a) => a.malId === malId);
+      if (!anime) return;
+
+      const completed = completedIds.has(malId);
+      const visibility = getVisibility(!isHidden(anime, completed), completed);
+      await storeService.setAnimeVisibility(malId, visibility);
+      setAnimeList((prev) =>
+        prev.map((a) => (a.malId === malId ? { ...a, visibility } : a)),
+      );
+    },
+    [animeList, completedIds, storeService],
+  );
+
+  const updateSearch = useCallback(
+    (search: WatchlistSearch) => {
       void navigate({
-        search: (prev) => ({ ...prev, ...sorting }),
+        search: (prev) => ({ ...prev, ...search }),
         replace: true,
       });
     },
@@ -248,8 +324,25 @@ const WatchlistPage = () => {
         <div className="flex flex-col p-5 gap-4 overflow-hidden">
           <div className="flex justify-end items-center gap-2">
             <Select
+              value={filter}
+              onValueChange={(v) =>
+                updateSearch({ filter: v as WatchlistFilter })
+              }
+            >
+              <SelectTrigger className="w-36" aria-label="Filter">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {FILTER_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select
               value={sortBy}
-              onValueChange={(v) => updateSorting({ sortBy: v as SortBy })}
+              onValueChange={(v) => updateSearch({ sortBy: v as SortBy })}
             >
               <SelectTrigger className="w-52">
                 <SelectValue />
@@ -266,7 +359,7 @@ const WatchlistPage = () => {
               variant="outline"
               size="icon"
               onClick={() =>
-                updateSorting({
+                updateSearch({
                   sortOrder: sortOrder === "asc" ? "desc" : "asc",
                 })
               }
@@ -278,14 +371,27 @@ const WatchlistPage = () => {
               )}
             </Button>
           </div>
+          {shownAnimeList.length === 0 && (
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <EyeOff className="size-8" />
+                </EmptyMedia>
+                <EmptyTitle>{EMPTY_FILTER[filter].title}</EmptyTitle>
+                <EmptyDescription>
+                  {EMPTY_FILTER[filter].description}
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          )}
           <VirtualizedGrid
-            itemCount={sortedAnimeList.length}
+            itemCount={shownAnimeList.length}
             itemHeight={cardHeight}
             itemWidth={cardWidth}
             overscan={2}
             restoreScroll
             component={(_isLoader, itemIndex) => {
-              const anime = sortedAnimeList.at(itemIndex);
+              const anime = shownAnimeList.at(itemIndex);
               if (!anime) {
                 return <AnimeCard className="invisible" />;
               }
@@ -298,6 +404,8 @@ const WatchlistPage = () => {
                   watchable={true}
                   progress={animeProgressMap.get(anime.malId)}
                   onDelete={handleDelete}
+                  hidden={isHidden(anime, completedIds.has(anime.malId))}
+                  onToggleHidden={handleToggleHidden}
                 />
               );
             }}

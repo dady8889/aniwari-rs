@@ -18,7 +18,7 @@ export interface WatchlistEntry {
   malId: number;
   title: string;
   imageUrl: string;
-  hidden: boolean;
+  visibility?: "visible" | "hidden";
   titleVariants?: Record<string, string>;
   /** Ids of the watched episodes. */
   watched: number[];
@@ -64,8 +64,8 @@ const entrySchema = v.object({
   w: v.optional(v.pipe(v.string(), v.regex(/^\d+(-\d+)?(,\d+(-\d+)?)*$/))),
   /** title variants */
   v: v.optional(v.record(v.string(), v.string())),
-  /** hidden */
-  h: v.optional(v.literal(1)),
+  /** hidden (1) or shown (0) by the user */
+  h: v.optional(v.picklist([0, 1])),
   /** batch mode */
   b: v.optional(v.literal(1)),
   /** search string */
@@ -85,7 +85,7 @@ const pack = (entry: WatchlistEntry): v.InferInput<typeof entrySchema> => ({
   u: entry.imageUrl || undefined,
   w: toRanges(entry.watched) || undefined,
   v: entry.titleVariants,
-  h: entry.hidden ? 1 : undefined,
+  h: entry.visibility && (entry.visibility === "hidden" ? 1 : 0),
   b: entry.mappingType === "batch" ? 1 : undefined,
   s: entry.searchString,
   c: entry.episodeCountOverride,
@@ -97,7 +97,7 @@ const unpack = (e: v.InferOutput<typeof entrySchema>): WatchlistEntry => ({
   malId: e.i,
   title: e.t,
   imageUrl: e.u,
-  hidden: e.h === 1,
+  visibility: e.h === undefined ? undefined : e.h ? "hidden" : "visible",
   titleVariants: e.v,
   watched: fromRanges(e.w ?? ""),
   mappingType: e.b === 1 ? "batch" : "single",
