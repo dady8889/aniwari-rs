@@ -2,6 +2,7 @@ import { useTvMode } from "@/contexts/tvModeContext";
 import { EpisodeCard } from "@/components/episodeCard";
 import { ErrorEmpty } from "@/components/errorEmpty";
 import { FloatingNav } from "@/components/nav/floatingNav";
+import { OpenFolderNavButton } from "@/components/nav/openFolderNavButton";
 import { ReturnNavButton } from "@/components/nav/returnNavButton";
 import { VirtualizedGrid } from "@/components/virtualizedGrid";
 import { useGetAnime } from "@/hooks/useGetAnime";
@@ -376,6 +377,7 @@ const AnimeWatchDetailPage = () => {
             });
           }}
         />
+        <OpenFolderNavButton animeId={animeId} />
       </FloatingNav>
 
       <VirtualizedGrid

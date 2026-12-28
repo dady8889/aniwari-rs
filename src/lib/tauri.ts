@@ -263,6 +263,50 @@ export const openAnime = (
   return Result.fromAsyncCatching(promise);
 };
 
+/** Whether the anime has a folder in the vault; false if it is not known. */
+export const hasAnimeFolder = async (
+  vaultPath: string,
+  animeId: number,
+  animeTitle: string,
+): Promise<boolean> => {
+  return await invoke("has_anime_folder", {
+    vault_path: vaultPath,
+    anime_id: animeId,
+    anime_title: sanitiseLength(animeTitle),
+  }).then(
+    (res) => res as boolean,
+    (err: AniwariError) => {
+      void error(JSON.stringify(err));
+      console.error(err);
+      return false;
+    },
+  );
+};
+
+/** Resolves to false if the anime has no folder. */
+export const openAnimeFolder = (
+  vaultPath: string,
+  animeId: number,
+  animeTitle: string,
+): AsyncResult<boolean, Error> => {
+  const promise: Promise<boolean> = invoke("open_anime_folder", {
+    vault_path: vaultPath,
+    anime_id: animeId,
+    anime_title: sanitiseLength(animeTitle),
+  }).then(
+    (res) => res as boolean,
+    (err: AniwariError) => {
+      void error(JSON.stringify(err));
+      console.error(err);
+      throw new Error("Failed to open the anime folder.", {
+        cause: err,
+      });
+    },
+  );
+
+  return Result.fromAsyncCatching(promise);
+};
+
 export const pauseTorrent = (infoHash: string): AsyncResult<void, Error> => {
   const promise: Promise<void> = invoke("pause_torrent", {
     info_hash: infoHash,

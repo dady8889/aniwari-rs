@@ -84,6 +84,8 @@ pub fn run() {
             commands::remove_torrent_data::remove_torrent_data,
             commands::init_session::init_session,
             commands::open_anime::open_anime,
+            commands::open_anime_folder::has_anime_folder,
+            commands::open_anime_folder::open_anime_folder,
             commands::pause_torrent::pause_torrent,
             commands::resume_torrent::resume_torrent,
             commands::check_episode_files::check_episode_files,

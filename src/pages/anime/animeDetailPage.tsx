@@ -10,6 +10,7 @@ import { TOKENS } from "@/services/tokens";
 import { useInjection } from "brandi-react";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import type { AnimeInfo, EpisodeInfo } from "@/services/anime/types";
+import { OpenFolderNavButton } from "@/components/nav/openFolderNavButton";
 import { ReturnNavButton } from "@/components/nav/returnNavButton";
 import { FloatingNav } from "@/components/nav/floatingNav";
 import { useCardSize } from "@/components/animeCard";
@@ -221,6 +222,7 @@ const AnimeDetailPage = () => {
         ) : (
           <AddNavButton onClick={handleAddToList} />
         )}
+        {alreadyAdded && <OpenFolderNavButton animeId={animeId} />}
         <LinkNavButton link={anime?.url ?? ""} />
       </FloatingNav>
 
