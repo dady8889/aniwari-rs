@@ -9,6 +9,8 @@ use crate::{error::AniwariError, state::AppState, utils::generate_anime_download
 
 #[derive(serde::Serialize)]
 pub struct TorrentFileInfo {
+    /// Position of the file in the torrent.
+    index: usize,
     name: String,
     path: String,
     size: u64,
@@ -159,8 +161,9 @@ pub async fn execute_get_torrent_info(
                 session.remove_torrent(&found_torrent.info_hash, false);
             }
 
-            for file in &found_torrent.files {
+            for (index, file) in found_torrent.files.iter().enumerate() {
                 files.push(TorrentFileInfo {
+                    index,
                     name: file.file_name.clone(),
                     path: file.file_path.clone(),
                     size: file.file_size,

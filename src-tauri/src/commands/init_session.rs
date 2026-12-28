@@ -4,7 +4,7 @@ use std::{
     time::Duration,
 };
 
-use libtorrent_rasterbar_rs::{LTSession, SaveStateFlags, TorrentFlags};
+use libtorrent_rasterbar_rs::{DownloadPriority, LTSession, SaveStateFlags, TorrentFlags};
 use log::trace;
 use serde::Serialize;
 use tauri::{Emitter, EventTarget, Manager, Runtime, async_runtime};
@@ -20,6 +20,8 @@ use crate::{error::AniwariError, state::AppState};
 struct FileProgress {
     path: String,
     progress: f32,
+    /// 0 to 7, where 0 means that the file is skipped.
+    priority: u8,
 }
 
 #[derive(Clone, Serialize)]
@@ -133,16 +135,21 @@ pub async fn init_session<R: Runtime>(
                                 let handle = session.get_torrent_handle(&t.info_hash);
                                 let info = handle.get_torrent_info();
                                 let bytes_downloaded = handle.get_file_progress(false);
+                                let priorities = handle.get_file_priorities();
                                 info.files
                                     .iter()
                                     .zip(bytes_downloaded.iter())
-                                    .map(|(file, &downloaded)| FileProgress {
+                                    .enumerate()
+                                    .map(|(index, (file, &downloaded))| FileProgress {
                                         path: file.file_path.clone(),
                                         progress: if file.file_size > 0 {
                                             (downloaded as f32) / (file.file_size as f32)
                                         } else {
                                             1.0
                                         },
+                                        priority: priorities.get(index).copied().unwrap_or(
+                                            DownloadPriority::default_priority as u8,
+                                        ),
                                     })
                                     .collect()
                             } else {

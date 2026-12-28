@@ -11,7 +11,7 @@ import { Button } from "./ui/button";
 import { ChevronDown, ChevronRight, Pause, Play, Trash2 } from "lucide-react";
 import { TOKENS } from "@/services/tokens";
 import { useInjection } from "brandi-react";
-import { Progress } from "./ui/progress";
+import { TorrentFileRow } from "./torrentFileRow";
 import { cancelTorrentDownload } from "@/services/torrentCancel";
 import { useToast } from "@/hooks/useToast";
 
@@ -166,20 +166,15 @@ export const TorrentStatusRow = ({
       </div>
       {expanded && (
         <div className="flex flex-col gap-1 py-1 pl-10 pr-4">
-          {fileProgress.map((file) => (
-            <div
+          {fileProgress.map((file, index) => (
+            <TorrentFileRow
               key={file.path}
-              className="flex items-center gap-3 text-xs text-muted-foreground"
-            >
-              <span className="flex-1 truncate">{file.path}</span>
-              <Progress
-                className="w-24 h-1.5"
-                value={file.progress * 100}
-              />
-              <span className="min-w-12 text-right">
-                {parseFloat((file.progress * 100).toFixed(1))} %
-              </span>
-            </div>
+              infoHash={infoHash}
+              fileIndex={index}
+              file={file}
+              hasPriority={fileProgress.length > 1}
+              disabled={pendingDelete}
+            />
           ))}
         </div>
       )}

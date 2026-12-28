@@ -114,6 +114,47 @@ describe("TorrentService.onDownloadsFinished", () => {
   });
 });
 
+describe("skipped files", () => {
+  test("only Episodes with a complete file become ready", async () => {
+    const store = createInMemoryStoreService();
+    const torrentInfo = { title: "T", magnetUri: "magnet:?", infoHash: "a" };
+    for (const episodeId of [1, 2]) {
+      await store.setEpisode({
+        malId: 1,
+        episodeId,
+        state: "downloading",
+        torrentInfo,
+        targetFile: `${episodeId}.mkv`,
+      });
+    }
+    const finished: FinishedDownload[][] = [];
+    new TorrentService(store).onDownloadsFinished((d) => finished.push(d));
+    await settle();
+
+    await emit("torrent-status", [
+      {
+        info_hash: "a",
+        name: "a",
+        state: "finished",
+        progress: 1,
+        paused: false,
+        seed_ratio: 0,
+        file_progress: [
+          { path: "1.mkv", progress: 1, priority: 4 },
+          { path: "2.mkv", progress: 0.3, priority: 0 },
+        ],
+      },
+    ]);
+    await settle();
+
+    expect(finished).toEqual([[{ malId: 1, episodeIds: [1] }]]);
+    expect((await store.getAnimeEpisodes(1)).map((e) => e.state)).toEqual([
+      "pending",
+      "downloading",
+    ]);
+  });
+});
+
 describe("getFinishedMessage", () => {
   const createStore = async () => {
     const store = createInMemoryStoreService();

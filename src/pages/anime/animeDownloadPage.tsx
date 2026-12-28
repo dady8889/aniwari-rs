@@ -20,7 +20,9 @@ import { ErrorEmpty } from "@/components/errorEmpty";
 import { animeDownloadRoute } from "@/routes/anime";
 import { beginDownload } from "@/lib/tauri";
 import { useInjection } from "brandi-react";
+import { releaseIgnoredEpisodes } from "@/services/filePriority";
 import { TOKENS } from "@/services/tokens";
+import { useToast } from "@/hooks/useToast";
 import { useAnimeStore } from "@/hooks/useAnimeStore";
 import { useUserStore } from "@/hooks/useUserStore";
 import { AnimeSettingStore, FileMappingStore } from "@/services/storeService";
@@ -49,6 +51,7 @@ export const SpinnerEmpty = () => {
 
 const AnimeDownloadPage = (): JSX.Element => {
   const storeService = useInjection(TOKENS.storeService);
+  const { toast } = useToast();
   const navigate = animeDownloadRoute.useNavigate();
   const { magnetUri, isBatch } = animeDownloadRoute.useSearch();
   const { animeId, episodeId } = animeDownloadRoute.useParams();
@@ -155,7 +158,48 @@ const AnimeDownloadPage = (): JSX.Element => {
       return;
     }
 
+    // ignored files are not downloaded at all
+    const wantedPaths = fileMapping
+      .filter((m) => m.episode !== undefined && m.episode !== -1)
+      .map((m) => m.relativePath);
+    if (wantedPaths.length === 0) {
+      toast({
+        title: "Nothing to download.",
+        description: "Every file is ignored. Assign at least one to an episode.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const result = await beginDownload(
+      effectiveMagnetUri,
+      vaultPath,
+      animeId,
+      animeTitle,
+      {
+        wanted: itemList
+          .filter((f) => wantedPaths.includes(f.path))
+          .map((f) => f.index),
+        file_count: itemList.length,
+        skip_others: !!isBatch,
+      },
+    );
+    if (!result.ok) {
+      toast({
+        title: "Could not start the download.",
+        description: result.error.message,
+        variant: "destructive",
+      });
+      return;
+    }
+
     if (isBatch) {
+      await releaseIgnoredEpisodes({
+        infoHash: itemList[0].info_hash,
+        wantedPaths,
+        storeService,
+      });
+
       const batchTorrentInfo = animeSetting?.batchTorrentInfo;
 
       for (const mapping of fileMapping) {
@@ -188,7 +232,6 @@ const AnimeDownloadPage = (): JSX.Element => {
       }
     }
 
-    await beginDownload(effectiveMagnetUri, vaultPath, animeId, animeTitle);
     await navigate({
       to: "/anime/$animeId/watch",
     });
@@ -199,7 +242,9 @@ const AnimeDownloadPage = (): JSX.Element => {
     userStore,
     animeStore,
     fileMapping,
+    itemList,
     isBatch,
+    toast,
   ]);
 
   const episodeList = useMemo<number[]>(

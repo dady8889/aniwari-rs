@@ -9,5 +9,6 @@ pub mod pause_torrent;
 pub mod resume_torrent;
 pub mod check_episode_file;
 pub mod mal;
+pub mod set_file_priority;
 pub mod set_session_paused;
 pub mod cache_image;

@@ -14,6 +14,14 @@ export interface FinishedDownload {
 }
 export type DownloadsFinishedCallback = (downloads: FinishedDownload[]) => void;
 
+/**
+ * A torrent also counts as finished when the missing files are skipped, so the
+ * file has to be checked too. A file that the torrent does not report is
+ * assumed to be there.
+ */
+const isFileComplete = (torrent: TorrentStatusEvent, path?: string) =>
+  (torrent.file_progress.find((f) => f.path === path)?.progress ?? 1) >= 1;
+
 export class TorrentService {
   _torrentStatusCache: TorrentStatusEvent[];
   _listeners: TorrentStatusEventCallback[];
@@ -54,7 +62,8 @@ export class TorrentService {
               ).filter(
                 (e) =>
                   e.torrentInfo?.infoHash === event.info_hash &&
-                  e.state === "downloading",
+                  e.state === "downloading" &&
+                  isFileComplete(event, e.targetFile),
               );
               // await writes one by one so they are all persisted before
               // emit() below, and so concurrent setEpisode calls cannot

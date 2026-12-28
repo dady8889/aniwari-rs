@@ -18,6 +18,8 @@ export type TorrentState =
 export interface FileProgressEvent {
   path: string;
   progress: number;
+  /** libtorrent's 0 to 7, where 0 means that the file is skipped. */
+  priority: number;
 }
 
 export interface TorrentStatusEvent {
@@ -31,6 +33,8 @@ export interface TorrentStatusEvent {
 }
 
 export interface TorrentFileInfo {
+  /** Position of the file in the torrent; the list may be sorted otherwise. */
+  index: number;
   name: string;
   path: string;
   size: number;
@@ -121,17 +125,31 @@ export const getVideoFolder = (
   return Result.fromAsyncCatching(promise);
 };
 
+export interface FileSelection {
+  /** Indexes of the files to download; the others are skipped. */
+  wanted: number[];
+  /** Number of files in the torrent. */
+  file_count: number;
+  /**
+   * Whether to also skip the other files of a torrent that is already being
+   * downloaded. They may belong to other Episodes, so only a Batch does it.
+   */
+  skip_others: boolean;
+}
+
 export const beginDownload = (
   magnetUri: string,
   vaultPath: string,
   animeId: number,
   animeTitle: string,
+  files: FileSelection,
 ): AsyncResult<void, Error> => {
   const promise: Promise<void> = invoke("begin_download", {
     magnet_uri: magnetUri,
     vault_path: vaultPath,
     anime_id: animeId,
     anime_title: sanitiseLength(animeTitle),
+    files,
   }).then(undefined, (err: AniwariError) => {
     void error(JSON.stringify(err));
     console.error(err);
@@ -266,6 +284,27 @@ export const resumeTorrent = (infoHash: string): AsyncResult<void, Error> => {
     void error(JSON.stringify(err));
     console.error(err);
     throw new Error("Failed to resume torrent.", {
+      cause: err,
+    });
+  });
+
+  return Result.fromAsyncCatching(promise);
+};
+
+/** `fileIndex` is the position of the file in the torrent's `file_progress`. */
+export const setFilePriority = (
+  infoHash: string,
+  fileIndex: number,
+  priority: number,
+): AsyncResult<void, Error> => {
+  const promise: Promise<void> = invoke("set_file_priority", {
+    info_hash: infoHash,
+    file_index: fileIndex,
+    priority,
+  }).then(undefined, (err: AniwariError) => {
+    void error(JSON.stringify(err));
+    console.error(err);
+    throw new Error("Failed to set the file priority.", {
       cause: err,
     });
   });
