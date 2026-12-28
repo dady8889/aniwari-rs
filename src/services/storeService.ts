@@ -84,6 +84,30 @@ const KEYS = {
   USER: "user",
 } as const;
 
+/**
+ * Marks an episode as (un)watched. The state also tracks the download, so an
+ * episode that is downloading, or whose file is gone, keeps its state.
+ */
+const withWatched = (episode: EpisodeStore, watched: boolean): EpisodeStore => {
+  if (watched) {
+    return {
+      ...episode,
+      state:
+        episode.state === "unset" || episode.state === "pending"
+          ? "watched"
+          : episode.state,
+      whenFinished: episode.whenFinished ?? new Date(),
+    };
+  }
+
+  let state = episode.state;
+  if (state === "watched") {
+    if (episode.targetFile) state = "pending";
+    else state = episode.torrentInfo ? "prepared" : "unset";
+  }
+  return { ...episode, state, whenFinished: undefined };
+};
+
 export class StoreService {
   private _store: KeyValueBacking;
   private _userStore: KeyValueBacking;
@@ -220,6 +244,44 @@ export class StoreService {
       episodeList[episodeIndex] = episode;
       await this._store.set(KEYS.EPISODE_LIST, episodeList);
     }
+  }
+
+  /**
+   * Overwrites the watched progress of the given anime (MAL id to watched
+   * count): episodes 1 to count become watched, all the others unwatched.
+   * Downloads are left alone. Returns how many anime were changed.
+   */
+  async setWatchedCounts(counts: Map<number, number>): Promise<number> {
+    const episodeList = await this.getEpisodeList();
+    const changed = new Set<number>();
+    const stored = new Map<number, Set<number>>();
+
+    const nextList = episodeList.map((episode) => {
+      const count = counts.get(episode.malId);
+      if (count === undefined) return episode;
+
+      const episodeIds = stored.get(episode.malId) ?? new Set<number>();
+      episodeIds.add(episode.episodeId);
+      stored.set(episode.malId, episodeIds);
+
+      const watched = episode.episodeId <= count;
+      if (watched !== !!episode.whenFinished) {
+        changed.add(episode.malId);
+      }
+      return withWatched(episode, watched);
+    });
+
+    for (const [malId, count] of counts) {
+      for (let episodeId = 1; episodeId <= count; episodeId++) {
+        if (stored.get(malId)?.has(episodeId)) continue;
+        changed.add(malId);
+        nextList.push(withWatched({ state: "unset", malId, episodeId }, true));
+      }
+    }
+
+    // a single write, since every set persists the whole episode list
+    await this._store.set(KEYS.EPISODE_LIST, nextList);
+    return changed.size;
   }
 
   async getUserStore(): Promise<UserStore | undefined> {

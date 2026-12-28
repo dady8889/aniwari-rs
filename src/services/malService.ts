@@ -31,6 +31,13 @@ export interface MalUpdateResult {
   updated: boolean;
 }
 
+export interface MalImportResult {
+  /** Locally stored anime that are also on the MAL list. */
+  matched: number;
+  /** Matched anime whose local progress differed from MAL. */
+  changed: number;
+}
+
 export class MalService {
   private _pendingUpdates = new Map<
     number,
@@ -157,6 +164,63 @@ export class MalService {
       status,
       offset,
     ).getOrThrow();
+  }
+
+  /** Loads every page of the user's MAL list, regardless of the status. */
+  private async getFullAnimeList(): Promise<Map<number, MalAnimeEntry>> {
+    const entries = new Map<number, MalAnimeEntry>();
+    let offset = 0;
+    for (;;) {
+      const page = await this.getAnimeList(MAL_ANIME_STATE.Any, offset);
+      const previousSize = entries.size;
+      for (const entry of page) {
+        entries.set(entry.anime_id, entry);
+      }
+      // also stops when MAL keeps repeating the same page
+      if (entries.size === previousSize) {
+        return entries;
+      }
+      offset += page.length;
+    }
+  }
+
+  /**
+   * Overwrites the watched episodes of the locally stored anime with the
+   * counts from the user's MAL list, even when the local count is higher.
+   * Anime that are only stored locally or only on MAL are left alone.
+   */
+  async importWatchedCounts(): Promise<MalImportResult> {
+    if (await this.isOffline()) {
+      throw new OfflineError("The MyAnimeList import");
+    }
+    if (!(await this.isLoggedIn())) {
+      throw new Error("Not logged in to MyAnimeList.");
+    }
+
+    // let running updates reach MAL first, otherwise an episode watched just
+    // now would be reverted
+    await Promise.allSettled(this._pendingUpdates.values());
+
+    let entries: Map<number, MalAnimeEntry>;
+    try {
+      entries = await this.getFullAnimeList();
+    } catch {
+      // refreshing throws a readable error when the session has expired,
+      // otherwise retry once with the refreshed session
+      await this.refreshSession();
+      entries = await this.getFullAnimeList();
+    }
+
+    const counts = new Map<number, number>();
+    for (const { malId } of await this._storeService.getAnimeList()) {
+      const entry = entries.get(malId);
+      if (entry) {
+        counts.set(malId, entry.num_watched_episodes);
+      }
+    }
+
+    const changed = await this._storeService.setWatchedCounts(counts);
+    return { matched: counts.size, changed };
   }
 
   /**

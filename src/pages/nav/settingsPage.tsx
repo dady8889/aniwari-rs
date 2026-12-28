@@ -45,7 +45,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useInjection } from "brandi-react";
 import { USER_STORE_QUERY_KEY } from "@/hooks/useUserStore";
 import { useToast } from "@/hooks/useToast";
-import { LogIn, LogOut, Trash2 } from "lucide-react";
+import { Download, LogIn, LogOut, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useDebouncedCallback } from "use-debounce";
 
@@ -303,6 +303,29 @@ const SettingsPage = () => {
         variant: "destructive",
       });
     } finally {
+      setMalBusy(false);
+    }
+  }, [malService, storeService, queryClient, toast]);
+
+  const handleMalImport = useCallback(async () => {
+    setMalBusy(true);
+    try {
+      const { matched, changed } = await malService.importWatchedCounts();
+      void queryClient.invalidateQueries({ queryKey: ["watchedCount"] });
+      toast({
+        title: `Imported the progress of ${changed} anime from MyAnimeList.`,
+        description: `${matched} anime in your watchlist were found on MyAnimeList, ${matched - changed} already matched.`,
+      });
+    } catch (e) {
+      console.error(e);
+      toast({
+        title: "Could not import the progress from MyAnimeList.",
+        description: e instanceof Error ? e.message : undefined,
+        variant: "destructive",
+      });
+    } finally {
+      // the import may have refreshed the stored session
+      setUserStore(await storeService.getUserStore());
       setMalBusy(false);
     }
   }, [malService, storeService, queryClient, toast]);
@@ -571,6 +594,50 @@ const SettingsPage = () => {
                 </Button>
               )}
             </SettingsRow>
+            {userStore?.malUsername && (
+              <SettingsRow
+                title="Import watched episodes"
+                description="Loads the watched episode counts from MyAnimeList for the anime in your watchlist, replacing the progress stored in Aniwari."
+              >
+                {userStore.offlineMode ? (
+                  <p className="text-sm text-muted-foreground">
+                    Unavailable in offline mode.
+                  </p>
+                ) : (
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button
+                        className="cursor-pointer"
+                        variant="outline"
+                        disabled={malBusy}
+                      >
+                        <Download />
+                        Import
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>
+                          Replace your local progress?
+                        </AlertDialogTitle>
+                        <AlertDialogDescription>
+                          The watched episodes of every anime that is also on
+                          your MyAnimeList will be overwritten, even if you have
+                          watched more episodes in Aniwari. Downloaded files are
+                          kept. This action cannot be undone.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleMalImport}>
+                          Import
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                )}
+              </SettingsRow>
+            )}
           </SettingsSection>
 
           <SettingsSection title="Display">
