@@ -1,4 +1,4 @@
-use log::trace;
+use log::info;
 use tauri::State;
 use tokio::sync::Mutex;
 
@@ -19,7 +19,7 @@ pub async fn cancel_download(
 
     session.remove_torrent(&info_hash, delete_files);
 
-    trace!(
+    info!(
         "cancel_download: cancelled torrent={}, delete_files={}",
         &info_hash, delete_files
     );

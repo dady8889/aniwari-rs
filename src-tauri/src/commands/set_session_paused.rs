@@ -1,4 +1,4 @@
-use log::trace;
+use log::info;
 use tauri::State;
 use tokio::sync::Mutex;
 
@@ -24,7 +24,7 @@ pub async fn set_session_paused(
         session.resume();
     }
 
-    trace!("set_session_paused: paused={}", paused);
+    info!("set_session_paused: paused={}", paused);
 
     Ok(())
 }

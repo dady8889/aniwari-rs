@@ -1,7 +1,7 @@
 use std::io::ErrorKind;
 use std::path::{Component, Path, PathBuf};
 
-use log::trace;
+use log::info;
 use tauri::State;
 use tokio::sync::Mutex;
 
@@ -80,7 +80,7 @@ pub async fn remove_torrent_data(
         }
     }
 
-    trace!(
+    info!(
         "remove_torrent_data: removed data of torrent={}, path={}",
         &info_hash,
         &path.to_string_lossy()

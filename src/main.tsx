@@ -1,3 +1,5 @@
+// has to come first, to also log errors of the other modules
+import "./lib/logForwarding";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import "./main.css";

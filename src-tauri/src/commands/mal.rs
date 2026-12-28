@@ -1,4 +1,4 @@
-use log::{debug, trace};
+use log::debug;
 use serde::{Deserialize, Serialize};
 use tauri::webview::PageLoadEvent;
 use tauri::{Manager, Runtime, Url, WebviewUrl, WebviewWindowBuilder};
@@ -239,11 +239,11 @@ pub async fn mal_login<R: Runtime>(
 
     let _ = window.close();
 
-    trace!("mal_login: captured session cookie, fetching session info");
+    debug!("mal_login: captured session cookie, fetching session info");
 
     let (csrf_token, username) = fetch_session_info(&session_id).await?;
 
-    debug!("mal_login: logged in as {}", username);
+    debug!("mal_login: logged in");
 
     Ok(MalCredentials {
         mal_session_id: session_id,
@@ -258,7 +258,7 @@ pub async fn mal_login<R: Runtime>(
 pub async fn mal_refresh_session(session_id: String) -> Result<MalSessionInfo, AniwariError> {
     let (csrf_token, username) = fetch_session_info(&session_id).await?;
 
-    debug!("mal_refresh_session: refreshed session for {}", username);
+    debug!("mal_refresh_session: refreshed session");
 
     Ok(MalSessionInfo {
         csrf_token,
@@ -312,10 +312,11 @@ pub async fn mal_get_anime_list(
         offset
     );
 
+    // the address contains the username, which must not end up in the log
     let response = with_mal_headers(client.get(&url), &session_id, &get_load_url(&username))
         .send()
         .await
-        .map_err(|err| AniwariError::new("Failed to fetch the anime list.").with_cause(&err))?;
+        .map_err(|err| AniwariError::new("Failed to fetch the anime list.").with_cause(&err.without_url()))?;
 
     debug!(
         "mal_get_anime_list: request ended with code {}",
@@ -325,7 +326,7 @@ pub async fn mal_get_anime_list(
     let text = response
         .text()
         .await
-        .map_err(|err| AniwariError::new("Failed to read the anime list.").with_cause(&err))?;
+        .map_err(|err| AniwariError::new("Failed to read the anime list.").with_cause(&err.without_url()))?;
 
     let anime_list = serde_json::from_str::<Vec<MalAnime>>(&text)
         .map_err(|err| AniwariError::new("Failed to parse the anime list.").with_cause(&err))?;

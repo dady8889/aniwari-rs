@@ -85,6 +85,10 @@ export const withRetry = async <T>(
         throw error;
       }
 
+      console.warn(
+        `[retry] ${rateLimited ? "rate limited" : "timed out"}, attempt ${attempt + 1}, waiting ${waitMs} ms`,
+        error,
+      );
       // the random part keeps requests that were rejected together, e.g. by the
       // watchlist, from all being repeated at the same moment
       await sleep(waitMs + Math.random() * backoffMs);

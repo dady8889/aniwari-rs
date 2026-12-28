@@ -1,4 +1,4 @@
-use log::trace;
+use log::info;
 use tauri::State;
 use tokio::sync::Mutex;
 
@@ -23,7 +23,7 @@ pub async fn pause_torrent(
 
     torrent_handle.pause();
 
-    trace!("pause_torrent: paused torrent={}", &info_hash);
+    info!("pause_torrent: paused torrent={}", &info_hash);
 
     Ok(())
 }

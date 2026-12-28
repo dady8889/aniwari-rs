@@ -1,7 +1,7 @@
 use std::{collections::HashSet, time::Duration};
 
 use libtorrent_rasterbar_rs::{DownloadPriority, LTSession};
-use log::trace;
+use log::info;
 use tauri::State;
 use tokio::{sync::Mutex, time::sleep};
 
@@ -117,7 +117,7 @@ pub async fn begin_download(
 
     let info_hash = start_download(session, &magnet_uri, &anime_path, &files).await?;
 
-    trace!(
+    info!(
         "begin_download: started download for torrent={}, path={}, files={:?} of {}",
         info_hash,
         anime_path,

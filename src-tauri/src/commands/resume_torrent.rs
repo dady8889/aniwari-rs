@@ -1,4 +1,4 @@
-use log::trace;
+use log::info;
 use tauri::State;
 use tokio::sync::Mutex;
 
@@ -23,7 +23,7 @@ pub async fn resume_torrent(
 
     torrent_handle.resume();
 
-    trace!("resume_torrent: resumed torrent={}", &info_hash);
+    info!("resume_torrent: resumed torrent={}", &info_hash);
 
     Ok(())
 }

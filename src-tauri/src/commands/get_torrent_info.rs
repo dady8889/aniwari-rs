@@ -1,7 +1,7 @@
 use std::sync::{mpsc, Arc};
 
 use libtorrent_rasterbar_rs::TorrentFlags;
-use log::trace;
+use log::debug;
 use tauri::{Manager, Resource, State, WebviewWindow};
 use tokio::sync::Mutex;
 
@@ -53,7 +53,7 @@ pub async fn init_get_torrent_info(
 
     let rid = resources_table.add(operation);
 
-    trace!("init_get_torrent_info: rid={}", rid);
+    debug!("init_get_torrent_info: rid={}", rid);
 
     Ok(rid)
 }
@@ -117,7 +117,7 @@ pub async fn execute_get_torrent_info(
 
     let was_already_in_session = pre_existing_hashes.contains(&atp.info_hash);
 
-    trace!(
+    debug!(
         "execute_get_torrent_info: rid={}, infohash={}, was_already_in_session={}",
         rid,
         &atp.info_hash,
@@ -131,7 +131,7 @@ pub async fn execute_get_torrent_info(
         let rx_lock = cancel_rx.lock().await;
         if rx_lock.try_recv().is_ok() {
             drop(rx_lock);
-            trace!(
+            debug!(
                 "execute_get_torrent_info: cancelling, rid={}, infohash={}",
                 rid,
                 &atp.info_hash
@@ -148,7 +148,7 @@ pub async fn execute_get_torrent_info(
         // continue with waiting for torrent handle
         let handles = session.get_torrents();
         if handles.len() == 0 {
-            trace!(
+            debug!(
                 "execute_get_torrent_info: no torrents found yet, rid={}",
                 rid
             );
@@ -186,7 +186,7 @@ pub async fn execute_get_torrent_info(
 
 #[tauri::command(rename_all = "snake_case")]
 pub async fn cancel_get_torrent_info(webview: WebviewWindow, rid: u32) -> Result<(), AniwariError> {
-    trace!("cancel_get_torrent_info: rid={}", rid);
+    debug!("cancel_get_torrent_info: rid={}", rid);
 
     let mut resources_table = webview.resources_table();
 

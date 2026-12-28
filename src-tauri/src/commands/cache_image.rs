@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use log::trace;
+use log::debug;
 use tauri::{Manager, Runtime};
 use tauri_plugin_http::reqwest;
 
@@ -73,7 +73,7 @@ pub async fn cache_image<R: Runtime>(
     }
 
     if !allow_download {
-        trace!("cache_image: not cached and offline, url={}", &url);
+        debug!("cache_image: not cached and offline, url={}", &url);
         return Ok(None);
     }
 
@@ -111,7 +111,7 @@ pub async fn cache_image<R: Runtime>(
         .await
         .map_err(|err| AniwariError::new("Failed to store the image.").with_cause(&err))?;
 
-    trace!("cache_image: cached url={} as path={}", &url, &path_str);
+    debug!("cache_image: cached url={} as path={}", &url, &path_str);
 
     Ok(Some(path_str))
 }

@@ -1,6 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
 import { AsyncResult, Result } from "typescript-result";
-import { error } from "@tauri-apps/plugin-log";
 
 const sanitiseLength = (str: string) => str.substring(0, 15);
 
@@ -61,7 +60,6 @@ export const initGetTorrentInfo = async (
   }).then(
     (res) => res as number,
     (err: AniwariError) => {
-      void error(JSON.stringify(err));
       console.error(err);
       throw new Error("Failed to init torrent info.", {
         cause: err,
@@ -81,7 +79,6 @@ export const executeGetTorrentInfo = (
   ).then(
     (res) => res as TorrentFileInfo[],
     (err: AniwariError) => {
-      void error(JSON.stringify(err));
       console.error(err);
       throw new Error("Failed to execute torrent info.", {
         cause: err,
@@ -96,7 +93,6 @@ export const cancelGetTorrentInfo = (rid: number): AsyncResult<void, Error> => {
   const promise: Promise<void> = invoke("cancel_get_torrent_info", {
     rid,
   }).then(undefined, (err: AniwariError) => {
-    void error(JSON.stringify(err));
     console.error(err);
     throw new Error("Failed to cancel get_torrent_info.", {
       cause: err,
@@ -114,7 +110,6 @@ export const getVideoFolder = (
   }).then(
     (res) => res as string,
     (err: AniwariError) => {
-      void error(JSON.stringify(err));
       console.error(err);
       throw new Error("Failed to get video folder.", {
         cause: err,
@@ -151,7 +146,6 @@ export const beginDownload = (
     anime_title: sanitiseLength(animeTitle),
     files,
   }).then(undefined, (err: AniwariError) => {
-    void error(JSON.stringify(err));
     console.error(err);
     throw new Error("Failed to begin torrent download.", {
       cause: err,
@@ -173,7 +167,6 @@ export const initSession = (
     download_rate_limit: downloadRateLimit,
     max_concurrent_downloads: maxConcurrentDownloads,
   }).then(undefined, (err: AniwariError) => {
-    void error(JSON.stringify(err));
     console.error(err);
     throw new Error("Failed to init torrent session.", {
       cause: err,
@@ -189,7 +182,6 @@ export const setSessionPaused = (
   const promise: Promise<void> = invoke("set_session_paused", {
     paused,
   }).then(undefined, (err: AniwariError) => {
-    void error(JSON.stringify(err));
     console.error(err);
     throw new Error("Failed to change the torrent session state.", {
       cause: err,
@@ -207,7 +199,6 @@ export const cancelDownload = (
     info_hash: infoHash,
     delete_files: deleteFiles,
   }).then(undefined, (err: AniwariError) => {
-    void error(JSON.stringify(err));
     console.error(err);
     throw new Error("Failed to cancel torrent download.", {
       cause: err,
@@ -231,7 +222,6 @@ export const removeTorrentData = (
     anime_title: sanitiseLength(animeTitle),
     relative_path: relativePath,
   }).then(undefined, (err: AniwariError) => {
-    void error(JSON.stringify(err));
     console.error(err);
     throw new Error("Failed to remove torrent data.", {
       cause: err,
@@ -253,7 +243,6 @@ export const openAnime = (
     anime_title: sanitiseLength(animeTitle),
     relative_path: relativePath,
   }).then(undefined, (err: AniwariError) => {
-    void error(JSON.stringify(err));
     console.error(err);
     throw new Error("Failed to open anime.", {
       cause: err,
@@ -276,11 +265,24 @@ export const hasAnimeFolder = async (
   }).then(
     (res) => res as boolean,
     (err: AniwariError) => {
-      void error(JSON.stringify(err));
       console.error(err);
       return false;
     },
   );
+};
+
+export const openLogFolder = (): AsyncResult<void, Error> => {
+  const promise: Promise<void> = invoke("open_log_folder").then(
+    undefined,
+    (err: AniwariError) => {
+      console.error(err);
+      throw new Error("Failed to open the log folder.", {
+        cause: err,
+      });
+    },
+  );
+
+  return Result.fromAsyncCatching(promise);
 };
 
 /** Resolves to false if the anime has no folder. */
@@ -296,7 +298,6 @@ export const openAnimeFolder = (
   }).then(
     (res) => res as boolean,
     (err: AniwariError) => {
-      void error(JSON.stringify(err));
       console.error(err);
       throw new Error("Failed to open the anime folder.", {
         cause: err,
@@ -311,7 +312,6 @@ export const pauseTorrent = (infoHash: string): AsyncResult<void, Error> => {
   const promise: Promise<void> = invoke("pause_torrent", {
     info_hash: infoHash,
   }).then(undefined, (err: AniwariError) => {
-    void error(JSON.stringify(err));
     console.error(err);
     throw new Error("Failed to pause torrent.", {
       cause: err,
@@ -325,7 +325,6 @@ export const resumeTorrent = (infoHash: string): AsyncResult<void, Error> => {
   const promise: Promise<void> = invoke("resume_torrent", {
     info_hash: infoHash,
   }).then(undefined, (err: AniwariError) => {
-    void error(JSON.stringify(err));
     console.error(err);
     throw new Error("Failed to resume torrent.", {
       cause: err,
@@ -346,7 +345,6 @@ export const setFilePriority = (
     file_index: fileIndex,
     priority,
   }).then(undefined, (err: AniwariError) => {
-    void error(JSON.stringify(err));
     console.error(err);
     throw new Error("Failed to set the file priority.", {
       cause: err,
@@ -389,7 +387,6 @@ export const malLogin = (): AsyncResult<MalCredentials, Error> => {
   const promise: Promise<MalCredentials> = invoke("mal_login").then(
     (res) => res as MalCredentials,
     (err: AniwariError) => {
-      void error(JSON.stringify(err));
       console.error(err);
       throw new Error("Failed to login to MyAnimeList.", {
         cause: err,
@@ -408,7 +405,6 @@ export const malRefreshSession = (
   }).then(
     (res) => res as MalSessionInfo,
     (err: AniwariError) => {
-      void error(JSON.stringify(err));
       console.error(err);
       throw new Error("Failed to refresh the MyAnimeList session.", {
         cause: err,
@@ -423,7 +419,6 @@ export const malLogout = (): AsyncResult<void, Error> => {
   const promise: Promise<void> = invoke("mal_logout").then(
     undefined,
     (err: AniwariError) => {
-      void error(JSON.stringify(err));
       console.error(err);
       throw new Error("Failed to logout from MyAnimeList.", {
         cause: err,
@@ -448,7 +443,6 @@ export const malGetAnimeList = (
   }).then(
     (res) => res as MalAnimeEntry[],
     (err: AniwariError) => {
-      void error(JSON.stringify(err));
       console.error(err);
       throw new Error("Failed to get the MyAnimeList anime list.", {
         cause: err,
@@ -475,7 +469,6 @@ export const malGetAnimeEntry = (
   ).then(
     (res) => res as MalAnimeEntry | null,
     (err: AniwariError) => {
-      void error(JSON.stringify(err));
       console.error(err);
       throw new Error("Failed to get the anime entry from MyAnimeList.", {
         cause: err,
@@ -504,7 +497,6 @@ export const malSetFinishDate = (
       day: finishDate.getDate(),
     },
   }).then(undefined, (err: AniwariError) => {
-    void error(JSON.stringify(err));
     console.error(err);
     throw new Error("Failed to set the finish date on MyAnimeList.", {
       cause: err,
@@ -534,7 +526,6 @@ export const malAddAnime = (
       day: now.getDate(),
     },
   }).then(undefined, (err: AniwariError) => {
-    void error(JSON.stringify(err));
     console.error(err);
     throw new Error("Failed to add the anime on MyAnimeList.", {
       cause: err,
@@ -562,7 +553,6 @@ export const malEditAnime = (
   }).then(
     (res) => res as boolean,
     (err: AniwariError) => {
-      void error(JSON.stringify(err));
       console.error(err);
       throw new Error("Failed to edit the anime on MyAnimeList.", {
         cause: err,
@@ -585,7 +575,6 @@ export const malDeleteAnime = (
     username,
     anime_id: animeId,
   }).then(undefined, (err: AniwariError) => {
-    void error(JSON.stringify(err));
     console.error(err);
     throw new Error("Failed to delete the anime on MyAnimeList.", {
       cause: err,
@@ -610,7 +599,6 @@ export const cacheImage = async (
   }).then(
     (res) => (res as string | null) ?? undefined,
     (err: AniwariError) => {
-      void error(JSON.stringify(err));
       console.error(err);
       return undefined;
     },
@@ -635,7 +623,6 @@ export const checkEpisodeFiles = async (
   }).then(
     (res) => (res as (boolean | null)[] | null) ?? undefined,
     (err: AniwariError) => {
-      void error(JSON.stringify(err));
       console.error(err);
       return undefined;
     },

@@ -1,4 +1,4 @@
-use log::trace;
+use log::info;
 use tauri::State;
 use tokio::sync::Mutex;
 
@@ -44,7 +44,7 @@ pub async fn set_file_priority(
 
     torrent_handle.set_file_priority(file_index as i32, priority);
 
-    trace!(
+    info!(
         "set_file_priority: torrent={}, file={}, priority={}",
         &info_hash, file_index, priority
     );

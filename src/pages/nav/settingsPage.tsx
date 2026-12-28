@@ -34,6 +34,7 @@ import {
   cancelDownload,
   getVideoFolder,
   initSession,
+  openLogFolder,
   removeTorrentData,
   setSessionPaused,
 } from "@/lib/tauri";
@@ -50,7 +51,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useInjection } from "brandi-react";
 import { USER_STORE_QUERY_KEY } from "@/hooks/useUserStore";
 import { useToast } from "@/hooks/useToast";
-import { Download, LogIn, LogOut, Trash2 } from "lucide-react";
+import { Download, FolderOpen, LogIn, LogOut, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useDebouncedCallback } from "use-debounce";
 
@@ -276,6 +277,17 @@ const SettingsPage = () => {
       setIsCleaning(false);
     }
   }, [storeService, toast]);
+
+  const handleOpenLogs = useCallback(async () => {
+    const result = await openLogFolder();
+    if (!result.ok) {
+      toast({
+        title: "Could not open the log folder.",
+        description: result.error.message,
+        variant: "destructive",
+      });
+    }
+  }, [toast]);
 
   const handleMalLogin = useCallback(async () => {
     setMalBusy(true);
@@ -747,6 +759,22 @@ const SettingsPage = () => {
                   setSetting((u) => (u.fullscreenOnTvMode = checked))
                 }
               />
+            </SettingsRow>
+          </SettingsSection>
+
+          <SettingsSection title="Troubleshooting">
+            <SettingsRow
+              title="Log files"
+              description="Record what the app does, to help find the cause of a problem. They contain the names of torrents and folders, so look through them before sharing."
+            >
+              <Button
+                className="cursor-pointer"
+                variant="outline"
+                onClick={handleOpenLogs}
+              >
+                <FolderOpen />
+                Open folder
+              </Button>
             </SettingsRow>
           </SettingsSection>
         </div>

@@ -1,15 +1,18 @@
 use crate::state::AppState;
-use log::trace;
+use log::{debug, info};
 use tauri::Manager;
 use tokio::sync::Mutex;
 
 mod commands;
 mod error;
+mod logging;
 mod state;
 mod utils;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    logging::log_panics();
+
     tauri::Builder::default()
         .on_window_event(|window, event| match event {
             tauri::WindowEvent::CloseRequested { api: _, .. } => {
@@ -18,6 +21,8 @@ pub fn run() {
                 if window.label() != "main" {
                     return;
                 }
+
+                info!("run: closing");
 
                 let app_handle = window.app_handle();
 
@@ -37,7 +42,7 @@ pub fn run() {
                         })
                         .collect::<Vec<_>>();
                     for (id, name) in names {
-                        trace!("run: clearing id={}, name={}", id, name);
+                        debug!("run: clearing id={}, name={}", id, name);
                         if let Ok(res) =
                             resources.get::<commands::get_torrent_info::TorrentInfoOperation>(id)
                         {
@@ -56,22 +61,12 @@ pub fn run() {
             _ => {}
         })
         .setup(|app| {
+            info!("run: started version {}", app.package_info().version);
             app.manage(Mutex::new(AppState::default()));
             Ok(())
         })
         .plugin(tauri_plugin_store::Builder::new().build())
-        .plugin(
-            tauri_plugin_log::Builder::new()
-                .targets([tauri_plugin_log::Target::new(
-                    tauri_plugin_log::TargetKind::Stdout,
-                )])
-                .level(if cfg!(debug_assertions) {
-                    log::LevelFilter::Trace
-                } else {
-                    log::LevelFilter::Error
-                })
-                .build(),
-        )
+        .plugin(logging::plugin(logging::log_dir()))
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
@@ -86,6 +81,7 @@ pub fn run() {
             commands::open_anime::open_anime,
             commands::open_anime_folder::has_anime_folder,
             commands::open_anime_folder::open_anime_folder,
+            commands::open_log_folder::open_log_folder,
             commands::pause_torrent::pause_torrent,
             commands::resume_torrent::resume_torrent,
             commands::check_episode_files::check_episode_files,

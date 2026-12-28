@@ -1,11 +1,12 @@
 use std::{
+    collections::HashMap,
     ops::{Div, Mul},
     path::Path,
     time::Duration,
 };
 
 use libtorrent_rasterbar_rs::{DownloadPriority, LTSession, SaveStateFlags, TorrentFlags};
-use log::trace;
+use log::{debug, info, trace};
 use serde::Serialize;
 use tauri::{Emitter, EventTarget, Manager, Runtime, async_runtime};
 use tokio::{
@@ -51,7 +52,7 @@ pub async fn init_session<R: Runtime>(
     let mut state = state.lock().await;
 
     if state.session.is_some() {
-        trace!("init_session: cleaning up current session");
+        info!("init_session: cleaning up current session");
 
         // stop session query thread from running
         if let Some(task) = &state.session_query_task {
@@ -117,7 +118,9 @@ pub async fn init_session<R: Runtime>(
         let app = app_handle;
         let mut interval = time::interval(Duration::from_secs(1));
 
-        trace!("init_session: initialized session_query_task");
+        info!("init_session: initialized session_query_task");
+        // last logged state of each torrent, so that only changes are logged
+        let mut logged_states = HashMap::<String, String>::new();
 
         loop {
             {
@@ -182,6 +185,21 @@ pub async fn init_session<R: Runtime>(
                             }
                         })
                         .collect::<Vec<_>>();
+
+                    for status in &torrent_status_js {
+                        let state = if status.paused {
+                            format!("{} (paused)", status.state)
+                        } else {
+                            status.state.clone()
+                        };
+                        if logged_states.get(&status.info_hash) != Some(&state) {
+                            debug!(
+                                "torrent: {}, progress={:.3}, infohash={}, name={}",
+                                state, status.progress, status.info_hash, status.name
+                            );
+                            logged_states.insert(status.info_hash.clone(), state);
+                        }
+                    }
 
                     #[cfg(debug_assertions)]
                     for status in &torrent_status {
