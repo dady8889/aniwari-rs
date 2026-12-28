@@ -95,6 +95,7 @@ const BrowsePage = () => {
         itemWidth={cardWidth}
         itemCount={animeList.length}
         overscan={2}
+        restoreScroll
         showLoaders={isFetching || searchDebounced.isPending() || hasNextPage}
         loader={() => {
           if (hasNextPage && !isFetching) {

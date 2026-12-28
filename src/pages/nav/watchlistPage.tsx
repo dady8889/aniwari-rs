@@ -25,9 +25,10 @@ import { useQueries } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Coffee } from "lucide-react";
 import type { AnimeInfo } from "@/services/anime/types";
+import { watchlistRoute } from "@/routes/nav";
+import type { WatchlistSearch } from "@/routes/schema";
 
-type SortBy = "name" | "watched" | "missing" | "released";
-type SortOrder = "asc" | "desc";
+type SortBy = NonNullable<WatchlistSearch["sortBy"]>;
 
 const SORT_OPTIONS: { value: SortBy; label: string }[] = [
   { value: "name", label: "Name" },
@@ -46,8 +47,9 @@ const WatchlistPage = () => {
   const [animeList, setAnimeList] = useState<AnimeListStore[]>([]);
   const [allEpisodes, setAllEpisodes] = useState<EpisodeStore[]>([]);
   const [settingsList, setSettingsList] = useState<AnimeSettingStore[]>([]);
-  const [sortBy, setSortBy] = useState<SortBy>("name");
-  const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
+  // The sorting lives in the URL, so it survives navigating back to the page
+  const navigate = watchlistRoute.useNavigate();
+  const { sortBy = "name", sortOrder = "asc" } = watchlistRoute.useSearch();
 
   useEffect(() => {
     void Promise.all([
@@ -214,9 +216,15 @@ const WatchlistPage = () => {
     }
   }, [animeList, sortBy, sortOrder, getDisplayTitle, watchedCountMap, animeMetaMap]);
 
-  const toggleSortOrder = useCallback(() => {
-    setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"));
-  }, []);
+  const updateSorting = useCallback(
+    (sorting: WatchlistSearch) => {
+      void navigate({
+        search: (prev) => ({ ...prev, ...sorting }),
+        replace: true,
+      });
+    },
+    [navigate],
+  );
 
   return (
     <>
@@ -238,7 +246,7 @@ const WatchlistPage = () => {
           <div className="flex justify-end items-center gap-2">
             <Select
               value={sortBy}
-              onValueChange={(v) => setSortBy(v as SortBy)}
+              onValueChange={(v) => updateSorting({ sortBy: v as SortBy })}
             >
               <SelectTrigger className="w-52">
                 <SelectValue />
@@ -251,7 +259,15 @@ const WatchlistPage = () => {
                 ))}
               </SelectContent>
             </Select>
-            <Button variant="outline" size="icon" onClick={toggleSortOrder}>
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() =>
+                updateSorting({
+                  sortOrder: sortOrder === "asc" ? "desc" : "asc",
+                })
+              }
+            >
               {sortOrder === "asc" ? (
                 <ArrowUp className="h-4 w-4" />
               ) : (
@@ -264,6 +280,7 @@ const WatchlistPage = () => {
             itemHeight={cardHeight}
             itemWidth={cardWidth}
             overscan={2}
+            restoreScroll
             component={(_isLoader, itemIndex) => {
               const anime = sortedAnimeList.at(itemIndex);
               if (!anime) {

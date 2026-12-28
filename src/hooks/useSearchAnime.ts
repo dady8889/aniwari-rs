@@ -28,6 +28,9 @@ export const useSearchAnime = () => {
       lastPage.hasNextPage ? lastPageParam + 1 : undefined,
     // searching always hits the API, so it stays disabled while offline
     enabled: searchName.length > 0 && isLoaded && !offlineMode,
+    // keep the loaded pages while the user is on an anime page, e.g. watching
+    // an episode, so going back can return to the same place in the results
+    gcTime: 60 * 60 * 1000,
   });
 
   const animeList = useMemo(

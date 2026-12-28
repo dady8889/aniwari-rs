@@ -24,11 +24,12 @@ import {
   useGetSeasonsList,
 } from "@/hooks/useGetSchedule";
 import { useDragScroll } from "@/hooks/useDragScroll";
+import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { getTitle } from "@/lib/utils";
 import { useUserStore } from "@/hooks/useUserStore";
 import { scheduleRoute } from "@/routes/nav";
 import { AnimeInfo, Season } from "@/services/anime/types";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 const SEASON_ORDER: Season[] = ["winter", "spring", "summer", "fall"];
 
@@ -48,6 +49,7 @@ const DayRow = ({
   preferredTitleType?: string;
 }) => {
   const dragRef = useDragScroll();
+  useScrollRestoration(dragRef, day, !isLoading);
 
   return (
     <div>
@@ -85,6 +87,9 @@ const SchedulePage = () => {
     season,
   );
   const { data: seasonsData } = useGetSeasonsList();
+
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useScrollRestoration(scrollRef, "schedule", !isLoading);
 
   const seasonsByYear = useMemo(() => {
     const map = new Map<number, Season[]>();
@@ -212,7 +217,10 @@ const SchedulePage = () => {
         </Select>
       </div>
 
-      <ScrollArea className="flex-1 [&>[data-radix-scroll-area-viewport]>div]:block!">
+      <ScrollArea
+        ref={scrollRef}
+        className="flex-1 [&>[data-radix-scroll-area-viewport]>div]:block!"
+      >
         <div className="space-y-6">
           {DAYS_OF_WEEK.map((day) => {
             const animeList =

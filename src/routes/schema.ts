@@ -37,6 +37,16 @@ export const magnetUriSchema = v.object({
 export const magnetUriParser = <T>(search: T) =>
   v.parse(magnetUriSchema, search);
 
+export const watchlistSearchSchema = v.object({
+  sortBy: v.optional(v.picklist(["name", "watched", "missing", "released"])),
+  sortOrder: v.optional(v.picklist(["asc", "desc"])),
+});
+
+export type WatchlistSearch = v.InferOutput<typeof watchlistSearchSchema>;
+
+export const watchlistSearchParser = <T>(search: T) =>
+  v.parse(watchlistSearchSchema, search);
+
 export const scheduleSearchSchema = v.object({
   year: v.optional(v.number()),
   season: v.optional(v.string()),

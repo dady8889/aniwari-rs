@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 import { useGridSize } from "@/hooks/useGridSize";
+import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { getGridRowCount } from "@/lib/gridRows";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import React, { useEffect, useRef } from "react";
@@ -17,6 +18,7 @@ import { ScrollArea, ScrollBar } from "./ui/scroll-area";
  * @param {number} [gap] - Optional gap between items in grid.
  * @param {boolean} [showLoaders] - Fill the empty slots after the items with loaders. Meant for when the number of items is not known yet.
  * @param {number} [loadedCount] - Number of items whose data is loaded, if it differs from itemCount.
+ * @param {boolean} [restoreScroll] - Return to the last scroll position when the user navigates back to the page.
  * @param {function} [loader] - Optional function to load more items when the user scrolls past the loaded ones.
  * @param {function} [component] - Optional function to render each slot. Receives a boolean indicating if it's a loader and the item index.
  *   Slots past the last item are rendered as well, to keep the last row aligned.
@@ -31,6 +33,7 @@ export const VirtualizedGrid = ({
   gap,
   showLoaders = false,
   loadedCount = itemCount,
+  restoreScroll = false,
   loader,
   component,
 }: {
@@ -41,6 +44,7 @@ export const VirtualizedGrid = ({
   gap?: number;
   showLoaders?: boolean;
   loadedCount?: number;
+  restoreScroll?: boolean;
   loader?: () => void;
   component?: (isLoader: boolean, itemIndex: number) => React.ReactNode;
 }): JSX.Element => {
@@ -61,6 +65,13 @@ export const VirtualizedGrid = ({
     estimateSize: () => heightWithPadding,
     overscan: overscan,
   });
+
+  // The height is only right once the columns are measured (visibleRows > 0)
+  useScrollRestoration(
+    scrollViewPortRef,
+    "grid",
+    restoreScroll && itemCount > 0 && visibleRows > 0,
+  );
 
   // Re-measure all rows when item height changes (e.g. TV mode toggle)
   useEffect(() => {
