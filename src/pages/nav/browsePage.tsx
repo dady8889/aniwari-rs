@@ -82,7 +82,7 @@ const BrowsePage = () => {
   ) : error ? (
     <ErrorEmpty error={error} onRetry={retry} />
   ) : (
-    <div className="flex flex-col p-5 overflow-hidden">
+    <div className="flex flex-col grow p-5 overflow-hidden">
       <Input
         ref={searchInputFieldRef}
         className="mb-5"
@@ -95,20 +95,14 @@ const BrowsePage = () => {
         itemWidth={cardWidth}
         itemCount={animeList.length}
         overscan={2}
-        forceRows={(rows) =>
-          isFetching || searchDebounced.isPending()
-            ? rows + 3
-            : hasNextPage
-              ? rows + 1
-              : rows
-        }
+        showLoaders={isFetching || searchDebounced.isPending() || hasNextPage}
         loader={() => {
           if (hasNextPage && !isFetching) {
             void fetchNextPage();
           }
         }}
-        component={(isLoaderRow, animeIndex) => {
-          if (isLoaderRow) {
+        component={(isLoader, animeIndex) => {
+          if (isLoader) {
             return <AnimeCard />;
           } else {
             const anime = animeList.at(animeIndex);

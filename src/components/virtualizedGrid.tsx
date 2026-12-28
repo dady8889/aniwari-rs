@@ -1,22 +1,25 @@
 import type { JSX } from "react";
-import { useColumns } from "@/hooks/useColumns";
+import { useGridSize } from "@/hooks/useGridSize";
+import { getGridRowCount } from "@/lib/gridRows";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import React, { useCallback, useEffect, useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import { ScrollArea, ScrollBar } from "./ui/scroll-area";
 
 /**
  * VirtualizedGrid component to render a grid of items with virtualized rows.
  * Columns are calculated based on the itemWidth and the width of the scroll area.
- * Supports infinite scrolling mechanism using the forceRows, loader and component props.
+ * Supports infinite scrolling mechanism using the showLoaders, loader and component props.
  *
  * @param {number} itemHeight - The height of each item in the list.
  * @param {number} itemWidth - The width of each item in the list.
  * @param {number} itemCount - The total number of items in the list.
  * @param {number} overscan - The number of items to render beyond the visible area for smoother scrolling.
  * @param {number} [gap] - Optional gap between items in grid.
- * @param {function} [forceRows] - Optional function to force a specific number of rows.
- * @param {function} [loader] - Optional function to load more items when the user scrolls to the bottom.
- * @param {function} [component] - Optional function to render each item. Receives a boolean indicating if it's a loader row and the item index.
+ * @param {boolean} [showLoaders] - Fill the empty slots after the items with loaders. Meant for when the number of items is not known yet.
+ * @param {number} [loadedCount] - Number of items whose data is loaded, if it differs from itemCount.
+ * @param {function} [loader] - Optional function to load more items when the user scrolls past the loaded ones.
+ * @param {function} [component] - Optional function to render each slot. Receives a boolean indicating if it's a loader and the item index.
+ *   Slots past the last item are rendered as well, to keep the last row aligned.
  *
  * @returns {JSX.Element} The rendered InfiniteScroll component.
  */
@@ -26,7 +29,8 @@ export const VirtualizedGrid = ({
   itemCount,
   overscan,
   gap,
-  forceRows,
+  showLoaders = false,
+  loadedCount = itemCount,
   loader,
   component,
 }: {
@@ -35,27 +39,24 @@ export const VirtualizedGrid = ({
   itemCount: number;
   overscan: number;
   gap?: number;
-  forceRows?: (rows: number) => number;
+  showLoaders?: boolean;
+  loadedCount?: number;
   loader?: () => void;
-  component?: (isLoaderRow: boolean, itemIndex: number) => React.ReactNode;
+  component?: (isLoader: boolean, itemIndex: number) => React.ReactNode;
 }): JSX.Element => {
   const padding = gap ?? 20;
   const widthWithPadding = itemWidth + padding;
   const heightWithPadding = itemHeight + padding;
 
   const scrollViewPortRef = useRef<HTMLDivElement>(null);
-  const columns = useColumns(widthWithPadding, scrollViewPortRef);
-  const calculateRows = useCallback(
-    (itemsCount: number) => {
-      return Math.ceil(itemsCount / columns);
-    },
-    [columns],
+  const { columns, visibleRows } = useGridSize(
+    widthWithPadding,
+    heightWithPadding,
+    scrollViewPortRef,
   );
 
   const rowVirtualizer = useVirtualizer({
-    count: forceRows
-      ? forceRows(calculateRows(itemCount))
-      : calculateRows(itemCount),
+    count: getGridRowCount({ itemCount, columns, visibleRows, showLoaders }),
     getScrollElement: () => scrollViewPortRef.current,
     estimateSize: () => heightWithPadding,
     overscan: overscan,
@@ -66,7 +67,7 @@ export const VirtualizedGrid = ({
     rowVirtualizer.measure();
   }, [heightWithPadding]);
 
-  // UseEffect to fetch next page when user scrolls to the bottom
+  // UseEffect to fetch next page when user scrolls past the loaded items
   useEffect(() => {
     const [lastItem] = [...rowVirtualizer.getVirtualItems()].reverse();
 
@@ -74,15 +75,15 @@ export const VirtualizedGrid = ({
       return;
     }
 
-    if (lastItem.index < calculateRows(itemCount)) {
+    if ((lastItem.index + 1) * columns <= loadedCount) {
       return;
     }
 
     loader?.();
-  }, [loader, rowVirtualizer.getVirtualItems(), columns]);
+  }, [loader, rowVirtualizer.getVirtualItems(), columns, loadedCount]);
 
   return (
-    <ScrollArea ref={scrollViewPortRef}>
+    <ScrollArea ref={scrollViewPortRef} className="grow">
       <div
         style={{
           height: `${rowVirtualizer.getTotalSize()}px`,
@@ -91,8 +92,6 @@ export const VirtualizedGrid = ({
         }}
       >
         {rowVirtualizer.getVirtualItems().map((virtualRow) => {
-          const isLoaderRow = virtualRow.index > calculateRows(itemCount) - 1;
-
           return (
             <div
               key={virtualRow.index}
@@ -111,7 +110,10 @@ export const VirtualizedGrid = ({
                 const itemIndex = virtualRow.index * columns + colIndex;
                 return (
                   <React.Fragment key={itemIndex}>
-                    {component?.(isLoaderRow, itemIndex)}
+                    {component?.(
+                      showLoaders && itemIndex >= itemCount,
+                      itemIndex,
+                    )}
                   </React.Fragment>
                 );
               })}

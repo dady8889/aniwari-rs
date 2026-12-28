@@ -264,10 +264,7 @@ const WatchlistPage = () => {
             itemHeight={cardHeight}
             itemWidth={cardWidth}
             overscan={2}
-            component={(isLoaderRow, itemIndex) => {
-              if (isLoaderRow) {
-                return <AnimeCard />;
-              }
+            component={(_isLoader, itemIndex) => {
               const anime = sortedAnimeList.at(itemIndex);
               if (!anime) {
                 return <AnimeCard className="invisible" />;

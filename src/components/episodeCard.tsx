@@ -13,6 +13,7 @@ export const EpisodeCard = ({
   episode,
   className,
   title,
+  isTitleLoading,
   searchText,
   imageUrl,
   magnetUri,
@@ -29,6 +30,7 @@ export const EpisodeCard = ({
   episode?: number;
   className?: string;
   title?: string;
+  isTitleLoading?: boolean;
   searchText?: string;
   imageUrl?: string;
   magnetUri?: string;
@@ -173,7 +175,11 @@ export const EpisodeCard = ({
           {title}
         </p>
       ) : (
-        <></>
+        isTitleLoading && (
+          <div className="absolute z-0 bottom-0 left-0 right-0 p-5">
+            <Skeleton className="mx-auto my-1 h-5 w-3/4 bg-primary-foreground/30" />
+          </div>
+        )
       )}
     </div>
   );

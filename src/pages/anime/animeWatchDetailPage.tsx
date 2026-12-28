@@ -25,7 +25,6 @@ import { parseSearchString } from "@/lib/searchString";
 
 interface Episode {
   id: number;
-  title_en?: string;
   episodeStore?: EpisodeStore;
 }
 
@@ -84,20 +83,44 @@ const AnimeWatchDetailPage = () => {
     };
   }, [torrentService, actualEpisodeList, setActualEpisodeList]);
 
-  const { anime, error: animeError } = useGetAnime(animeId);
+  const {
+    anime,
+    error: animeError,
+    isFetching: isFetchingAnime,
+  } = useGetAnime(animeId);
   const {
     itemList: episodeList,
     error: episodeError,
     fetchNextPage: fetchEpisodes,
     hasNextPage: hasMoreEpisodes,
     isFetching: isFetchingEpisodes,
+    isLoading: isLoadingEpisodes,
   } = useGetEpisodes(animeId);
+
+  const episodeCountOverride = animeSetting.episodeCountOverride;
+  const knownEpisodeCount = episodeCountOverride ?? anime?.episodes;
+  const fetchedEpisodeCount = Math.min(
+    episodeList.length,
+    episodeCountOverride ?? episodeList.length,
+  );
 
   // stop paginating once the overridden episode count is reached
   const hasMoreEpisodesToShow =
     hasMoreEpisodes &&
-    (animeSetting.episodeCountOverride === undefined ||
-      episodeList.length < animeSetting.episodeCountOverride);
+    (episodeCountOverride === undefined ||
+      episodeList.length < episodeCountOverride);
+  const areTitlesLoading = isLoadingEpisodes || hasMoreEpisodesToShow;
+
+  // the list is built asynchronously, so it lags behind the fetched data
+  const isListOutdated =
+    actualEpisodeList.length <
+    Math.max(fetchedEpisodeCount, knownEpisodeCount ?? 0);
+  // a known count gets real cards right away; loaders only stand in for
+  // episodes nobody can count yet
+  const showLoaders =
+    isListOutdated ||
+    (knownEpisodeCount === undefined &&
+      ((isFetchingAnime && !anime) || areTitlesLoading));
 
   const handleCancelDownload = useCallback(
     async (infoHash?: string) => {
@@ -284,46 +307,36 @@ const AnimeWatchDetailPage = () => {
   }, [animeId]);
 
   useEffect(() => {
-    const animeEpisodeList = episodeList
-      .slice(0, animeSetting.episodeCountOverride ?? episodeList.length)
-      .map(
-        (ep, idx): Episode => ({
-          id: idx + 1,
-          title_en: ep.title,
-        }),
-      );
-    const episodesFetchCount = animeEpisodeList.length;
+    let isStale = false;
 
     void storeService.getAnimeEpisodes(animeId).then(async (storedEpisodes) => {
       // offline mode may know neither the fetched nor the overridden count,
       // so the list falls back to the episodes stored locally
-      const animeEpisodeCount = resolveEpisodeCount({
-        override: animeSetting.episodeCountOverride,
-        fetched: anime?.episodes,
-        stored: storedEpisodes.reduce(
-          (max, ep) => Math.max(max, ep.episodeId),
-          0,
-        ),
-        offlineMode,
-      });
-
-      for (let i = episodesFetchCount + 1; i <= animeEpisodeCount; i++) {
-        animeEpisodeList.push({
-          id: i,
-        });
-      }
+      const animeEpisodeCount = Math.max(
+        fetchedEpisodeCount,
+        resolveEpisodeCount({
+          override: episodeCountOverride,
+          fetched: anime?.episodes,
+          stored: storedEpisodes.reduce(
+            (max, ep) => Math.max(max, ep.episodeId),
+            0,
+          ),
+          offlineMode,
+        }),
+      );
 
       const vaultPath = (await storeService.getUserStore())?.vaultPath;
       const animeStore = await storeService.getAnime(animeId);
 
-      const allDataList = animeEpisodeList.map((ep) => {
-        return {
-          ...ep,
+      const allDataList = Array.from(
+        { length: animeEpisodeCount },
+        (_, idx): Episode => ({
+          id: idx + 1,
           episodeStore: storedEpisodes.find(
-            (storedEp) => storedEp.episodeId === ep.id,
+            (storedEp) => storedEp.episodeId === idx + 1,
           ),
-        };
-      });
+        }),
+      );
 
       if (vaultPath && animeStore) {
         for (const ep of allDataList) {
@@ -346,14 +359,26 @@ const AnimeWatchDetailPage = () => {
         }
       }
 
-      setActualEpisodeList(allDataList);
+      if (!isStale) {
+        setActualEpisodeList(allDataList);
+      }
     });
-  }, [anime, episodeList, animeSetting, offlineMode]);
+
+    return () => {
+      isStale = true;
+    };
+  }, [
+    animeId,
+    anime?.episodes,
+    fetchedEpisodeCount,
+    episodeCountOverride,
+    offlineMode,
+  ]);
 
   return animeError || episodeError ? (
     <ErrorEmpty errors={[animeError, episodeError]} />
   ) : (
-    <div className="flex flex-col p-5 overflow-hidden">
+    <div className="flex flex-col grow p-5 overflow-hidden">
       <FloatingNav>
         <ReturnNavButton
           onClick={async () => {
@@ -369,17 +394,24 @@ const AnimeWatchDetailPage = () => {
         itemHeight={cardHeight}
         itemWidth={cardWidth}
         overscan={2}
-        forceRows={(rows) =>
-          isFetchingEpisodes ? rows + 3 : hasMoreEpisodesToShow ? rows + 1 : rows
-        }
+        showLoaders={showLoaders}
+        loadedCount={episodeList.length}
         loader={() => {
           if (hasMoreEpisodesToShow && !isFetchingEpisodes) {
             void fetchEpisodes();
           }
         }}
-        component={(isLoaderRow, itemIndex) => {
-          if (isLoaderRow) {
-            return <EpisodeCard malId={animeId} state="unset" />;
+        component={(isLoader, itemIndex) => {
+          if (isLoader) {
+            const isPastLastEpisode =
+              knownEpisodeCount !== undefined && itemIndex >= knownEpisodeCount;
+            return (
+              <EpisodeCard
+                malId={animeId}
+                state="unset"
+                className={isPastLastEpisode ? "invisible" : undefined}
+              />
+            );
           } else {
             const episode = actualEpisodeList.at(itemIndex);
             const episodeInfoHash = episode?.episodeStore?.torrentInfo?.infoHash;
@@ -416,7 +448,10 @@ const AnimeWatchDetailPage = () => {
                 state={episode.episodeStore?.state ?? "unset"}
                 malId={animeId}
                 episode={episode.id}
-                title={episode.title_en}
+                title={episodeList.at(itemIndex)?.title}
+                isTitleLoading={
+                  areTitlesLoading && itemIndex >= episodeList.length
+                }
                 searchText={
                   animeSetting.searchString &&
                   parseSearchString(

@@ -19,6 +19,7 @@ export const useGetEpisodes = (animeId: number) => {
     hasNextPage,
     isFetching,
     isFetchingNextPage,
+    isLoading,
   } = useInfiniteQuery({
     queryKey: ["episodes", provider, animeId],
     queryFn: ({ pageParam }) => {
@@ -42,6 +43,8 @@ export const useGetEpisodes = (animeId: number) => {
 
   return {
     isFetching: isFetching || isFetchingNextPage,
+    /** True only while the very first page is being fetched. */
+    isLoading,
     hasNextPage: hasNextPage ?? false,
     error: error ?? undefined,
     itemList: episodeList,
