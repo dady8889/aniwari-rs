@@ -50,6 +50,7 @@ export const watchlistSearchParser = <T>(search: T) =>
 export const scheduleSearchSchema = v.object({
   year: v.optional(v.number()),
   season: v.optional(v.string()),
+  tags: v.optional(v.array(v.string())),
 });
 
 export const scheduleSearchParser = <T>(search: T) =>

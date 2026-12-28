@@ -2,6 +2,7 @@ import {
   Anime,
   AnimeClient,
   AnimeEpisode,
+  GenresClient,
   JikanResponse,
   loggingAfterResponse,
   loggingBeforeError,
@@ -47,6 +48,12 @@ function toAnimeInfo(anime: Anime): AnimeInfo {
     broadcastDay: normalizeBroadcastDay(anime.broadcast?.day),
     airedFrom: anime.aired?.from ?? undefined,
     genres: anime.genres?.map((genre) => genre.name) ?? [],
+    tags: [
+      anime.genres,
+      anime.explicit_genres,
+      anime.themes,
+      anime.demographics,
+    ].flatMap((group) => group?.map((tag) => tag.name) ?? []),
   };
 }
 
@@ -79,6 +86,7 @@ export class JikanProvider implements AnimeProvider {
 
   private _client: {
     anime: AnimeClient;
+    genres: GenresClient;
     schedules: SchedulesClient;
     seasons: SeasonsClient;
   };
@@ -109,6 +117,7 @@ export class JikanProvider implements AnimeProvider {
 
     this._client = {
       anime: new AnimeClient(clientOptions),
+      genres: new GenresClient(clientOptions),
       schedules: new SchedulesClient(clientOptions),
       seasons: new SeasonsClient(clientOptions),
     };
@@ -145,6 +154,12 @@ export class JikanProvider implements AnimeProvider {
       year: entry.year,
       seasons: entry.seasons,
     }));
+  }
+
+  /** Without a filter, the endpoint also returns themes and demographics. */
+  async getTags() {
+    const response = await this._client.genres.getAnimeGenres();
+    return [...new Set(response.data.map((genre) => genre.name))];
   }
 
   async getSeasonAnime(year: number, season: Season, page: number) {

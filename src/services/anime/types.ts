@@ -25,6 +25,12 @@ export interface AnimeInfo {
   /** ISO date the show started airing. */
   airedFrom?: string;
   genres: string[];
+  /**
+   * Everything the show can be filtered by: the genres and, depending on the
+   * provider, also themes, demographics etc. Absent in data cached by versions
+   * that did not store it.
+   */
+  tags?: string[];
 }
 
 export interface EpisodeInfo {
@@ -55,6 +61,8 @@ export interface AnimeProvider {
   getEpisodes(page: number, malId: number): Promise<Paginated<EpisodeInfo>>;
   getSchedule(page: number): Promise<Paginated<AnimeInfo>>;
   getSeasonsList(): Promise<SeasonListEntry[]>;
+  /** All tags known to the provider, matching {@link AnimeInfo.tags}. */
+  getTags(): Promise<string[]>;
   getSeasonAnime(
     year: number,
     season: Season,

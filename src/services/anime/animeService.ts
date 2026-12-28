@@ -76,6 +76,10 @@ export class AnimeService {
     return (await this.provider()).getSeasonsList();
   }
 
+  async getTags(): Promise<string[]> {
+    return (await this.provider()).getTags();
+  }
+
   async getSeasonAnime(
     year: number,
     season: Season,

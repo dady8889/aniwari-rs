@@ -156,3 +156,22 @@ export const useGetSeasonsList = () => {
     staleTime: 60 * 60 * 1000,
   });
 };
+
+export const useGetTags = () => {
+  const animeService = useInjection(TOKENS.animeService);
+  const cacheService = useInjection(TOKENS.cacheService);
+  const { userStore, isLoaded, offlineMode } = useUserStore();
+  const provider = userStore?.apiProvider ?? "jikan";
+  return useQuery({
+    queryKey: ["tags", provider] as const,
+    queryFn: () => {
+      const key = ["tags", provider];
+      if (offlineMode) {
+        return cacheService.get<string[]>(key) ?? [];
+      }
+      return cacheService.fetch(key, () => animeService.getTags());
+    },
+    enabled: isLoaded,
+    staleTime: 60 * 60 * 1000,
+  });
+};

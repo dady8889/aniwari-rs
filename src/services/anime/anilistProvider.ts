@@ -22,6 +22,8 @@ const FIRST_SEASON_YEAR = 1960;
  */
 const MAX_AIRING_SCHEDULE_PAGES = 6;
 const INTERNAL_PAGE_DELAY_MS = 300;
+/** Tags ranked lower (in percent, voted by users) barely describe the show. */
+const MIN_TAG_RANK = 20;
 
 const WEEKDAYS = [
   "Sunday",
@@ -55,6 +57,13 @@ interface AniListMedia {
   seasonYear?: number | null;
   startDate?: AniListDate | null;
   genres?: (string | null)[] | null;
+  tags?:
+    | ({
+        name: string;
+        rank?: number | null;
+        isMediaSpoiler?: boolean | null;
+      } | null)[]
+    | null;
   nextAiringEpisode?: { airingAt?: number | null } | null;
 }
 
@@ -86,6 +95,7 @@ const MEDIA_FIELDS = `
   seasonYear
   startDate { year month day }
   genres
+  tags { name rank isMediaSpoiler }
   nextAiringEpisode { airingAt }
 `;
 
@@ -116,6 +126,12 @@ query ($page: Int) {
     pageInfo { hasNextPage }
     media(status: RELEASING, type: ANIME, isAdult: false, sort: POPULARITY_DESC) { ${MEDIA_FIELDS} }
   }
+}`;
+
+const TAGS_QUERY = `
+query {
+  GenreCollection
+  MediaTagCollection { name isAdult }
 }`;
 
 const EPISODES_QUERY = `
@@ -194,6 +210,16 @@ function toAnimeInfo(media: AniListMedia): AnimeInfo | undefined {
     }
   }
 
+  const genres = (media.genres ?? []).filter(
+    (genre): genre is string => !!genre,
+  );
+  // Spoilers are left out, filtering by them would give them away
+  const tags = (media.tags ?? []).flatMap((tag) =>
+    tag && !tag.isMediaSpoiler && (tag.rank ?? 0) >= MIN_TAG_RANK
+      ? [tag.name]
+      : [],
+  );
+
   return {
     malId: media.idMal,
     url: media.siteUrl ?? undefined,
@@ -205,7 +231,8 @@ function toAnimeInfo(media: AniListMedia): AnimeInfo | undefined {
     year: media.seasonYear ?? media.startDate?.year ?? undefined,
     broadcastDay: toBroadcastDay(media),
     airedFrom: toIsoDate(media.startDate),
-    genres: (media.genres ?? []).filter((genre): genre is string => !!genre),
+    genres,
+    tags: [...genres, ...tags],
   };
 }
 
@@ -324,6 +351,21 @@ export class AniListProvider implements AnimeProvider {
       entries.push({ year, seasons: [...SEASONS] });
     }
     return Promise.resolve(entries);
+  }
+
+  async getTags() {
+    const data = await this.query<{
+      GenreCollection: string[];
+      MediaTagCollection: { name: string; isAdult?: boolean | null }[];
+    }>(TAGS_QUERY, {});
+    return [
+      ...new Set([
+        ...data.GenreCollection,
+        ...data.MediaTagCollection.filter((tag) => !tag.isAdult).map(
+          (tag) => tag.name,
+        ),
+      ]),
+    ];
   }
 
   /**
