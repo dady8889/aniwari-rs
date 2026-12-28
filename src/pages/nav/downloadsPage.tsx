@@ -1,5 +1,6 @@
 import { ClearNavButton } from "@/components/nav/clearNavButton";
 import { FloatingNav } from "@/components/nav/floatingNav";
+import { PauseNavButton } from "@/components/nav/pauseNavButton";
 import { TorrentStatusRow } from "@/components/torrentStatusRow";
 import {
   Empty,
@@ -12,7 +13,7 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/useToast";
 import { useTorrentStatus } from "@/hooks/useTorrentStatus";
 import { useUserStore } from "@/hooks/useUserStore";
-import { cancelDownload } from "@/lib/tauri";
+import { cancelDownload, pauseTorrent, resumeTorrent } from "@/lib/tauri";
 import { TOKENS } from "@/services/tokens";
 import { clearDownloadedTorrents, isDownloaded } from "@/services/torrentCancel";
 import { useInjection } from "brandi-react";
@@ -25,6 +26,7 @@ const DownloadsPage = () => {
   const { torrentStatus: reportedTorrents } = useTorrentStatus();
   const { offlineMode } = useUserStore();
   const [isClearing, setIsClearing] = useState(false);
+  const [isPausing, setIsPausing] = useState(false);
   // the session reports its torrents once a second, so the cleared ones are
   // hidden until the next report
   const [cleared, setCleared] = useState<string[]>([]);
@@ -32,6 +34,29 @@ const DownloadsPage = () => {
   const torrentStatus = reportedTorrents.filter(
     (torrent) => !(cleared.includes(torrent.info_hash) && isDownloaded(torrent)),
   );
+
+  const isAllPaused = torrentStatus.every((torrent) => torrent.paused);
+
+  const handlePauseAll = useCallback(async () => {
+    setIsPausing(true);
+    // a torrent waiting in the queue is reported as paused as well, so all of
+    // them are paused, otherwise the queue would start the next one
+    const results = await Promise.all(
+      torrentStatus.map(async ({ info_hash }) =>
+        isAllPaused ? resumeTorrent(info_hash) : pauseTorrent(info_hash),
+      ),
+    );
+    setIsPausing(false);
+
+    const errors = results.flatMap((r) => (r.ok ? [] : [r.error]));
+    if (errors.length > 0) {
+      toast({
+        title: `Could not ${isAllPaused ? "resume" : "pause"} ${errors.length} of the torrents.`,
+        description: errors[0].message,
+        variant: "destructive",
+      });
+    }
+  }, [torrentStatus, isAllPaused, toast]);
 
   const handleClear = useCallback(async () => {
     setIsClearing(true);
@@ -92,6 +117,12 @@ const DownloadsPage = () => {
       ) : (
         <div className="flex flex-col p-2 overflow-hidden flex-1">
           <FloatingNav>
+            <PauseNavButton
+              paused={isAllPaused}
+              title={isAllPaused ? "Resume all torrents" : "Pause all torrents"}
+              onClick={handlePauseAll}
+              disabled={isPausing}
+            />
             <ClearNavButton
               title="Clear completed downloads (keeps the files)"
               onClick={handleClear}
