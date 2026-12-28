@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGetAnime } from "@/hooks/useGetAnime";
@@ -144,7 +145,7 @@ const AnimeDetailPage = () => {
   const cardSize = useCardSize();
   const storeService = useInjection(TOKENS.storeService);
   const { animeId } = animeDetailRoute.useParams();
-  const { anime, error, isFetching, offlineCacheMiss } =
+  const { anime, error, isFetching, offlineCacheMiss, retry } =
     useGetAnime(animeId);
   const { src: imageSrc } = useCachedImage(anime?.imageUrl);
   const { animeStore } = useAnimeStore(animeId);
@@ -156,6 +157,7 @@ const AnimeDetailPage = () => {
     hasNextPage: hasMoreEpisodes,
     fetchNextPage: fetchMoreEpisodes,
     error: episodesError,
+    retry: retryEpisodes,
   } = useGetEpisodes(animeId);
   const episodeRows = useMemo(
     () => buildEpisodeRows(anime, episodes),
@@ -192,10 +194,12 @@ const AnimeDetailPage = () => {
   }, [animeStore]);
 
   useEffect(() => {
-    if (hasMoreEpisodes && !isFetchingEpisodes) {
+    // a failed page is only requested again by the user, otherwise it would be
+    // requested over and over
+    if (hasMoreEpisodes && !isFetchingEpisodes && !episodesError) {
       void fetchMoreEpisodes();
     }
-  }, [hasMoreEpisodes, isFetchingEpisodes, fetchMoreEpisodes]);
+  }, [hasMoreEpisodes, isFetchingEpisodes, episodesError, fetchMoreEpisodes]);
 
   // offline mode has no way to fetch an anime that was never cached
   const offlineError = offlineCacheMiss
@@ -203,7 +207,11 @@ const AnimeDetailPage = () => {
     : undefined;
 
   return error || offlineError ? (
-    <ErrorEmpty error={error ?? offlineError} />
+    <ErrorEmpty
+      error={error ?? offlineError}
+      onRetry={error ? retry : undefined}
+      isRetrying={isFetching}
+    />
   ) : (
     <ScrollArea className="pl-26 overflow-hidden">
       <FloatingNav>
@@ -315,9 +323,18 @@ const AnimeDetailPage = () => {
           <Separator orientation="horizontal" />
 
           {episodesError ? (
-            <p className="text-sm text-muted-foreground">
+            <div className="flex items-center gap-3 text-sm text-muted-foreground">
               Episode list is unavailable.
-            </p>
+              <Button
+                className="cursor-pointer"
+                variant="outline"
+                size="sm"
+                onClick={retryEpisodes}
+                disabled={isFetchingEpisodes}
+              >
+                {isFetchingEpisodes ? "Retrying..." : "Retry"}
+              </Button>
+            </div>
           ) : episodeRows.length === 0 && isFetchingEpisodes ? (
             <div className="flex flex-col gap-2">
               <Skeleton className="h-8 w-full" />

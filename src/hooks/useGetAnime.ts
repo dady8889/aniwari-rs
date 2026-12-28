@@ -10,7 +10,7 @@ export const useGetAnime = (id: number) => {
   const { userStore, isLoaded, offlineMode } = useUserStore();
   const provider = userStore?.apiProvider ?? "jikan";
 
-  const { data, error, isFetching } = useQuery({
+  const { data, error, isFetching, refetch } = useQuery({
     queryKey: ["anime", provider, id],
     queryFn: () => {
       const key = ["anime", provider, id];
@@ -28,6 +28,7 @@ export const useGetAnime = (id: number) => {
     isFetching,
     error: error ?? undefined,
     anime: data ?? undefined,
+    retry: () => void refetch(),
     /** True once offline mode established that nothing is cached for this id. */
     offlineCacheMiss: data === null,
   };

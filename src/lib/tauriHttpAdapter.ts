@@ -42,25 +42,41 @@ export const tauriHttpAdapter: AxiosAdapter = async (config) => {
     }
   }
 
+  // like in axios itself, the timeout covers the whole request, not just
+  // connecting to the server
+  const timeoutMs =
+    config.timeout && config.timeout > 0 ? config.timeout : undefined;
+  const timeoutSignal =
+    timeoutMs !== undefined ? AbortSignal.timeout(timeoutMs) : undefined;
+  const signals = [
+    config.signal as AbortSignal | undefined,
+    timeoutSignal,
+  ].filter((signal) => signal !== undefined);
+
   let response: Response;
+  let body: string;
   try {
     response = await tauriFetch(url, {
       method: (config.method ?? "get").toUpperCase(),
       headers,
       body: config.data != null ? (config.data as BodyInit) : undefined,
-      signal: (config.signal as AbortSignal | undefined) ?? undefined,
-      connectTimeout:
-        config.timeout && config.timeout > 0 ? config.timeout : undefined,
+      signal: signals.length > 0 ? AbortSignal.any(signals) : undefined,
     });
+    body = await response.text();
   } catch (error) {
+    if (timeoutSignal?.aborted) {
+      throw new axios.AxiosError(
+        `The request timed out after ${(timeoutMs ?? 0) / 1000} seconds.`,
+        axios.AxiosError.ETIMEDOUT,
+        config,
+      );
+    }
     throw new axios.AxiosError(
       error instanceof Error ? error.message : String(error),
       axios.AxiosError.ERR_NETWORK,
       config,
     );
   }
-
-  const body = await response.text();
 
   const axiosResponse: AxiosResponse = {
     data: body,

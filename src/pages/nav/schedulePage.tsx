@@ -93,10 +93,8 @@ const SchedulePage = () => {
   const season = searchParams.season as Season | undefined;
   const selectedTags = searchParams.tags ?? NO_TAGS;
 
-  const { schedule, isLoading, isFetchingMore, error } = useGetSchedule(
-    year,
-    season,
-  );
+  const { schedule, isLoading, isFetching, isFetchingMore, error, retry } =
+    useGetSchedule(year, season);
   const { data: seasonsData } = useGetSeasonsList();
   const { data: tagsData } = useGetTags();
 
@@ -226,7 +224,9 @@ const SchedulePage = () => {
     (day) => (filteredSchedule.get(day)?.length ?? 0) > 0,
   );
 
-  if (error) return <ErrorEmpty error={error} />;
+  if (error) {
+    return <ErrorEmpty error={error} onRetry={retry} isRetrying={isFetching} />;
+  }
 
   if (offlineMode && !isLoading && !hasSchedule) {
     return (

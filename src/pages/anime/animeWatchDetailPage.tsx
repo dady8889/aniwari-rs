@@ -87,6 +87,7 @@ const AnimeWatchDetailPage = () => {
     anime,
     error: animeError,
     isFetching: isFetchingAnime,
+    retry: retryAnime,
   } = useGetAnime(animeId);
   const {
     itemList: episodeList,
@@ -95,6 +96,7 @@ const AnimeWatchDetailPage = () => {
     hasNextPage: hasMoreEpisodes,
     isFetching: isFetchingEpisodes,
     isLoading: isLoadingEpisodes,
+    retry: retryEpisodes,
   } = useGetEpisodes(animeId);
 
   const episodeCountOverride = animeSetting.episodeCountOverride;
@@ -376,7 +378,14 @@ const AnimeWatchDetailPage = () => {
   ]);
 
   return animeError || episodeError ? (
-    <ErrorEmpty errors={[animeError, episodeError]} />
+    <ErrorEmpty
+      errors={[animeError, episodeError]}
+      onRetry={() => {
+        if (animeError) retryAnime();
+        if (episodeError) retryEpisodes();
+      }}
+      isRetrying={isFetchingAnime || isFetchingEpisodes}
+    />
   ) : (
     <div className="flex flex-col grow p-5 overflow-hidden">
       <FloatingNav>

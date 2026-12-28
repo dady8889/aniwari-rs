@@ -75,7 +75,7 @@ const AnimeDownloadPage = (): JSX.Element => {
     void storeService.getAnimeSetting(animeId).then(setAnimeSetting);
   }, [isBatch, animeId]);
 
-  useEffect(() => {
+  const fetchTorrentInfo = () => {
     const vaultPath = userStore?.vaultPath;
     const animeTitle = animeStore?.title;
     const effectiveMagnetUri = isBatch
@@ -88,6 +88,10 @@ const AnimeDownloadPage = (): JSX.Element => {
     }
 
     void fetch(effectiveMagnetUri, vaultPath, animeId, animeTitle);
+  };
+
+  useEffect(() => {
+    fetchTorrentInfo();
   }, [magnetUri, animeSetting, animeStore, animeId, userStore, offlineMode]);
 
   useEffect(() => {
@@ -211,7 +215,7 @@ const AnimeDownloadPage = (): JSX.Element => {
   return offlineMode ? (
     <ErrorEmpty error={new OfflineError("Downloading")} />
   ) : error ? (
-    <ErrorEmpty error={error} />
+    <ErrorEmpty error={error} onRetry={fetchTorrentInfo} />
   ) : isFetching || itemList.length == 0 ? (
     <SpinnerEmpty />
   ) : (

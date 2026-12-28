@@ -23,10 +23,12 @@ export const ErrorEmpty = ({
   error,
   errors,
   onRetry,
+  isRetrying = false,
 }: {
   error?: Error;
   errors?: (Error | undefined)[];
   onRetry?: () => void;
+  isRetrying?: boolean;
 }) => {
   return (
     <Empty>
@@ -60,9 +62,10 @@ export const ErrorEmpty = ({
             className="cursor-pointer"
             variant="outline"
             onClick={onRetry}
+            disabled={isRetrying}
           >
             <RotateCcw />
-            Retry
+            {isRetrying ? "Retrying..." : "Retry"}
           </Button>
         </EmptyContent>
       )}

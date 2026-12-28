@@ -20,6 +20,7 @@ export const useGetEpisodes = (animeId: number) => {
     isFetching,
     isFetchingNextPage,
     isLoading,
+    refetch,
   } = useInfiniteQuery({
     queryKey: ["episodes", provider, animeId],
     queryFn: ({ pageParam }) => {
@@ -49,5 +50,6 @@ export const useGetEpisodes = (animeId: number) => {
     error: error ?? undefined,
     itemList: episodeList,
     fetchNextPage,
+    retry: () => void refetch(),
   };
 };

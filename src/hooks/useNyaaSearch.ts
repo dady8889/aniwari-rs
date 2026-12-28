@@ -1,7 +1,7 @@
 import { TOKENS } from "@/services/tokens";
 import { Torrent } from "@/services/nyaaService";
 import { useInjection } from "brandi-react";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 export const useNyaaSearch = (query: string) => {
   const nyaaService = useInjection(TOKENS.nyaaService);
@@ -11,18 +11,25 @@ export const useNyaaSearch = (query: string) => {
   const [error, setError] = useState<Error | undefined>();
   const [itemList, setItemList] = useState<Torrent[]>([]);
 
+  // a rate limited search can take a while, so its outcome must not replace
+  // the results of a search started later
+  const latestRequest = useRef(0);
+
   const fetchPage = useCallback(
     async (page: number, existingItems: Torrent[]) => {
+      const request = ++latestRequest.current;
       setIsFetching(true);
       setError(undefined);
       await nyaaService.searchForAnime(query, page).fold(
         (response) => {
+          if (request !== latestRequest.current) return;
           setItemList([...existingItems, ...response.torrents]);
           setHasNextPage(response.next ?? false);
           setIsFetching(false);
           setCurrentPage(page);
         },
         (error) => {
+          if (request !== latestRequest.current) return;
           setIsFetching(false);
           setCurrentPage(0);
           setHasNextPage(false);
@@ -45,6 +52,7 @@ export const useNyaaSearch = (query: string) => {
   }, [fetchPage]);
 
   const reset = useCallback(() => {
+    latestRequest.current++;
     setItemList([]);
     setCurrentPage(0);
     setHasNextPage(false);

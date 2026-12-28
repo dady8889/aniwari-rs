@@ -1,5 +1,6 @@
 import type { StoreService } from "../storeService";
 import { OfflineError } from "@/lib/offline";
+import { withRetry } from "@/lib/retry";
 import { AniListProvider } from "./anilistProvider";
 import { JikanProvider } from "./jikanProvider";
 import type {
@@ -46,6 +47,17 @@ export class AnimeService {
     return this._provider;
   }
 
+  /**
+   * Runs a request against the active provider. The provider is looked up again
+   * for every attempt, so a retry never ignores offline mode being enabled in
+   * the meantime.
+   */
+  private request<T>(
+    run: (provider: AnimeProvider) => Promise<T>,
+  ): Promise<T> {
+    return withRetry(async () => run(await this.provider()));
+  }
+
   async getPageDelayMs(): Promise<number> {
     return (await this.provider()).pageDelayMs;
   }
@@ -54,30 +66,30 @@ export class AnimeService {
     page: number,
     animeName: string,
   ): Promise<Paginated<AnimeInfo>> {
-    return (await this.provider()).searchAnime(page, animeName);
+    return this.request((provider) => provider.searchAnime(page, animeName));
   }
 
   async getAnimeById(malId: number): Promise<AnimeInfo> {
-    return (await this.provider()).getAnimeById(malId);
+    return this.request((provider) => provider.getAnimeById(malId));
   }
 
   async getEpisodes(
     page: number,
     malId: number,
   ): Promise<Paginated<EpisodeInfo>> {
-    return (await this.provider()).getEpisodes(page, malId);
+    return this.request((provider) => provider.getEpisodes(page, malId));
   }
 
   async getSchedule(page: number): Promise<Paginated<AnimeInfo>> {
-    return (await this.provider()).getSchedule(page);
+    return this.request((provider) => provider.getSchedule(page));
   }
 
   async getSeasonsList(): Promise<SeasonListEntry[]> {
-    return (await this.provider()).getSeasonsList();
+    return this.request((provider) => provider.getSeasonsList());
   }
 
   async getTags(): Promise<string[]> {
-    return (await this.provider()).getTags();
+    return this.request((provider) => provider.getTags());
   }
 
   async getSeasonAnime(
@@ -85,6 +97,6 @@ export class AnimeService {
     season: Season,
     page: number,
   ): Promise<Paginated<AnimeInfo>> {
-    return (await this.provider()).getSeasonAnime(year, season, page);
+    return this.request((provider) => provider.getSeasonAnime(year, season, page));
   }
 }

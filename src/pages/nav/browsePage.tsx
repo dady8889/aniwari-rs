@@ -80,7 +80,7 @@ const BrowsePage = () => {
       </EmptyHeader>
     </Empty>
   ) : error ? (
-    <ErrorEmpty error={error} onRetry={retry} />
+    <ErrorEmpty error={error} onRetry={retry} isRetrying={isFetching} />
   ) : (
     <div className="flex flex-col grow p-5 overflow-hidden">
       <Input

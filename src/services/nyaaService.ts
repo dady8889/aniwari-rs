@@ -4,6 +4,7 @@ import { parse } from "node-html-parser";
 import { AsyncResult, Result } from "typescript-result";
 import { setupCache } from "axios-cache-interceptor";
 import { OfflineError } from "@/lib/offline";
+import { withRetry } from "@/lib/retry";
 import type { StoreService } from "./storeService";
 
 export enum SearchParams {
@@ -100,7 +101,7 @@ export class NyaaService {
   constructor(private _storeService: StoreService) {
     this._axiosInstance = setupCache(
       axios.create({
-        timeout: 5000,
+        timeout: 15000,
         adapter: tauriHttpAdapter,
         responseType: "text",
         headers: {
@@ -235,14 +236,16 @@ export class NyaaService {
     page: number,
   ): AsyncResult<SearchResponse, Error> {
     return Result.fromAsyncCatching(
-      this.search(searchText, {
-        page,
-        category: Category.AnimeEnglish,
-        sort: {
-          column: SortColumn.Date,
-          order: SortOrder.Descending,
-        },
-      }),
+      withRetry(() =>
+        this.search(searchText, {
+          page,
+          category: Category.AnimeEnglish,
+          sort: {
+            column: SortColumn.Date,
+            order: SortOrder.Descending,
+          },
+        }),
+      ),
     );
   }
 }

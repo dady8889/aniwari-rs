@@ -133,8 +133,10 @@ export const useGetSchedule = (
   return {
     schedule,
     isLoading: activeQuery.isLoading,
+    isFetching: activeQuery.isFetching,
     isFetchingMore: false,
     error: activeQuery.error ?? undefined,
+    retry: () => void activeQuery.refetch(),
   };
 };
 

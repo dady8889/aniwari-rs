@@ -5,12 +5,13 @@ import { RouterProvider } from "@tanstack/react-router";
 import router from "./router";
 import { ContainerProvider } from "brandi-react";
 import { container } from "./services/ioc";
+import { shouldRetryQuery } from "./lib/retry";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      retry: 1,
+      retry: shouldRetryQuery,
       staleTime: 5 * 60 * 1000,
     },
   },
