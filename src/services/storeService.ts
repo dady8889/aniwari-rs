@@ -1,3 +1,4 @@
+import type { WatchlistEntry } from "@/lib/watchlistCode";
 import { getVideoFolder } from "@/lib/tauri";
 import { LazyStore } from "@tauri-apps/plugin-store";
 import { AsyncResult } from "typescript-result";
@@ -310,6 +311,111 @@ export class StoreService {
     // a single write, since every set persists the whole episode list
     await this._store.set(KEYS.EPISODE_LIST, nextList);
     return changed.size;
+  }
+
+  /** The watchlist with its settings and progress, but without downloads. */
+  async exportWatchlist(): Promise<WatchlistEntry[]> {
+    const settings = new Map(
+      (await this.getAnimeSettingsList()).map((s) => [s.malId, s]),
+    );
+    const watched = new Map<number, number[]>();
+    for (const episode of await this.getEpisodeList()) {
+      if (!episode.whenFinished) continue;
+      watched.set(episode.malId, [
+        ...(watched.get(episode.malId) ?? []),
+        episode.episodeId,
+      ]);
+    }
+
+    return (await this.getAnimeList()).map((anime) => {
+      const setting = settings.get(anime.malId);
+      return {
+        ...anime,
+        watched: watched.get(anime.malId) ?? [],
+        mappingType: setting?.mappingType ?? "single",
+        searchString: setting?.searchString,
+        episodeCountOverride: setting?.episodeCountOverride,
+        preferredTitleType: setting?.preferredTitleType,
+        customTitle: setting?.customTitle,
+      };
+    });
+  }
+
+  /**
+   * Adds the missing anime and marks episodes as watched. Nothing is removed or
+   * unwatched, and anime that are already in the watchlist keep their settings.
+   */
+  async importWatchlist(
+    entries: WatchlistEntry[],
+  ): Promise<{ added: number; watched: number }> {
+    const animeList = await this.getAnimeList();
+    const known = new Set(animeList.map((a) => a.malId));
+    const added = entries.filter((entry) => {
+      const isNew = !known.has(entry.malId);
+      known.add(entry.malId);
+      return isNew;
+    });
+
+    if (added.length > 0) {
+      const addedIds = new Set(added.map((entry) => entry.malId));
+      // settings outlive the removal of their anime from the watchlist
+      const settings = (await this.getAnimeSettingsList()).filter(
+        (setting) => !addedIds.has(setting.malId),
+      );
+      await this._store.set(KEYS.ANIME_SETTING_LIST, [
+        ...settings,
+        ...added.map(
+          (entry): AnimeSettingStore => ({
+            malId: entry.malId,
+            mappingType: entry.mappingType,
+            searchString: entry.searchString ?? `${entry.title} @ep`,
+            episodeCountOverride: entry.episodeCountOverride,
+            preferredTitleType: entry.preferredTitleType,
+            customTitle: entry.customTitle,
+          }),
+        ),
+      ]);
+      await this._store.set(KEYS.ANIME_LIST, [
+        ...animeList,
+        ...added.map(
+          ({ malId, title, imageUrl, hidden, titleVariants }): AnimeListStore => ({
+            malId,
+            title,
+            imageUrl,
+            hidden,
+            titleVariants,
+          }),
+        ),
+      ]);
+    }
+
+    const toWatch = new Map<number, Set<number>>();
+    for (const { malId, watched } of entries) {
+      toWatch.set(
+        malId,
+        new Set([...(toWatch.get(malId) ?? []), ...watched]),
+      );
+    }
+    let watched = 0;
+    const episodeList = (await this.getEpisodeList()).map((episode) => {
+      const isListed = toWatch.get(episode.malId)?.delete(episode.episodeId);
+      if (!isListed || episode.whenFinished) return episode;
+      watched++;
+      return withWatched(episode, true);
+    });
+    for (const [malId, episodeIds] of toWatch) {
+      for (const episodeId of episodeIds) {
+        watched++;
+        episodeList.push(
+          withWatched({ state: "unset", malId, episodeId }, true),
+        );
+      }
+    }
+    if (watched > 0) {
+      await this._store.set(KEYS.EPISODE_LIST, episodeList);
+    }
+
+    return { added: added.length, watched };
   }
 
   async getUserStore(): Promise<UserStore | undefined> {

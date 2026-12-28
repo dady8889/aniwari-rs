@@ -14,6 +14,10 @@ import {
   SettingsRow,
   SettingsSection,
 } from "@/components/settingsLayout";
+import {
+  ExportWatchlistButton,
+  ImportWatchlistButton,
+} from "@/components/watchlistTransfer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -387,6 +391,21 @@ const SettingsPage = () => {
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
+            </SettingsRow>
+          </SettingsSection>
+
+          <SettingsSection title="Watchlist">
+            <SettingsRow
+              title="Export watchlist"
+              description="Copies your anime, their settings and your watched episodes as one short code. Downloads and accounts are not included."
+            >
+              <ExportWatchlistButton />
+            </SettingsRow>
+            <SettingsRow
+              title="Import watchlist"
+              description="Adds the anime and watched episodes from a code to your watchlist."
+            >
+              <ImportWatchlistButton />
             </SettingsRow>
           </SettingsSection>
 
