@@ -37,10 +37,15 @@ const setup = ({
 };
 
 describe("UpdateService", () => {
-  test("closes the session after the download and before the install", async () => {
+  test("closes the session before the install and restarts the app after it", async () => {
     const { service, update, calls } = setup();
     await service.install(update);
-    expect(calls).toEqual(["download", "closeSession", "install"]);
+    expect(calls).toEqual([
+      "download",
+      "closeSession",
+      "install",
+      "restartApp",
+    ]);
   });
 
   test("reports the progress of the download", async () => {
@@ -96,6 +101,11 @@ describe("UpdateService", () => {
   test("runs only once at a time", async () => {
     const { service, update, calls } = setup();
     await Promise.all([service.install(update), service.install(update)]);
-    expect(calls).toEqual(["download", "closeSession", "install"]);
+    expect(calls).toEqual([
+      "download",
+      "closeSession",
+      "install",
+      "restartApp",
+    ]);
   });
 });

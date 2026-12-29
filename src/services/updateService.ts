@@ -46,8 +46,8 @@ export class UpdateService {
   };
 
   /**
-   * Downloads the update and replaces the app with it. On success the app is
-   * closed by the installer, which then starts the new version.
+   * Downloads the update and replaces the app with it, then starts the new
+   * version. On Windows the installer closes and starts the app by itself.
    */
   install = async (update: AvailableUpdate): Promise<void> => {
     if (this._state.status !== "idle") return;
@@ -65,11 +65,12 @@ export class UpdateService {
     try {
       await update.install();
     } catch (e) {
-      // the torrent session is closed and the updater may have hidden the
-      // window already, so the app is of no use until it is started again
       console.error("[update] could not install the update, restarting", e);
-      await this._actions.restartApp();
     }
+
+    // Even after a failure: the torrent session is closed and the updater may
+    // have hidden the window already, so the app is of no use until then.
+    await this._actions.restartApp();
   };
 
   private async download(update: AvailableUpdate) {
