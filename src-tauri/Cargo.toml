@@ -1,6 +1,6 @@
 [package]
 name = "aniwari-rs"
-version = "0.1.4"
+version = "1.0.0"
 description = "Opinionated torrent client for anime"
 authors = ["dady8889"]
 edition = "2024"
