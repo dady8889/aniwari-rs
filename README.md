@@ -24,6 +24,37 @@ bun install
 bun run tauri build
 ```
 
+### Linux
+
+Tested on Ubuntu 24.04. Install [Rust](https://rustup.rs), [Bun](https://bun.sh) 1.2+ and the system libraries:
+```sh
+sudo apt-get install build-essential pkg-config file patchelf wget xdg-utils \
+  libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev \
+  libssl-dev libboost-dev libboost-filesystem-dev
+```
+
+Then get the sources and build:
+```sh
+git clone --recurse-submodules https://github.com/dady8889/aniwari-rs.git
+cd aniwari-rs
+bun install
+bun run tauri build
+```
+
+The packages are created in `src-tauri/target/release/bundle`:
+- `appimage/*.AppImage` runs without installation: make it executable and start it.
+- `deb/*.deb` is for Ubuntu 24.04: `sudo apt-get install ./aniwari-rs_*.deb`
+
+The C++ part (libtorrent) needs a lot of memory. If the build runs out of it, limit the number of parallel jobs,
+e.g. `CARGO_BUILD_JOBS=4 bun run tauri build`.
+
+On Windows, all of this also works in WSL 2. Clone into the file system of Linux, not into `/mnt/c`.
+
+### macOS
+
+> [!NOTE]
+> Currently not supported.
+
 ## Releasing
 
 The app updates itself from the latest GitHub release. To publish one:
@@ -34,7 +65,5 @@ The app updates itself from the latest GitHub release. To publish one:
 Updates are signed. The public key is in `src-tauri/tauri.conf.json`; the build reads the private key from the
 `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` secrets of the repository.
 
-## Linux / Mac
-
-> [!NOTE]
-> Currently not supported.
+A release is published only if both the Windows and the Linux build succeed. The app updates itself with the kind of
+package it was installed by: NSIS, MSI, AppImage or DEB (which asks for the administrator password).

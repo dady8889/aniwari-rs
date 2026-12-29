@@ -10,10 +10,6 @@ on:
       - "LICENSE"
       - ".prettierrc"
       - ".gitignore"
-  # GitHub evicts caches not accessed for 7 days. Pushes are often weeks apart,
-  # so a twice-weekly run restores the caches to keep them alive (see keep-cache-warm).
-  schedule:
-    - cron: "0 4 * * 1,4"
   workflow_dispatch:
 
 env:
@@ -25,14 +21,11 @@ env:
   RUST_TOOLCHAIN: 1.98.1
 
 jobs:
-  build:
-    if: github.event_name != 'schedule'
-
+  build-windows:
     runs-on: windows-2022
 
-    # Needed to create the release.
     permissions:
-      contents: write
+      contents: read
 
     steps:
     - uses: actions/checkout@v5
@@ -86,7 +79,7 @@ jobs:
       uses: Swatinem/rust-cache@v2
       with:
         workspaces: "./src-tauri"
-        # Same key from both jobs (the default key includes the job id).
+        # The default key includes the job id, so renaming the job would lose the cache.
         shared-key: windows-release
         cache-all-crates: true
         cache-workspace-crates: true
@@ -137,7 +130,7 @@ jobs:
       if: github.ref_type != 'tag'
       run: bun run tauri build
 
-    # Also signs the installer, which the updater of the app requires.
+    # Also signs the installers, which the updater of the app requires.
     - name: Build aniwari-rs for a release
       if: github.ref_type == 'tag'
       run: bun run tauri build --config src-tauri/tauri.release.conf.json
@@ -154,6 +147,12 @@ jobs:
       working-directory: ./src-tauri
       run: cargo test --release --features tauri/custom-protocol
 
+    - name: Upload MSI
+      uses: actions/upload-artifact@v6
+      with:
+        name: Windows x64 MSI Installer
+        path: src-tauri/target/release/bundle/msi/*.msi
+
     - name: Upload NSIS
       uses: actions/upload-artifact@v6
       with:
@@ -166,59 +165,175 @@ jobs:
         name: Windows x64 Portable
         path: src-tauri/target/release/aniwari-rs.exe
 
+    # With the signatures, for the publish job.
+    - name: Upload release files
+      if: github.ref_type == 'tag'
+      uses: actions/upload-artifact@v6
+      with:
+        name: release-windows
+        path: |
+          src-tauri/target/release/bundle/nsis/*
+          src-tauri/target/release/bundle/msi/*
+        if-no-files-found: error
+        retention-days: 1
+
+  build-linux:
+    # The packages run on this release of Ubuntu and newer systems only. The deb
+    # also depends on its version of Boost, see src-tauri/tauri.linux.conf.json.
+    runs-on: ubuntu-24.04
+
+    permissions:
+      contents: read
+
+    steps:
+    - uses: actions/checkout@v5
+      name: Pull project
+      with:
+        submodules: recursive
+
+    # See the same step of the Windows build.
+    - name: Restore source mtimes
+      run: |
+          stamp='git ls-files -z | xargs -0 -r touch -c -m -d "@$(git log -1 --format=%ct)" --'
+          sh -c "$stamp"
+          git submodule foreach --quiet --recursive "$stamp"
+
+    - name: Install system libraries
+      run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config file patchelf wget xdg-utils \
+            libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev \
+            libssl-dev libboost-dev libboost-filesystem-dev
+
+    - uses: oven-sh/setup-bun@v2
+      name: Install Bun
+
+    - name: Install dependencies
+      run: bun install
+
+    - name: Run TypeScript tests
+      run: bun test
+
+    - uses: dtolnay/rust-toolchain@master
+      name: Install Rust toolchain
+      with:
+        toolchain: ${{ env.RUST_TOOLCHAIN }}
+
+    - name: Cache Rust dependencies
+      uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: "./src-tauri"
+        # The default key includes the job id, so renaming the job would lose the cache.
+        shared-key: linux-release
+        cache-all-crates: true
+        cache-workspace-crates: true
+        # Keep finished dependency builds (libtorrent) even if a later step fails.
+        cache-on-failure: true
+
+    # The cached target folder may hold older packages.
+    - name: Remove old packages
+      run: rm -rf src-tauri/target/release/bundle
+
+    - name: Build aniwari-rs
+      if: github.ref_type != 'tag'
+      run: bun run tauri build
+
+    # Also signs the packages, which the updater of the app requires.
+    - name: Build aniwari-rs for a release
+      if: github.ref_type == 'tag'
+      run: bun run tauri build --config src-tauri/tauri.release.conf.json
+      env:
+        TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+
+    # After the build on purpose, see the same step of the Windows build.
+    - name: Run Rust tests
+      working-directory: ./src-tauri
+      run: cargo test --release --features tauri/custom-protocol
+
+    - name: Upload DEB
+      uses: actions/upload-artifact@v6
+      with:
+        name: Linux x64 DEB
+        path: src-tauri/target/release/bundle/deb/*.deb
+        if-no-files-found: error
+
+    - name: Upload AppImage
+      uses: actions/upload-artifact@v6
+      with:
+        name: Linux x64 AppImage
+        path: src-tauri/target/release/bundle/appimage/*.AppImage
+        if-no-files-found: error
+
+    # With the signatures, for the publish job.
+    - name: Upload release files
+      if: github.ref_type == 'tag'
+      uses: actions/upload-artifact@v6
+      with:
+        name: release-linux
+        path: |
+          src-tauri/target/release/bundle/deb/*.deb
+          src-tauri/target/release/bundle/deb/*.deb.sig
+          src-tauri/target/release/bundle/appimage/*.AppImage
+          src-tauri/target/release/bundle/appimage/*.AppImage.sig
+        if-no-files-found: error
+        retention-days: 1
+
+  # Waits for both builds, so that a release has the packages of both systems.
+  publish:
+    if: github.ref_type == 'tag'
+    needs: [build-windows, build-linux]
+
+    runs-on: ubuntu-24.04
+
+    # Needed to create the release.
+    permissions:
+      contents: write
+
+    steps:
+    - name: Download release files
+      uses: actions/download-artifact@v7
+      with:
+        pattern: release-*
+        path: release
+        merge-multiple: true
+
     # The app looks for updates in the latest.json of the latest release, see
     # plugins.updater in tauri.conf.json.
     - name: Publish release
-      if: github.ref_type == 'tag'
       shell: pwsh
       env:
         GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
       run: |
           $tag = $env:GITHUB_REF_NAME
           $version = $tag.Substring(1)
-          # by version, as the cached target folder may hold older installers
-          $installer = Get-Item "src-tauri/target/release/bundle/nsis/*_${version}_x64-setup.exe"
+          # An app looks for the package it was installed by, then for the entry
+          # without a type, which updates the portable Windows version.
+          # By version, as the cached target folder may hold older packages.
+          $packages = @{
+            "windows-x86_64"        = "release/nsis/*_${version}_x64-setup.exe"
+            "windows-x86_64-msi"    = "release/msi/*_${version}_x64_*.msi"
+            "linux-x86_64-deb"      = "release/deb/*_${version}_amd64.deb"
+            "linux-x86_64-appimage" = "release/appimage/*_${version}_amd64.AppImage"
+          }
+          $files = @()
+          $platforms = @{}
+          foreach ($platform in $packages.Keys) {
+            $file = @(Get-Item $packages[$platform])
+            if ($file.Count -ne 1) { throw "Expected one file for ${platform}, found $($file.Count)" }
+            $files += $file[0].FullName
+            $platforms[$platform] = @{
+              signature = (Get-Content "$($file[0].FullName).sig" -Raw).Trim()
+              url       = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag/$($file[0].Name)"
+            }
+          }
           $manifest = "$env:RUNNER_TEMP/latest.json"
           @{
             version   = $version
             pub_date  = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
-            platforms = @{
-              "windows-x86_64" = @{
-                signature = (Get-Content "$installer.sig" -Raw).Trim()
-                url       = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag/$($installer.Name)"
-              }
-            }
+            platforms = $platforms
           } | ConvertTo-Json -Depth 4 | Set-Content $manifest
-          gh release create $tag $installer $manifest --title $tag --generate-notes --verify-tag
+          gh release create $tag $files $manifest --title $tag --generate-notes --verify-tag
           if ($LASTEXITCODE -ne 0) { throw "gh failed with exit code $LASTEXITCODE" }
-
-  # Restores (and so "touches") the caches the build job uses, so GitHub's
-  # 7-day eviction doesn't delete them between pushes. Never saves anything.
-  # Must compute the same keys as the build job: same toolchain, same lockfiles,
-  # same shared-key, same workflow env.
-  keep-cache-warm:
-    if: github.event_name == 'schedule'
-
-    runs-on: windows-2022
-
-    steps:
-    - uses: actions/checkout@v5
-      with:
-        submodules: recursive
-
-    - uses: dtolnay/rust-toolchain@master
-      with:
-        toolchain: ${{ env.RUST_TOOLCHAIN }}
-
-    - uses: Swatinem/rust-cache@v2
-      with:
-        workspaces: "./src-tauri"
-        shared-key: windows-release
-        cache-all-crates: true
-        cache-workspace-crates: true
-        save-if: false
-
-    - uses: actions/cache/restore@v5
-      with:
-        path: boost
-        key: ${{ runner.os }}-boost-${{ env.BOOST_VERSION }}-v1

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "targets": ["deb", "appimage"],
+    "linux": {
+      "deb": {
+        "depends": ["libboost-filesystem1.83.0", "libssl3", "xdg-utils"]
+      }
+    }
+  }
+}
