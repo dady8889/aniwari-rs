@@ -17,6 +17,8 @@ export interface FileMappingStore {
  */
 export const DEFAULT_MAX_CONCURRENT_DOWNLOADS = 10;
 
+export type ScheduleView = "grid" | "list";
+
 export interface UserStore {
   vaultPath: string;
   maxSeedRatio?: number;
@@ -27,6 +29,8 @@ export interface UserStore {
   tvModeScale?: number;
   preferredTitleType?: string;
   fullscreenOnTvMode?: boolean;
+  /** How the Schedule page shows the week; a grid of cards by default. */
+  scheduleView?: ScheduleView;
   apiProvider?: AnimeApiProvider;
   /** Blocks every API request; only cached and locally stored data is used. */
   offlineMode?: boolean;

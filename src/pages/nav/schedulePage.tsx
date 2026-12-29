@@ -1,7 +1,9 @@
 import { AnimeCard } from "@/components/animeCard";
 import { ErrorEmpty } from "@/components/errorEmpty";
+import { ScheduleList } from "@/components/scheduleList";
 import { ScrollChevrons } from "@/components/scrollChevrons";
 import { TagFilter } from "@/components/tagFilter";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -18,7 +20,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { SearchX, WifiOff } from "lucide-react";
+import { LayoutGrid, List, SearchX, WifiOff } from "lucide-react";
 import {
   DAYS_OF_WEEK,
   getCurrentSeason,
@@ -27,6 +29,7 @@ import {
   useGetTags,
 } from "@/hooks/useGetSchedule";
 import { useDragScroll } from "@/hooks/useDragScroll";
+import { useScheduleView } from "@/hooks/useScheduleView";
 import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { getAnimeTags, hasAllTags } from "@/lib/animeTags";
 import { getTitle } from "@/lib/utils";
@@ -38,6 +41,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 const SEASON_ORDER: Season[] = ["winter", "spring", "summer", "fall"];
 
 const NO_TAGS: string[] = [];
+
+/** The current day of the week, as the days are ordered from Monday. */
+const getToday = () => DAYS_OF_WEEK[(new Date().getDay() + 6) % 7];
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -91,6 +97,7 @@ const SchedulePage = () => {
   const navigate = scheduleRoute.useNavigate();
   const searchParams = scheduleRoute.useSearch();
   const { userStore, offlineMode } = useUserStore();
+  const { view, setView } = useScheduleView();
   const year = searchParams.year;
   const season = searchParams.season as Season | undefined;
   const selectedTags = searchParams.tags ?? NO_TAGS;
@@ -222,9 +229,31 @@ const SchedulePage = () => {
     (day) => (schedule.get(day)?.length ?? 0) > 0,
   );
 
-  const hasMatches = DAYS_OF_WEEK.some(
-    (day) => (filteredSchedule.get(day)?.length ?? 0) > 0,
+  const shownDays = useMemo(
+    () =>
+      DAYS_OF_WEEK.map((day) => ({
+        day,
+        animeList: filteredSchedule.get(day) ?? [],
+      })).filter(
+        ({ animeList }) => isLoading || isFetchingMore || animeList.length > 0,
+      ),
+    [filteredSchedule, isLoading, isFetchingMore],
   );
+
+  const hasMatches = shownDays.some(({ animeList }) => animeList.length > 0);
+
+  const currentSeason = getCurrentSeason();
+  const isCurrentSeason =
+    selected.year === currentSeason.year &&
+    selected.season === currentSeason.season;
+
+  const nextView = view === "grid" ? "list" : "grid";
+
+  const handleToggleView = useCallback(() => {
+    // The views differ in height, so the position means nothing in the other
+    scrollRef.current?.scrollTo({ top: 0 });
+    void setView(nextView);
+  }, [setView, nextView]);
 
   if (error) {
     return <ErrorEmpty error={error} onRetry={retry} isRetrying={isFetching} />;
@@ -276,6 +305,15 @@ const SchedulePage = () => {
             ))}
           </SelectContent>
         </Select>
+        <Button
+          variant="outline"
+          size="icon"
+          title={`Switch to ${nextView} view`}
+          aria-label={`Switch to ${nextView} view`}
+          onClick={handleToggleView}
+        >
+          {nextView === "list" ? <List /> : <LayoutGrid />}
+        </Button>
       </div>
 
       {!isLoading && hasSchedule && !hasMatches && (
@@ -297,14 +335,17 @@ const SchedulePage = () => {
         ref={scrollRef}
         className="flex-1 [&>[data-radix-scroll-area-viewport]>div]:block!"
       >
-        <div className="space-y-6">
-          {DAYS_OF_WEEK.map((day) => {
-            const animeList = filteredSchedule.get(day) ?? [];
-
-            if (!isLoading && !isFetchingMore && animeList.length === 0)
-              return null;
-
-            return (
+        {view === "list" ? (
+          <ScheduleList
+            days={shownDays}
+            today={isCurrentSeason ? getToday() : undefined}
+            isLoading={isLoading}
+            preferredTitleType={userStore?.preferredTitleType}
+            scrollRef={scrollRef}
+          />
+        ) : (
+          <div className="space-y-6">
+            {shownDays.map(({ day, animeList }) => (
               <DayRow
                 key={day}
                 day={day}
@@ -313,9 +354,9 @@ const SchedulePage = () => {
                 isFetchingMore={isFetchingMore}
                 preferredTitleType={userStore?.preferredTitleType}
               />
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        )}
       </ScrollArea>
     </div>
   );
