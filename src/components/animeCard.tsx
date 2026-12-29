@@ -5,7 +5,7 @@ import { TOKENS } from "@/services/tokens";
 import { Link } from "@tanstack/react-router";
 import { useInjection } from "brandi-react";
 import { Eye, EyeOff, Play, Plus, Settings, Trash2 } from "lucide-react";
-import { useCallback } from "react";
+import { memo, useCallback } from "react";
 import {
   AnimeCardDetails,
   AnimeCardMeta,
@@ -52,7 +52,11 @@ export const cardOverlayClassName =
 const yieldToActions =
   "transition-opacity duration-200 group-hover:opacity-0 group-focus-within:opacity-0";
 
-export const AnimeCard = ({
+/**
+ * Memoized, as grids render again for every row that is scrolled in or out.
+ * Keep the props stable there, so only the cards of a new row are rendered.
+ */
+export const AnimeCard = memo(function AnimeCard({
   title,
   malId,
   imageUrl,
@@ -88,7 +92,7 @@ export const AnimeCard = ({
   inWatchlist?: boolean;
   /** Offers to add an anime that is not in the watchlist. Needs the `info`. */
   onAdd?: (anime: AnimeInfo) => void;
-}) => {
+}) {
   const cardSize = useCardSize();
   const storeService = useInjection(TOKENS.storeService);
   const { src: imageSrc } = useCachedImage(imageUrl);
@@ -245,4 +249,4 @@ export const AnimeCard = ({
       )}
     </>,
   );
-};
+});

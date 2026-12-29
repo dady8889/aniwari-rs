@@ -117,7 +117,7 @@ const BrowsePage = () => {
                 malId={anime.malId}
                 info={anime}
                 inWatchlist={watchlistIds.has(anime.malId)}
-                onAdd={(added) => void addToWatchlist(added)}
+                onAdd={addToWatchlist}
               />
             ) : (
               <AnimeCard className="invisible" />
