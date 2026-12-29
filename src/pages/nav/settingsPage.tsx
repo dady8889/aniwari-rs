@@ -47,13 +47,18 @@ import {
 import { DEFAULT_JIKAN_URL } from "@/services/anime/jikanProvider";
 import type { AnimeApiProvider } from "@/services/anime/types";
 import { TOKENS } from "@/services/tokens";
-import { useQueryClient } from "@tanstack/react-query";
+import { getVersion } from "@tauri-apps/api/app";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useInjection } from "brandi-react";
 import { USER_STORE_QUERY_KEY } from "@/hooks/useUserStore";
 import { useToast } from "@/hooks/useToast";
-import { Download, FolderOpen, LogIn, LogOut, Trash2 } from "lucide-react";
+import { Download, ExternalLink, FolderOpen, LogIn, LogOut, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useDebouncedCallback } from "use-debounce";
+
+/** Has to be allowed in the capabilities of the app as well. */
+const REPOSITORY_URL = "https://github.com/dady8889/aniwari-rs";
 
 const SettingsPage = () => {
   const storeService = useInjection(TOKENS.storeService);
@@ -65,6 +70,11 @@ const SettingsPage = () => {
   const [userStore, setUserStore] = useState<UserStore | undefined>();
   const [malBusy, setMalBusy] = useState(false);
   const [isCleaning, setIsCleaning] = useState(false);
+  const { data: version } = useQuery({
+    queryKey: ["version"],
+    queryFn: getVersion,
+    staleTime: Infinity,
+  });
 
   useEffect(() => {
     void storeService.getUserStore().then(setUserStore);
@@ -777,6 +787,22 @@ const SettingsPage = () => {
               </Button>
             </SettingsRow>
           </SettingsSection>
+
+          <p className="flex justify-center gap-2 text-sm text-muted-foreground">
+            {version && (
+              <>
+                <span>aniwari-rs v{version}</span>
+                <span aria-hidden>·</span>
+              </>
+            )}
+            <button
+              className="flex cursor-pointer items-center gap-1 underline-offset-4 hover:text-foreground hover:underline"
+              onClick={() => openUrl(REPOSITORY_URL)}
+            >
+              GitHub
+              <ExternalLink className="size-3.5" />
+            </button>
+          </p>
         </div>
       </ScrollArea>
     </div>

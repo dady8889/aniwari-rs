@@ -18,6 +18,9 @@
         },
         {
           "url": "https://anilist.co/*"
+        },
+        {
+          "url": "https://github.com/dady8889/aniwari-rs"
         }
       ]
     },
