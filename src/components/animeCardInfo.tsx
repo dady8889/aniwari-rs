@@ -1,3 +1,4 @@
+import { useScheduleTimeZone } from "@/hooks/useScheduleTimeZone";
 import {
   formatAiringDay,
   formatEpisodes,
@@ -27,11 +28,12 @@ export const AnimeCardMeta = ({
   hideDay?: boolean;
   className?: string;
 }) => {
+  const timeZone = useScheduleTimeZone();
   const total = progress?.total ?? info?.episodes;
   const parts = [
     progress &&
       (total ? `${progress.watched} / ${total}` : `${progress.watched} watched`),
-    info && !hideDay && formatAiringDay(info),
+    info && !hideDay && formatAiringDay(info, timeZone),
     info && formatSeason(info),
   ].filter(Boolean);
 

@@ -1,4 +1,5 @@
 import axios, { type AxiosInstance } from "axios";
+import { getWeekday, toBroadcast } from "@/lib/broadcast";
 import { tauriHttpAdapter } from "@/lib/tauriHttpAdapter";
 import { KitsuClient } from "./kitsuClient";
 import type {
@@ -25,16 +26,6 @@ const MAX_AIRING_SCHEDULE_PAGES = 6;
 const INTERNAL_PAGE_DELAY_MS = 300;
 /** Tags ranked lower (in percent, voted by users) barely describe the show. */
 const MIN_TAG_RANK = 20;
-
-const WEEKDAYS = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-] as const;
 
 interface AniListDate {
   year?: number | null;
@@ -179,20 +170,19 @@ function toIsoDate(date?: AniListDate | null): string | undefined {
   return `${date.year}-${pad(date.month)}-${pad(date.day)}`;
 }
 
-function weekdayOf(date: Date): string {
-  return WEEKDAYS[date.getDay()];
-}
-
-function toBroadcastDay(media: AniListMedia): string | undefined {
+function getBroadcast(
+  media: AniListMedia,
+): Pick<AnimeInfo, "broadcastDay" | "broadcastTime"> {
   if (media.nextAiringEpisode?.airingAt) {
-    return weekdayOf(new Date(media.nextAiringEpisode.airingAt * 1000));
+    return toBroadcast(new Date(media.nextAiringEpisode.airingAt * 1000));
   }
   // Fall back to the premiere weekday; episodes typically air weekly.
   const start = media.startDate;
   if (start?.year && start.month && start.day) {
-    return weekdayOf(new Date(start.year, start.month - 1, start.day));
+    const premiere = new Date(start.year, start.month - 1, start.day);
+    return { broadcastDay: getWeekday(premiere, "local") };
   }
-  return undefined;
+  return {};
 }
 
 const STATUSES: Record<string, AiringStatus | undefined> = {
@@ -245,7 +235,7 @@ function toAnimeInfo(media: AniListMedia): AnimeInfo | undefined {
     status: STATUSES[media.status ?? ""],
     season: (media.season?.toLowerCase() as Season) ?? undefined,
     year: media.seasonYear ?? media.startDate?.year ?? undefined,
-    broadcastDay: toBroadcastDay(media),
+    ...getBroadcast(media),
     airedFrom: toIsoDate(media.startDate),
     genres,
     tags: [...genres, ...tags],

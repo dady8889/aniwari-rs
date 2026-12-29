@@ -1,3 +1,4 @@
+import type { ScheduleTimeZone } from "@/lib/broadcast";
 import type { WatchlistEntry } from "@/lib/watchlistCode";
 import { getVideoFolder } from "@/lib/tauri";
 import { LazyStore } from "@tauri-apps/plugin-store";
@@ -31,6 +32,8 @@ export interface UserStore {
   fullscreenOnTvMode?: boolean;
   /** How the Schedule page shows the week; a grid of cards by default. */
   scheduleView?: ScheduleView;
+  /** The time zone of broadcast days; the local one by default. */
+  scheduleTimeZone?: ScheduleTimeZone;
   apiProvider?: AnimeApiProvider;
   /** Blocks every API request; only cached and locally stored data is used. */
   offlineMode?: boolean;

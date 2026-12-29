@@ -39,6 +39,7 @@ import {
   removeTorrentData,
   setSessionPaused,
 } from "@/lib/tauri";
+import { DEFAULT_SCHEDULE_TIME_ZONE } from "@/lib/broadcast";
 import { DEFAULT_OFFLINE_EPISODE_COUNT } from "@/lib/offline";
 import {
   DEFAULT_MAX_CONCURRENT_DOWNLOADS,
@@ -707,6 +708,29 @@ const SettingsPage = () => {
                   <SelectItem value="English">English</SelectItem>
                   <SelectItem value="Japanese">Japanese</SelectItem>
                   <SelectItem value="Synonym">Synonym</SelectItem>
+                </SelectContent>
+              </Select>
+            </SettingsRow>
+            <SettingsRow
+              title="Schedule time zone"
+              htmlFor="schedule-time-zone"
+              description="Anime are listed under the day they air on in this time zone. A late night in Japan is often still the day before elsewhere."
+            >
+              <Select
+                value={userStore?.scheduleTimeZone ?? DEFAULT_SCHEDULE_TIME_ZONE}
+                onValueChange={(x) =>
+                  setSetting(
+                    (u) =>
+                      (u.scheduleTimeZone = x === "jst" ? "jst" : undefined),
+                  )
+                }
+              >
+                <SelectTrigger id="schedule-time-zone">
+                  <SelectValue placeholder="Local time" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="local">Local time</SelectItem>
+                  <SelectItem value="jst">Japan (JST)</SelectItem>
                 </SelectContent>
               </Select>
             </SettingsRow>

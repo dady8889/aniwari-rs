@@ -29,9 +29,11 @@ import {
   useGetTags,
 } from "@/hooks/useGetSchedule";
 import { useDragScroll } from "@/hooks/useDragScroll";
+import { useScheduleTimeZone } from "@/hooks/useScheduleTimeZone";
 import { useScheduleView } from "@/hooks/useScheduleView";
 import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { getAnimeTags, hasAllTags } from "@/lib/animeTags";
+import { getWeekday } from "@/lib/broadcast";
 import { getTitle } from "@/lib/utils";
 import { useUserStore } from "@/hooks/useUserStore";
 import { scheduleRoute } from "@/routes/nav";
@@ -41,9 +43,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 const SEASON_ORDER: Season[] = ["winter", "spring", "summer", "fall"];
 
 const NO_TAGS: string[] = [];
-
-/** The current day of the week, as the days are ordered from Monday. */
-const getToday = () => DAYS_OF_WEEK[(new Date().getDay() + 6) % 7];
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -98,6 +97,7 @@ const SchedulePage = () => {
   const searchParams = scheduleRoute.useSearch();
   const { userStore, offlineMode } = useUserStore();
   const { view, setView } = useScheduleView();
+  const timeZone = useScheduleTimeZone();
   const year = searchParams.year;
   const season = searchParams.season as Season | undefined;
   const selectedTags = searchParams.tags ?? NO_TAGS;
@@ -338,7 +338,9 @@ const SchedulePage = () => {
         {view === "list" ? (
           <ScheduleList
             days={shownDays}
-            today={isCurrentSeason ? getToday() : undefined}
+            today={
+              isCurrentSeason ? getWeekday(new Date(), timeZone) : undefined
+            }
             isLoading={isLoading}
             preferredTitleType={userStore?.preferredTitleType}
             scrollRef={scrollRef}

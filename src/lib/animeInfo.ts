@@ -1,3 +1,4 @@
+import { getBroadcastDay, type ScheduleTimeZone } from "@/lib/broadcast";
 import type { AnimeInfo } from "@/services/anime/types";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -52,12 +53,12 @@ export const formatSeason = ({
 };
 
 /** E.g. "Mon". Only while there are episodes to come. */
-export const formatAiringDay = ({
-  status,
-  broadcastDay,
-}: Pick<AnimeInfo, "status" | "broadcastDay">): string | undefined =>
-  status === "airing" || status === "upcoming"
-    ? broadcastDay?.slice(0, 3)
+export const formatAiringDay = (
+  anime: Pick<AnimeInfo, "status" | "broadcastDay" | "broadcastTime">,
+  timeZone: ScheduleTimeZone,
+): string | undefined =>
+  anime.status === "airing" || anime.status === "upcoming"
+    ? getBroadcastDay(anime, timeZone)?.slice(0, 3)
     : undefined;
 
 /** E.g. "~8 of 12 aired", "12 episodes" or "Not aired yet". */

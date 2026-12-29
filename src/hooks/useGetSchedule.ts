@@ -8,7 +8,9 @@ import { useInjection } from "brandi-react";
 import { TOKENS } from "@/services/tokens";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
+import { useScheduleTimeZone } from "@/hooks/useScheduleTimeZone";
 import { useUserStore } from "@/hooks/useUserStore";
+import { getBroadcastDay, type ScheduleTimeZone } from "@/lib/broadcast";
 
 export const DAYS_OF_WEEK = [
   "Monday",
@@ -41,13 +43,17 @@ const EMPTY_SCHEDULE = new Map<DayOfWeek, AnimeInfo[]>(
   DAYS_OF_WEEK.map((day) => [day, []]),
 );
 
-function groupByDay(animeList: AnimeInfo[]): Map<DayOfWeek, AnimeInfo[]> {
+function groupByDay(
+  animeList: AnimeInfo[],
+  timeZone: ScheduleTimeZone,
+): Map<DayOfWeek, AnimeInfo[]> {
   const grouped = new Map<DayOfWeek, AnimeInfo[]>(
     DAYS_OF_WEEK.map((day) => [day, []]),
   );
 
   for (const anime of animeList) {
-    const broadcastDay = anime.broadcastDay as DayOfWeek | undefined;
+    const broadcastDay = getBroadcastDay(anime, timeZone) as
+      DayOfWeek | undefined;
     if (!broadcastDay) continue;
     grouped.get(broadcastDay)?.push(anime);
   }
@@ -123,12 +129,13 @@ export const useGetSchedule = (
     staleTime: 5 * 60 * 1000,
   });
 
+  const timeZone = useScheduleTimeZone();
   const activeQuery = isCurrentSeason ? scheduleQuery : seasonQuery;
 
   const schedule = useMemo(() => {
     if (!activeQuery.data) return EMPTY_SCHEDULE;
-    return groupByDay(activeQuery.data);
-  }, [activeQuery.data]);
+    return groupByDay(activeQuery.data, timeZone);
+  }, [activeQuery.data, timeZone]);
 
   return {
     schedule,

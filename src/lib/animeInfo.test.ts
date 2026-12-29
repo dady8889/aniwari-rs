@@ -76,7 +76,11 @@ test("formatSeason and formatAiringDay", () => {
   expect(formatSeason({ season: "fall" })).toBeUndefined();
 
   const broadcastDay = "Monday";
-  expect(formatAiringDay({ status: "airing", broadcastDay })).toBe("Mon");
-  expect(formatAiringDay({ status: "finished", broadcastDay })).toBeUndefined();
-  expect(formatAiringDay({ status: "airing" })).toBeUndefined();
+  expect(formatAiringDay({ status: "airing", broadcastDay }, "jst")).toBe(
+    "Mon",
+  );
+  expect(
+    formatAiringDay({ status: "finished", broadcastDay }, "jst"),
+  ).toBeUndefined();
+  expect(formatAiringDay({ status: "airing" }, "jst")).toBeUndefined();
 });

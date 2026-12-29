@@ -5,6 +5,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useGetAnime } from "@/hooks/useGetAnime";
 import { useGetEpisodes } from "@/hooks/useGetEpisodes";
 import { usePreferredTitle } from "@/hooks/usePreferredTitle";
+import { useScheduleTimeZone } from "@/hooks/useScheduleTimeZone";
+import { getBroadcastDay } from "@/lib/broadcast";
 import { getTitle } from "@/lib/utils";
 import { TOKENS } from "@/services/tokens";
 import { useInjection } from "brandi-react";
@@ -152,6 +154,7 @@ const AnimeDetailPage = () => {
   const { animeStore } = useAnimeStore(animeId);
   const { watchedCount } = useWatchedCount(animeId);
   const { preferredTitle } = usePreferredTitle(anime);
+  const timeZone = useScheduleTimeZone();
   const {
     itemList: episodes,
     isFetching: isFetchingEpisodes,
@@ -280,7 +283,7 @@ const AnimeDetailPage = () => {
                       : "—"}
                 </p>
                 <p className="text-muted-foreground">Broadcast</p>
-                <p>{anime.broadcastDay ?? "—"}</p>
+                <p>{getBroadcastDay(anime, timeZone) ?? "—"}</p>
               </div>
             )
           )}

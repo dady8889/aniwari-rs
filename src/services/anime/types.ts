@@ -26,8 +26,13 @@ export interface AnimeInfo {
   status?: AiringStatus;
   season?: Season;
   year?: number;
-  /** Weekday the show airs on, normalized to e.g. "Monday". */
+  /** Weekday the show airs on in Japan, normalized to e.g. "Monday". */
   broadcastDay?: string;
+  /**
+   * Time the show airs at in Japan, e.g. "00:30". Absent when it is unknown, and
+   * in data cached by versions that did not store it.
+   */
+  broadcastTime?: string;
   /** ISO date the show started airing. */
   airedFrom?: string;
   genres: string[];

@@ -54,6 +54,7 @@ function toAnimeInfo(anime: Anime): AnimeInfo {
     season: anime.season ?? undefined,
     year: anime.year ?? undefined,
     broadcastDay: normalizeBroadcastDay(anime.broadcast?.day),
+    broadcastTime: anime.broadcast?.time ?? undefined,
     airedFrom: anime.aired?.from ?? undefined,
     genres: anime.genres?.map((genre) => genre.name) ?? [],
     tags: [
