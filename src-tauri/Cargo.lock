@@ -60,7 +60,7 @@ dependencies = [
 
 [[package]]
 name = "aniwari-rs"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "libtorrent-rasterbar-rs",
  "log",
