@@ -149,8 +149,10 @@ export class StoreService {
 
   async init(): Promise<StoreService> {
     const userStore = await this.getUserStore();
-    if (!userStore) {
+    // the path is empty if an earlier start could not find the default one
+    if (!userStore?.vaultPath) {
       await this.setUserStore({
+        ...userStore,
         vaultPath: await StoreService.getDefaultVaultPath().getOrDefault(""),
       });
     }

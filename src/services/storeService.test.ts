@@ -1,5 +1,7 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, afterEach, describe, expect, spyOn, test } from "bun:test";
+import { Result } from "typescript-result";
 import { createInMemoryStoreService } from "./storeBacking";
+import { StoreService } from "./storeService";
 
 describe("StoreService (in-memory backing)", () => {
   test("adding an anime also creates its default setting", async () => {
@@ -54,5 +56,44 @@ describe("StoreService (in-memory backing)", () => {
       offlineMode: true,
     });
     expect(await store.getAnimeList()).toEqual([]);
+  });
+});
+
+describe("StoreService.init", () => {
+  const defaultPath = spyOn(StoreService, "getDefaultVaultPath");
+  defaultPath.mockImplementation(() =>
+    Result.fromAsync(Promise.resolve(Result.ok("/home/me/Videos/Aniwari"))),
+  );
+  afterEach(() => defaultPath.mockClear());
+  afterAll(() => defaultPath.mockRestore());
+
+  test("a first start gets the default vault path", async () => {
+    const store = await createInMemoryStoreService().init();
+
+    expect(await store.getUserStore()).toEqual({
+      vaultPath: "/home/me/Videos/Aniwari",
+    });
+  });
+
+  test("an empty vault path is replaced, the other settings are kept", async () => {
+    const store = createInMemoryStoreService();
+    await store.setUserStore({ vaultPath: "", offlineMode: true });
+
+    await store.init();
+
+    expect(await store.getUserStore()).toEqual({
+      vaultPath: "/home/me/Videos/Aniwari",
+      offlineMode: true,
+    });
+  });
+
+  test("a chosen vault path is left alone", async () => {
+    const store = createInMemoryStoreService();
+    await store.setUserStore({ vaultPath: "D:/Anime" });
+
+    await store.init();
+
+    expect(await store.getUserStore()).toEqual({ vaultPath: "D:/Anime" });
+    expect(defaultPath).not.toHaveBeenCalled();
   });
 });
