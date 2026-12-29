@@ -1,8 +1,10 @@
+import { DayHeading } from "@/components/dayHeading";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTvMode } from "@/contexts/tvModeContext";
 import { useCachedImage } from "@/hooks/useCachedImage";
 import { DAYS_OF_WEEK } from "@/hooks/useGetSchedule";
 import { useGridSize } from "@/hooks/useGridSize";
+import { getAnimeTags } from "@/lib/animeTags";
 import { packIntoColumns } from "@/lib/masonry";
 import { cn, getTitle } from "@/lib/utils";
 import type { AnimeInfo } from "@/services/anime/types";
@@ -19,15 +21,17 @@ const LOADING_ROWS = 6;
 /** Height of the name of a day and the gap between days, in rows. */
 const DAY_HEADER_ROWS = 1.5;
 
-/** A slice of the cover with the title over it. */
+/** A slice of the cover with the title over it, and the tags on hover. */
 const AnimeRow = ({ anime, title }: { anime: AnimeInfo; title: string }) => {
   const { src } = useCachedImage(anime.imageUrl);
+  const tags = getAnimeTags(anime).join(" · ");
 
   return (
     <Link
       to="/anime/$animeId"
       params={{ animeId: anime.malId }}
-      title={title}
+      // both may be cut off
+      title={tags ? `${title}\n${tags}` : title}
       className="group relative flex h-9 items-center overflow-hidden rounded-md bg-primary text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
     >
       <img
@@ -37,9 +41,22 @@ const AnimeRow = ({ anime, title }: { anime: AnimeInfo; title: string }) => {
         className="absolute inset-0 h-full w-full object-cover object-[50%_25%] transition-transform duration-300 ease-out motion-safe:group-hover:scale-105 motion-safe:group-focus-visible:scale-105"
       />
       <div className="absolute inset-0 bg-linear-to-r from-primary/90 via-primary/65 to-primary/15" />
-      <span className="relative truncate px-3 text-sm font-medium text-shadow-sm shadow-primary">
-        {title}
-      </span>
+      <div className="absolute inset-0 bg-primary/50 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100" />
+      <div className="relative min-w-0 px-3 font-medium text-shadow-sm shadow-primary">
+        <p
+          className={cn(
+            "truncate text-sm/5",
+            tags && "group-hover:text-xs/4 group-focus-visible:text-xs/4",
+          )}
+        >
+          {title}
+        </p>
+        {tags && (
+          <p className="hidden truncate text-[0.6875rem]/3.5 text-primary-foreground/80 group-hover:block group-focus-visible:block">
+            {tags}
+          </p>
+        )}
+      </div>
     </Link>
   );
 };
@@ -89,17 +106,7 @@ export const ScheduleList = ({
         <div key={index} className="flex min-w-0 flex-1 flex-col gap-5">
           {column.map(({ day, animeList }) => (
             <section key={day}>
-              <h2
-                className={cn(
-                  "mb-2 flex items-baseline justify-between text-sm font-semibold",
-                  day !== today && "text-muted-foreground",
-                )}
-              >
-                {day}
-                {day === today && (
-                  <span className="text-xs font-medium">Today</span>
-                )}
-              </h2>
+              <DayHeading day={day} isToday={day === today} />
               <div className="flex flex-col gap-1">
                 {isLoading
                   ? Array.from({ length: LOADING_ROWS }).map((_, i) => (

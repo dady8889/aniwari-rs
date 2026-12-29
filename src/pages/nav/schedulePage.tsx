@@ -1,4 +1,5 @@
 import { AnimeCard } from "@/components/animeCard";
+import { DayHeading } from "@/components/dayHeading";
 import { ErrorEmpty } from "@/components/errorEmpty";
 import { ScheduleList } from "@/components/scheduleList";
 import { ScrollChevrons } from "@/components/scrollChevrons";
@@ -48,12 +49,14 @@ const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const DayRow = ({
   day,
+  isToday,
   animeList,
   isLoading,
   isFetchingMore,
   preferredTitleType,
 }: {
   day: string;
+  isToday: boolean;
   animeList: AnimeInfo[];
   isLoading: boolean;
   isFetchingMore: boolean;
@@ -64,7 +67,7 @@ const DayRow = ({
 
   return (
     <div>
-      <h2 className="text-lg font-semibold mb-3">{day}</h2>
+      <DayHeading day={day} isToday={isToday} />
       <div className="relative isolate">
         <ScrollArea ref={dragRef}>
           <div className="flex gap-5 pb-3">
@@ -246,6 +249,7 @@ const SchedulePage = () => {
   const isCurrentSeason =
     selected.year === currentSeason.year &&
     selected.season === currentSeason.season;
+  const today = isCurrentSeason ? getWeekday(new Date(), timeZone) : undefined;
 
   const nextView = view === "grid" ? "list" : "grid";
 
@@ -338,9 +342,7 @@ const SchedulePage = () => {
         {view === "list" ? (
           <ScheduleList
             days={shownDays}
-            today={
-              isCurrentSeason ? getWeekday(new Date(), timeZone) : undefined
-            }
+            today={today}
             isLoading={isLoading}
             preferredTitleType={userStore?.preferredTitleType}
             scrollRef={scrollRef}
@@ -351,6 +353,7 @@ const SchedulePage = () => {
               <DayRow
                 key={day}
                 day={day}
+                isToday={day === today}
                 animeList={animeList}
                 isLoading={isLoading}
                 isFetchingMore={isFetchingMore}
