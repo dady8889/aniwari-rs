@@ -37,6 +37,7 @@ import { getAnimeTags, hasAllTags } from "@/lib/animeTags";
 import { getWeekday } from "@/lib/broadcast";
 import { getTitle } from "@/lib/utils";
 import { useUserStore } from "@/hooks/useUserStore";
+import { useWatchlist } from "@/hooks/useWatchlist";
 import { scheduleRoute } from "@/routes/nav";
 import { AnimeInfo, Season } from "@/services/anime/types";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -54,6 +55,8 @@ const DayRow = ({
   isLoading,
   isFetchingMore,
   preferredTitleType,
+  watchlistIds,
+  onAdd,
 }: {
   day: string;
   isToday: boolean;
@@ -61,6 +64,8 @@ const DayRow = ({
   isLoading: boolean;
   isFetchingMore: boolean;
   preferredTitleType?: string;
+  watchlistIds: ReadonlySet<number>;
+  onAdd: (anime: AnimeInfo) => void;
 }) => {
   const dragRef = useDragScroll();
   useScrollRestoration(dragRef, day, !isLoading);
@@ -81,6 +86,8 @@ const DayRow = ({
                     malId={anime.malId}
                     info={anime}
                     hideDay
+                    inWatchlist={watchlistIds.has(anime.malId)}
+                    onAdd={onAdd}
                   />
                 ))}
             {isFetchingMore &&
@@ -101,6 +108,7 @@ const SchedulePage = () => {
   const { userStore, offlineMode } = useUserStore();
   const { view, setView } = useScheduleView();
   const timeZone = useScheduleTimeZone();
+  const { watchlistIds, addToWatchlist } = useWatchlist();
   const year = searchParams.year;
   const season = searchParams.season as Season | undefined;
   const selectedTags = searchParams.tags ?? NO_TAGS;
@@ -251,6 +259,11 @@ const SchedulePage = () => {
     selected.season === currentSeason.season;
   const today = isCurrentSeason ? getWeekday(new Date(), timeZone) : undefined;
 
+  const handleAdd = useCallback(
+    (anime: AnimeInfo) => void addToWatchlist(anime),
+    [addToWatchlist],
+  );
+
   const nextView = view === "grid" ? "list" : "grid";
 
   const handleToggleView = useCallback(() => {
@@ -345,6 +358,8 @@ const SchedulePage = () => {
             today={today}
             isLoading={isLoading}
             preferredTitleType={userStore?.preferredTitleType}
+            watchlistIds={watchlistIds}
+            onAdd={handleAdd}
             scrollRef={scrollRef}
           />
         ) : (
@@ -358,6 +373,8 @@ const SchedulePage = () => {
                 isLoading={isLoading}
                 isFetchingMore={isFetchingMore}
                 preferredTitleType={userStore?.preferredTitleType}
+                watchlistIds={watchlistIds}
+                onAdd={handleAdd}
               />
             ))}
           </div>

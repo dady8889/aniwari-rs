@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { TOKENS } from "@/services/tokens";
 import { Link } from "@tanstack/react-router";
 import { useInjection } from "brandi-react";
-import { Eye, EyeOff, Play, Settings, Trash2 } from "lucide-react";
+import { Eye, EyeOff, Play, Plus, Settings, Trash2 } from "lucide-react";
 import { useCallback } from "react";
 import {
   AnimeCardDetails,
@@ -65,6 +65,8 @@ export const AnimeCard = ({
   info,
   watchProgress,
   hideDay,
+  inWatchlist,
+  onAdd,
 }: {
   title?: string;
   malId?: number;
@@ -82,6 +84,10 @@ export const AnimeCard = ({
   watchProgress?: WatchProgress;
   /** Leaves out the airing day, where it is obvious. */
   hideDay?: boolean;
+  /** Tints the cover green, where not every anime is in the watchlist. */
+  inWatchlist?: boolean;
+  /** Offers to add an anime that is not in the watchlist. Needs the `info`. */
+  onAdd?: (anime: AnimeInfo) => void;
 }) => {
   const cardSize = useCardSize();
   const storeService = useInjection(TOKENS.storeService);
@@ -107,21 +113,36 @@ export const AnimeCard = ({
     className,
     "text-primary-foreground relative overflow-hidden rounded-xl group",
   );
-  const wrapper = (body: JSX.Element) =>
-    watchable ? (
-      <div className={cardClassName} style={cardSize}>
-        {body}
-      </div>
-    ) : (
-      <Link
-        to="/anime/$animeId"
-        params={{ animeId: malId }}
-        className={cardClassName}
-        style={cardSize}
-      >
-        {body}
-      </Link>
-    );
+  const wrapper = (body: JSX.Element) => (
+    <div className={cardClassName} style={cardSize}>
+      <CardContent>
+        {watchable ? (
+          body
+        ) : (
+          <Link
+            to="/anime/$animeId"
+            params={{ animeId: malId }}
+            className="absolute inset-0 rounded-xl -outline-offset-2"
+          >
+            {body}
+          </Link>
+        )}
+        {onAdd && info && !inWatchlist && (
+          <button
+            onClick={() => onAdd(info)}
+            title="Add to watchlist"
+            aria-label="Add to watchlist"
+            className="cursor-pointer absolute z-2 top-0 left-0 bg-secondary h-20 w-20 -m-px transition-opacity duration-200 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto"
+            style={{
+              clipPath: "polygon(0 100%, 100% 0, 0 0)",
+            }}
+          >
+            <Plus className="absolute text-secondary-foreground top-1 left-1 m-1 h-8 w-8" />
+          </button>
+        )}
+      </CardContent>
+    </div>
+  );
   const titleText = (
     <p className="absolute items-center justify-center text-shadow-sm shadow-primary text-xl text-center z-1 top-0 left-0 right-0 px-5 mt-[100%] min-h-20 max-h-20 overflow-hidden line-clamp-3">
       {title}
@@ -129,8 +150,13 @@ export const AnimeCard = ({
   );
 
   return wrapper(
-    <CardContent>
+    <>
       <img className={cardImageClassName} src={imageSrc} />
+      {inWatchlist && (
+        <div className="absolute inset-0 bg-green-700/50">
+          <span className="sr-only">In your watchlist</span>
+        </div>
+      )}
       <div className="absolute top-0 left-0 h-full w-full bg-linear-to-t from-primary via-primary/50 via-40% to-transparent to-75%"></div>
       {progress !== undefined && <LiquidProgress progress={progress} />}
       {watchable ? (
@@ -217,6 +243,6 @@ export const AnimeCard = ({
           )}
         </div>
       )}
-    </CardContent>,
+    </>,
   );
 };

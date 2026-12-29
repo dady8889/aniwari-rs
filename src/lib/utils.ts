@@ -37,6 +37,14 @@ export const getTitle = (
   return anime.titles[0]?.title ?? "";
 };
 
+/** What is stored about an anime that is added to the watchlist. */
+export const toWatchlistEntry = (anime: AnimeInfo): AnimeListStore => ({
+  malId: anime.malId,
+  title: getTitle(anime),
+  imageUrl: anime.imageUrl,
+  titleVariants: Object.fromEntries(anime.titles.map((t) => [t.type, t.title])),
+});
+
 /** Title of an anime in the watchlist, as preferred by the user. */
 export const getStoredTitle = (
   anime: AnimeListStore,

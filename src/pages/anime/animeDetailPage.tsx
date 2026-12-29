@@ -7,7 +7,7 @@ import { useGetEpisodes } from "@/hooks/useGetEpisodes";
 import { usePreferredTitle } from "@/hooks/usePreferredTitle";
 import { useScheduleTimeZone } from "@/hooks/useScheduleTimeZone";
 import { getBroadcastDay } from "@/lib/broadcast";
-import { getTitle } from "@/lib/utils";
+import { toWatchlistEntry } from "@/lib/utils";
 import { TOKENS } from "@/services/tokens";
 import { useInjection } from "brandi-react";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -173,14 +173,7 @@ const AnimeDetailPage = () => {
     if (!anime) {
       return;
     }
-    await storeService.addAnimeToList({
-      malId: anime.malId,
-      title: getTitle(anime),
-      imageUrl: anime.imageUrl,
-      titleVariants: Object.fromEntries(
-        anime.titles.map((t) => [t.type, t.title]),
-      ),
-    });
+    await storeService.addAnimeToList(toWatchlistEntry(anime));
     setAlreadyAdded(true);
   }, [anime]);
 

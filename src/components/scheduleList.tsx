@@ -1,3 +1,4 @@
+import { CardContent } from "@/components/animeCard";
 import { DayHeading } from "@/components/dayHeading";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTvMode } from "@/contexts/tvModeContext";
@@ -9,6 +10,7 @@ import { packIntoColumns } from "@/lib/masonry";
 import { cn, getTitle } from "@/lib/utils";
 import type { AnimeInfo } from "@/services/anime/types";
 import { Link } from "@tanstack/react-router";
+import { Plus } from "lucide-react";
 import { RefObject, useMemo } from "react";
 
 export interface ScheduleDay {
@@ -21,43 +23,87 @@ const LOADING_ROWS = 6;
 /** Height of the name of a day and the gap between days, in rows. */
 const DAY_HEADER_ROWS = 1.5;
 
-/** A slice of the cover with the title over it, and the tags on hover. */
-const AnimeRow = ({ anime, title }: { anime: AnimeInfo; title: string }) => {
+/**
+ * A slice of the cover with the title over it, and the tags on hover. It is
+ * green for an anime in the watchlist, others can be added on hover.
+ */
+const AnimeRow = ({
+  anime,
+  title,
+  inWatchlist,
+  onAdd,
+}: {
+  anime: AnimeInfo;
+  title: string;
+  inWatchlist: boolean;
+  onAdd: (anime: AnimeInfo) => void;
+}) => {
   const { src } = useCachedImage(anime.imageUrl);
   const tags = getAnimeTags(anime).join(" · ");
 
   return (
-    <Link
-      to="/anime/$animeId"
-      params={{ animeId: anime.malId }}
-      // both may be cut off
-      title={tags ? `${title}\n${tags}` : title}
-      className="group relative flex h-9 items-center overflow-hidden rounded-md bg-primary text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
-    >
-      <img
-        alt=""
-        src={src}
-        // faces tend to be in the upper part of a cover
-        className="absolute inset-0 h-full w-full object-cover object-[50%_25%] transition-transform duration-300 ease-out motion-safe:group-hover:scale-105 motion-safe:group-focus-visible:scale-105"
-      />
-      <div className="absolute inset-0 bg-linear-to-r from-primary/90 via-primary/65 to-primary/15" />
-      <div className="absolute inset-0 bg-primary/50 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100" />
-      <div className="relative min-w-0 px-3 font-medium text-shadow-sm shadow-primary">
-        <p
-          className={cn(
-            "truncate text-sm/5",
-            tags && "group-hover:text-xs/4 group-focus-visible:text-xs/4",
-          )}
+    <div className="group relative h-9 overflow-hidden rounded-md text-primary-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-1">
+      <CardContent>
+        <Link
+          to="/anime/$animeId"
+          params={{ animeId: anime.malId }}
+          // the title and the tags may be cut off
+          title={[title, tags, inWatchlist && "In your watchlist"]
+            .filter(Boolean)
+            .join("\n")}
+          className="absolute inset-0 flex items-center bg-primary focus-visible:outline-none"
         >
-          {title}
-        </p>
-        {tags && (
-          <p className="hidden truncate text-[0.6875rem]/3.5 text-primary-foreground/80 group-hover:block group-focus-visible:block">
-            {tags}
-          </p>
+          <img
+            alt=""
+            src={src}
+            // faces tend to be in the upper part of a cover
+            className="absolute inset-0 h-full w-full object-cover object-[50%_25%] transition-transform duration-300 ease-out motion-safe:group-hover:scale-105 motion-safe:group-has-focus-visible:scale-105"
+          />
+          <div
+            className={cn(
+              "absolute inset-0 bg-linear-to-r",
+              inWatchlist
+                ? "from-green-950/90 via-green-800/75 to-green-600/50"
+                : "from-primary/90 via-primary/65 to-primary/15",
+            )}
+          />
+          <div className="absolute inset-0 bg-primary/50 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-has-focus-visible:opacity-100" />
+          <div
+            className={cn(
+              "relative min-w-0 px-3 font-medium text-shadow-sm shadow-primary",
+              // makes room for the button
+              !inWatchlist && "group-hover:pr-12 group-has-focus-visible:pr-12",
+            )}
+          >
+            <p
+              className={cn(
+                "truncate text-sm/5",
+                tags &&
+                  "group-hover:text-xs/4 group-has-focus-visible:text-xs/4",
+              )}
+            >
+              {title}
+            </p>
+            {tags && (
+              <p className="hidden truncate text-[0.6875rem]/3.5 text-primary-foreground/80 group-hover:block group-has-focus-visible:block">
+                {tags}
+              </p>
+            )}
+          </div>
+        </Link>
+        {!inWatchlist && (
+          <button
+            // reaches over the edges of the row, which would show as a thin line
+            onClick={() => onAdd(anime)}
+            title="Add to watchlist"
+            aria-label={`Add ${title} to watchlist`}
+            className="pointer-events-none absolute -inset-y-px -right-px flex w-9.25 cursor-pointer items-center justify-center bg-secondary text-secondary-foreground opacity-0 transition-opacity duration-200 group-hover:pointer-events-auto group-hover:opacity-100 group-has-focus-visible:pointer-events-auto group-has-focus-visible:opacity-100 focus-visible:outline-2 focus-visible:-outline-offset-4"
+          >
+            <Plus className="size-5" />
+          </button>
         )}
-      </div>
-    </Link>
+      </CardContent>
+    </div>
   );
 };
 
@@ -70,6 +116,8 @@ export const ScheduleList = ({
   today,
   isLoading,
   preferredTitleType,
+  watchlistIds,
+  onAdd,
   scrollRef,
 }: {
   days: ScheduleDay[];
@@ -77,6 +125,10 @@ export const ScheduleList = ({
   today?: string;
   isLoading: boolean;
   preferredTitleType?: string;
+  /** The anime to mark as being in the watchlist. */
+  watchlistIds: ReadonlySet<number>;
+  /** Adds an anime to the watchlist. */
+  onAdd: (anime: AnimeInfo) => void;
   /** The scroll area that the list is in, which gives it its width. */
   scrollRef: RefObject<HTMLDivElement | null>;
 }) => {
@@ -117,6 +169,8 @@ export const ScheduleList = ({
                         key={anime.malId}
                         anime={anime}
                         title={getTitle(anime, { type: preferredTitleType })}
+                        inWatchlist={watchlistIds.has(anime.malId)}
+                        onAdd={onAdd}
                       />
                     ))}
               </div>
