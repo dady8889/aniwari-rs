@@ -35,6 +35,22 @@ export default tseslint.config(
             },
           },
         ],
+        // Bun's dev server only loads the used parts of the router. This hook
+        // loads them in an order that its circular imports cannot handle, so the
+        // app crashes at startup, though only in development.
+        "no-restricted-imports": [
+          "error",
+          {
+            paths: [
+              {
+                name: "@tanstack/react-router",
+                importNames: ["useNavigate"],
+                message:
+                  "It crashes the dev server. Use the useNavigate of the route, or useRouter().navigate.",
+              },
+            ],
+          },
+        ],
       },
     },
   ]

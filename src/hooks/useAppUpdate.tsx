@@ -3,7 +3,7 @@ import { toast } from "@/hooks/useToast";
 import { useUserStore } from "@/hooks/useUserStore";
 import { TOKENS } from "@/services/tokens";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 import { useInjection } from "brandi-react";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 
@@ -52,7 +52,7 @@ export const useAppUpdate = () => {
 /** Shows a message on any page of the app when there is a new version. */
 export const useUpdateNotification = () => {
   const { update } = useAppUpdate();
-  const navigate = useNavigate();
+  const router = useRouter();
   const version = update?.version;
 
   useEffect(() => {
@@ -65,11 +65,11 @@ export const useUpdateNotification = () => {
         <ToastAction
           className="cursor-pointer"
           altText="Open the settings"
-          onClick={() => void navigate({ to: "/settings" })}
+          onClick={() => void router.navigate({ to: "/settings" })}
         >
           Settings
         </ToastAction>
       ),
     });
-  }, [version, navigate]);
+  }, [version, router]);
 };
