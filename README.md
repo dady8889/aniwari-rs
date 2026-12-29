@@ -33,7 +33,6 @@ The app updates itself from the latest GitHub release. To publish one:
 
 Updates are signed. The public key is in `src-tauri/tauri.conf.json`; the build reads the private key from the
 `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` secrets of the repository.
-Keep a backup of the private key: without it, installed apps cannot be updated anymore.
 
 ## Linux / Mac
 
