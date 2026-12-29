@@ -350,6 +350,7 @@ const SchedulePage = () => {
 
       <ScrollArea
         ref={scrollRef}
+        gutter
         className="flex-1 [&>[data-radix-scroll-area-viewport]>div]:block!"
       >
         {view === "list" ? (

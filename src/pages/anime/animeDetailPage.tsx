@@ -224,7 +224,7 @@ const AnimeDetailPage = () => {
       {/* Spacer */}
       <div className="h-[20vh]" />
 
-      <div className="grid grid-flow-row grid-cols-[minmax(auto,600px)_auto] gap-5 self-center justify-self-center">
+      <div className="grid grid-flow-row grid-cols-[minmax(auto,600px)_auto] gap-5 mr-5 self-center justify-self-center">
         <div className="col-span-2">
           {isFetching || preferredTitle === undefined ? (
             <Skeleton className="w-3/4 h-10 m-5" />

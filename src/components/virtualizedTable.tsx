@@ -66,7 +66,11 @@ export const VirtualizedTable = ({
   }, [lastItem?.index, loader, itemCount]);
 
   return (
-    <ScrollArea ref={scrollViewPortRef} className={cn("h-full", className)}>
+    <ScrollArea
+      ref={scrollViewPortRef}
+      gutter
+      className={cn("h-full", className)}
+    >
       <div
         style={{
           height: `${rowVirtualizer.getTotalSize()}px`,
@@ -88,7 +92,6 @@ export const VirtualizedTable = ({
                 height: `${virtualRow.size}px`,
                 transform: `translateY(${virtualRow.start}px)`,
                 gap: `${padding}px`,
-                paddingRight: "1rem",
               }}
             >
               <React.Fragment key={virtualRow.index}>

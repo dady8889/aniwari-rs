@@ -5,14 +5,20 @@ import { cn } from "@/lib/utils";
 
 const ScrollArea = React.forwardRef<
   React.ElementRef<typeof ScrollAreaPrimitive.Root>,
-  React.ComponentPropsWithoutRef<typeof ScrollAreaPrimitive.Root>
->(({ className, children, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof ScrollAreaPrimitive.Root> & {
+    /**
+     * Puts the scrollbar into the right margin of the page, next to the navbar,
+     * instead of over the content. The page needs a right padding of 5.
+     */
+    gutter?: boolean;
+  }
+>(({ className, children, gutter = false, ...props }, ref) => (
   <ScrollAreaPrimitive.Root
-    className={cn("relative overflow-hidden", className)}
+    className={cn("relative overflow-hidden", gutter && "-mr-5", className)}
     {...props}
   >
     <ScrollAreaPrimitive.Viewport
-      className={cn("h-full w-full rounded-[inherit]")}
+      className={cn("h-full w-full rounded-[inherit]", gutter && "pr-5")}
       ref={ref}
     >
       {children}

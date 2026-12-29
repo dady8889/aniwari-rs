@@ -264,7 +264,7 @@ const AnimeDownloadPage = (): JSX.Element => {
   ) : isFetching || itemList.length == 0 ? (
     <SpinnerEmpty />
   ) : (
-    <div className="flex flex-col pl-26 py-5 overflow-hidden">
+    <div className="flex flex-col pl-26 pr-5 py-5 overflow-hidden">
       <FloatingNav>
         <ReturnNavButton />
         <ConfirmNavButton onClick={handleConfirm} />

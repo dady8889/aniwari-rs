@@ -12,7 +12,15 @@ export const useGridSize = (
   useEffect(() => {
     const refNode = sizeReference.current;
     const updateSize = () => {
-      const width = refNode?.clientWidth || window.innerWidth;
+      let width = window.innerWidth;
+      if (refNode?.clientWidth) {
+        // The client width includes the padding, which the columns can't use
+        const { paddingLeft, paddingRight } = getComputedStyle(refNode);
+        width =
+          refNode.clientWidth -
+          parseFloat(paddingLeft) -
+          parseFloat(paddingRight);
+      }
       setColumns(Math.max(1, Math.floor(width / columnWidth)));
       setVisibleRows(Math.ceil((refNode?.clientHeight ?? 0) / rowHeight));
     };

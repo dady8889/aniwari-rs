@@ -115,7 +115,7 @@ const DownloadsPage = () => {
           </EmptyHeader>
         </Empty>
       ) : (
-        <div className="flex flex-col p-2 overflow-hidden flex-1">
+        <div className="flex flex-col p-2 pr-5 overflow-hidden flex-1">
           <FloatingNav>
             <PauseNavButton
               paused={isAllPaused}
@@ -129,7 +129,7 @@ const DownloadsPage = () => {
               disabled={isClearing || !torrentStatus.some(isDownloaded)}
             />
           </FloatingNav>
-          <ScrollArea className="h-full">
+          <ScrollArea gutter className="h-full">
             <div className="flex flex-col">
               {torrentStatus.map((torrent) => (
                 <TorrentStatusRow

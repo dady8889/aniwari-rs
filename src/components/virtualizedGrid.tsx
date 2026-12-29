@@ -94,7 +94,7 @@ export const VirtualizedGrid = ({
   }, [loader, rowVirtualizer.getVirtualItems(), columns, loadedCount]);
 
   return (
-    <ScrollArea ref={scrollViewPortRef} className="grow">
+    <ScrollArea ref={scrollViewPortRef} gutter className="grow">
       <div
         style={{
           height: `${rowVirtualizer.getTotalSize()}px`,
