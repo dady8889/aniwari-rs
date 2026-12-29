@@ -6,6 +6,7 @@ import { TorrentService } from "./torrentService";
 import { CacheService } from "./cacheService";
 import { MalService } from "./malService";
 import { EpisodeFileService } from "./episodeFileService";
+import { UpdateService } from "./updateService";
 
 export const TOKENS = {
   animeService: token<AnimeService>("animeService"),
@@ -15,4 +16,5 @@ export const TOKENS = {
   cacheService: token<CacheService>("cacheService"),
   malService: token<MalService>("malService"),
   episodeFileService: token<EpisodeFileService>("episodeFileService"),
+  updateService: token<UpdateService>("updateService"),
 };

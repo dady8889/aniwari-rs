@@ -191,6 +191,23 @@ export const setSessionPaused = (
   return Result.fromAsyncCatching(promise);
 };
 
+/** Saves the torrents, so that the app can be replaced by an update. */
+export const closeSession = (): AsyncResult<void, Error> => {
+  const promise: Promise<void> = invoke("close_session").then(
+    undefined,
+    (err: AniwariError) => {
+      console.error(err);
+      throw new Error("Failed to close the torrent session.", {
+        cause: err,
+      });
+    },
+  );
+
+  return Result.fromAsyncCatching(promise);
+};
+
+export const restartApp = (): Promise<void> => invoke("restart_app");
+
 export const cancelDownload = (
   infoHash: string,
   deleteFiles: boolean,

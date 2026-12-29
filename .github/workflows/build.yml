@@ -3,6 +3,8 @@ name: Build
 on:
   push:
     branches: [ "main" ]
+    # A version tag also publishes a release (paths-ignore does not apply to tags).
+    tags: [ "v*" ]
     paths-ignore:
       - "README.md"
       - "LICENSE"
@@ -28,11 +30,26 @@ jobs:
 
     runs-on: windows-2022
 
+    # Needed to create the release.
+    permissions:
+      contents: write
+
     steps:
     - uses: actions/checkout@v5
       name: Pull project
       with:
         submodules: recursive
+
+    # The app compares its own version with the one of the release, so a wrong
+    # tag would offer the same update over and over.
+    - name: Check the release version
+      if: github.ref_type == 'tag'
+      shell: pwsh
+      run: |
+          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          if ("v$version" -ne $env:GITHUB_REF_NAME) {
+            throw "The tag is $env:GITHUB_REF_NAME, but the version of the app is $version"
+          }
 
     # Cargo decides whether a path dependency (our libtorrent-rasterbar-sys
     # submodule, ~25 min of C++) is stale by comparing file mtimes against the
@@ -117,7 +134,16 @@ jobs:
           echo "BOOST_ROOT=$env:GITHUB_WORKSPACE\boost" | Out-File -FilePath $env:GITHUB_ENV -Append
       
     - name: Build aniwari-rs
+      if: github.ref_type != 'tag'
       run: bun run tauri build
+
+    # Also signs the installer, which the updater of the app requires.
+    - name: Build aniwari-rs for a release
+      if: github.ref_type == 'tag'
+      run: bun run tauri build --config src-tauri/tauri.release.conf.json
+      env:
+        TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
     # Runs after the build on purpose: `--release` with the feature the Tauri
     # CLI enables reuses the release artifacts the build just produced (above
@@ -128,12 +154,6 @@ jobs:
       working-directory: ./src-tauri
       run: cargo test --release --features tauri/custom-protocol
 
-    - name: Upload MSI
-      uses: actions/upload-artifact@v6
-      with:
-        name: Windows x64 MSI Installer
-        path: src-tauri/target/release/bundle/msi/*.msi
-        
     - name: Upload NSIS
       uses: actions/upload-artifact@v6
       with:
@@ -145,6 +165,32 @@ jobs:
       with:
         name: Windows x64 Portable
         path: src-tauri/target/release/aniwari-rs.exe
+
+    # The app looks for updates in the latest.json of the latest release, see
+    # plugins.updater in tauri.conf.json.
+    - name: Publish release
+      if: github.ref_type == 'tag'
+      shell: pwsh
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+          $tag = $env:GITHUB_REF_NAME
+          $version = $tag.Substring(1)
+          # by version, as the cached target folder may hold older installers
+          $installer = Get-Item "src-tauri/target/release/bundle/nsis/*_${version}_x64-setup.exe"
+          $manifest = "$env:RUNNER_TEMP/latest.json"
+          @{
+            version   = $version
+            pub_date  = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+            platforms = @{
+              "windows-x86_64" = @{
+                signature = (Get-Content "$installer.sig" -Raw).Trim()
+                url       = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag/$($installer.Name)"
+              }
+            }
+          } | ConvertTo-Json -Depth 4 | Set-Content $manifest
+          gh release create $tag $installer $manifest --title $tag --generate-notes --verify-tag
+          if ($LASTEXITCODE -ne 0) { throw "gh failed with exit code $LASTEXITCODE" }
 
   # Restores (and so "touches") the caches the build job uses, so GitHub's
   # 7-day eviction doesn't delete them between pushes. Never saves anything.

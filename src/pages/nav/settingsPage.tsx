@@ -9,6 +9,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { AppUpdateRow } from "@/components/appUpdateRow";
 import {
   ResetSettingButton,
   SettingsRow,
@@ -772,7 +773,8 @@ const SettingsPage = () => {
             </SettingsRow>
           </SettingsSection>
 
-          <SettingsSection title="Troubleshooting">
+          <SettingsSection title="Application">
+            <AppUpdateRow />
             <SettingsRow
               title="Log files"
               description="Record what the app does, to help find the cause of a problem. They contain the names of torrents and folders, so look through them before sharing."

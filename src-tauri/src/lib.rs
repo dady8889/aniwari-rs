@@ -1,11 +1,12 @@
 use crate::state::AppState;
-use log::{debug, info};
-use tauri::Manager;
+use log::info;
+use tauri::{Manager, async_runtime};
 use tokio::sync::Mutex;
 
 mod commands;
 mod error;
 mod logging;
+mod shutdown;
 mod state;
 mod utils;
 
@@ -23,40 +24,7 @@ pub fn run() {
                 }
 
                 info!("run: closing");
-
-                let app_handle = window.app_handle();
-
-                // we need to manually cancel all running background threads
-                // because we have implemented this mechanism using resources
-                // we can get all the handles to them and cancel them.
-                // for some reason, the impl for "close" function doesn't work
-
-                for webview in window.webviews() {
-                    let resources = webview.resources_table();
-                    let names = resources
-                        .names()
-                        .filter(|x| {
-                            x.1.contains(std::any::type_name::<
-                                commands::get_torrent_info::TorrentInfoOperation,
-                            >())
-                        })
-                        .collect::<Vec<_>>();
-                    for (id, name) in names {
-                        debug!("run: clearing id={}, name={}", id, name);
-                        if let Ok(res) =
-                            resources.get::<commands::get_torrent_info::TorrentInfoOperation>(id)
-                        {
-                            _ = res.sender.send(());
-                        }
-                    }
-                }
-                let state = app_handle
-                    .try_state::<Mutex<AppState>>()
-                    .expect("Failed to get app state.");
-                let mut state = state.blocking_lock();
-
-                // this will effectively drop the torrent session because of the Drop trait
-                *state = AppState::default();
+                async_runtime::block_on(shutdown::close_session(window.app_handle()));
             }
             _ => {}
         })
@@ -69,6 +37,7 @@ pub fn run() {
         .plugin(logging::plugin(logging::log_dir()))
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             commands::get_torrent_info::init_get_torrent_info,
             commands::get_torrent_info::execute_get_torrent_info,
@@ -88,6 +57,8 @@ pub fn run() {
             commands::set_file_priority::set_file_priority,
             commands::set_session_paused::set_session_paused,
             commands::cache_image::cache_image,
+            commands::close_session::close_session,
+            commands::restart_app::restart_app,
             commands::mal::mal_login,
             commands::mal::mal_logout,
             commands::mal::mal_refresh_session,

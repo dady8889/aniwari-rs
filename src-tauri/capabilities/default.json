@@ -50,6 +50,7 @@
     },
     "log:default",
     "store:default",
+    "updater:default",
     "core:window:allow-set-fullscreen",
     "core:window:allow-is-fullscreen"
   ]

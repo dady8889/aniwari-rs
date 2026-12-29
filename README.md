@@ -24,6 +24,17 @@ bun install
 bun run tauri build
 ```
 
+## Releasing
+
+The app updates itself from the latest GitHub release. To publish one:
+
+1. Set the new version in `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and `package.json`.
+2. Push a tag with the same version, e.g. `v1.1.0`. The build then creates the release.
+
+Updates are signed. The public key is in `src-tauri/tauri.conf.json`; the build reads the private key from the
+`TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` secrets of the repository.
+Keep a backup of the private key: without it, installed apps cannot be updated anymore.
+
 ## Linux / Mac
 
 > [!NOTE]

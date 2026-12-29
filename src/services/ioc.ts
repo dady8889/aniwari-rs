@@ -2,11 +2,19 @@ import { Container, injected } from "brandi";
 import { AnimeService } from "./anime/animeService";
 import { DEFAULT_MAX_CONCURRENT_DOWNLOADS, StoreService } from "./storeService";
 import { NyaaService } from "./nyaaService";
-import { checkEpisodeFiles, initSession, setSessionPaused } from "@/lib/tauri";
+import {
+  checkEpisodeFiles,
+  closeSession,
+  initSession,
+  restartApp,
+  setSessionPaused,
+} from "@/lib/tauri";
+import { check } from "@tauri-apps/plugin-updater";
 import { EpisodeFileService } from "./episodeFileService";
 import { TorrentService } from "./torrentService";
 import { CacheService } from "./cacheService";
 import { MalService } from "./malService";
+import { UpdateService } from "./updateService";
 import { TOKENS } from "./tokens";
 
 injected(AnimeService, TOKENS.storeService);
@@ -40,6 +48,17 @@ container
         container.get(TOKENS.storeService),
         checkEpisodeFiles,
       ),
+  )
+  .inSingletonScope();
+container
+  .bind(TOKENS.updateService)
+  .toInstance(
+    () =>
+      new UpdateService({
+        check: () => check(),
+        closeSession: () => closeSession().getOrThrow(),
+        restartApp,
+      }),
   )
   .inSingletonScope();
 

@@ -26,6 +26,7 @@
         "@tauri-apps/plugin-log": "^2.10.2",
         "@tauri-apps/plugin-opener": "^2.7.3",
         "@tauri-apps/plugin-store": "^2.5.1",
+        "@tauri-apps/plugin-updater": "^2.14.1",
         "@tutkli/jikan-ts": "^3.1.0",
         "axios": "^1.22.0",
         "axios-cache-interceptor": "^1.13.0",
@@ -263,6 +264,8 @@
     "@tauri-apps/plugin-opener": ["@tauri-apps/plugin-opener@2.7.3", "", { "dependencies": { "@tauri-apps/api": "^2.12.0" } }, "sha512-Nm+v7vLBCDzYZxrmCJhpMgtPsPsKt5myMs7SMU/aBjPOmAFI1RrHfhMz7t5KlxjMOzRcelyNq1/j0pmC9SmBVA=="],
 
     "@tauri-apps/plugin-store": ["@tauri-apps/plugin-store@2.5.1", "", { "dependencies": { "@tauri-apps/api": "^2.12.0" } }, "sha512-lm/84hFRWHKayZI08p4upYYvhujcULXZLIJuATz3Ky6ZUN0hlmgvOIUytl8iTJA/no0nfhnaxDDHrPk1C5psaQ=="],
+
+    "@tauri-apps/plugin-updater": ["@tauri-apps/plugin-updater@2.14.1", "", { "dependencies": { "@tauri-apps/api": "^2.12.0" } }, "sha512-Hr7nlBm1wT6xbwzjZ/S36YULazu8MNlj5vvOwMl47fXI7HTa5Bjl1PbDEwVHaZTAKzE1VZsUy35UqnbrQxmYQw=="],
 
     "@tutkli/jikan-ts": ["@tutkli/jikan-ts@3.1.0", "", { "peerDependencies": { "ky": "^1.7.0" }, "optionalPeers": ["ky"] }, "sha512-lY58LRmGQRcN6xhGHhfCOjnodtjM/ut4iuGy9vnoYICqXH7lT9q2sLhuREIsYbl29qzaX+D6pKU851xbE3YRLw=="],
 

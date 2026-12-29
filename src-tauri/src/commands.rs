@@ -14,3 +14,5 @@ pub mod mal;
 pub mod set_file_priority;
 pub mod set_session_paused;
 pub mod cache_image;
+pub mod close_session;
+pub mod restart_app;

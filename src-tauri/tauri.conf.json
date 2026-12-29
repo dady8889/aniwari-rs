@@ -27,7 +27,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": ["nsis"],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -35,5 +35,14 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://github.com/dady8889/aniwari-rs/releases/latest/download/latest.json"
+      ],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEQ3MzAxMTIwQUU0RUZGQ0EKUldUSy8wNnVJQkV3MTNtcC9QNjN2ZDI5eUFmOGUwa0pQK0ROVDloNUdqMUVab3Q5VGVualorWEsK",
+      "requireSignedVersion": true
+    }
   }
 }
