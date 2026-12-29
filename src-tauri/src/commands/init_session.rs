@@ -6,7 +6,7 @@ use std::{
 };
 
 use libtorrent_rasterbar_rs::{DownloadPriority, LTSession, SaveStateFlags, TorrentFlags};
-use log::{debug, info, trace};
+use log::{debug, info};
 use serde::Serialize;
 use tauri::{Emitter, EventTarget, Manager, Runtime, async_runtime};
 use tokio::{
@@ -203,7 +203,7 @@ pub async fn init_session<R: Runtime>(
 
                     #[cfg(debug_assertions)]
                     for status in &torrent_status {
-                        trace!(
+                        log::trace!(
                             "lt: torrent status: progress={}, msg={}, has_metadata={}, infohash={}, state={}, name={}, total_download={}, total_upload={}, ratio={}",
                             status.progress,
                             status.errc,
