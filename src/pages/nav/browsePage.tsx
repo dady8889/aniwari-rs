@@ -7,6 +7,7 @@ import { useSearchAnime } from "@/hooks/useSearchAnime";
 import { VirtualizedGrid } from "@/components/virtualizedGrid";
 import { getTitle } from "@/lib/utils";
 import { useUserStore } from "@/hooks/useUserStore";
+import { useWatchlist } from "@/hooks/useWatchlist";
 import { ErrorEmpty } from "@/components/errorEmpty";
 import {
   Empty,
@@ -36,6 +37,7 @@ const BrowsePage = () => {
   } = useSearchAnime();
   const searchDebounced = useDebouncedCallback(search, 500);
   const { userStore } = useUserStore();
+  const { watchlistIds, addToWatchlist } = useWatchlist();
 
   const handleSearchTextChange = useCallback(async (text: string) => {
     const animeName = text.trim();
@@ -114,6 +116,8 @@ const BrowsePage = () => {
                 imageUrl={anime.imageUrl}
                 malId={anime.malId}
                 info={anime}
+                inWatchlist={watchlistIds.has(anime.malId)}
+                onAdd={(added) => void addToWatchlist(added)}
               />
             ) : (
               <AnimeCard className="invisible" />
