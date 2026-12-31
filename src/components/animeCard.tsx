@@ -154,8 +154,9 @@ export const AnimeCard = memo(function AnimeCard({
       </CardContent>
     </div>
   );
+  // As high as three lines, or a part of the fourth one would show
   const titleText = (
-    <p className="absolute items-center justify-center text-shadow-sm shadow-primary text-xl text-center z-1 top-0 left-0 right-0 px-5 mt-[100%] min-h-20 max-h-20 overflow-hidden line-clamp-3">
+    <p className="absolute items-center justify-center text-shadow-sm shadow-primary text-lg/6 text-center z-1 top-0 left-0 right-0 px-5 mt-[100%] h-18 overflow-hidden line-clamp-3">
       {title}
     </p>
   );
