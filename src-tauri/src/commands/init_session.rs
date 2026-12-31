@@ -6,7 +6,7 @@ use std::{
 };
 
 use libtorrent_rasterbar_rs::{DownloadPriority, LTSession, SaveStateFlags, TorrentFlags};
-use log::{debug, info};
+use log::{debug, info, warn};
 use serde::Serialize;
 use tauri::{Emitter, EventTarget, Manager, Runtime, async_runtime};
 use tokio::{
@@ -14,7 +14,10 @@ use tokio::{
     time::{self, sleep},
 };
 
-use crate::{error::AniwariError, state::AppState};
+use crate::{
+    error::AniwariError,
+    state::{AppState, MetadataLock},
+};
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -45,6 +48,9 @@ pub async fn init_session<R: Runtime>(
     download_rate_limit: u32,
     max_concurrent_downloads: i32,
 ) -> Result<(), AniwariError> {
+    let metadata_lock = app.state::<MetadataLock>();
+    let _metadata = metadata_lock.0.lock().await;
+
     let state: tauri::State<'_, Mutex<AppState>> = app
         .try_state::<Mutex<AppState>>()
         .ok_or("Failed to get app state.")?;
@@ -126,11 +132,16 @@ pub async fn init_session<R: Runtime>(
             {
                 interval.tick().await;
                 let state = app.try_state::<Mutex<AppState>>().unwrap();
-                let mut state = state.lock().await;
-                let session = state.session.as_mut();
+                let state = state.lock().await;
 
-                if let Some(session) = session {
-                    let torrent_status = session.get_all_torrent_status();
+                if let Some(session) = &state.session {
+                    let mut torrent_status = session.get_all_torrent_status();
+                    // neither a lookup of files nor a torrent that was just
+                    // removed is a download
+                    torrent_status.retain(|t| {
+                        state.metadata_torrent.as_ref() != Some(&t.info_hash)
+                            && session.get_torrent_handle(&t.info_hash).is_valid()
+                    });
                     let torrent_status_js = torrent_status
                         .iter()
                         .map(|t| {
@@ -217,8 +228,12 @@ pub async fn init_session<R: Runtime>(
                         );
                     }
 
-                    app.emit_to(EventTarget::app(), "torrent-status", torrent_status_js)
-                        .unwrap();
+                    // the next one comes in a second
+                    if let Err(err) =
+                        app.emit_to(EventTarget::app(), "torrent-status", torrent_status_js)
+                    {
+                        warn!("init_session: cannot send the torrent status: {err}");
+                    }
                 }
             }
         }

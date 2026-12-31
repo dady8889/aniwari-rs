@@ -13,14 +13,14 @@ pub async fn open_anime<R: Runtime>(
 ) -> Result<(), AniwariError> {
     let anime_path = generate_anime_download_path(&vault_path, anime_id, &anime_title)?;
     let path = std::path::PathBuf::from(anime_path).join(&relative_path);
-    if path
+    if !path
         .try_exists()
-        .map_err(|err| AniwariError::new("File does not exist.").with_cause(&err))?
+        .map_err(|err| AniwariError::new("Cannot access the file.").with_cause(&err))?
     {
-        app.opener()
-            .open_path(path.to_string_lossy(), None::<&str>)
-            .map_err(|err| AniwariError::new("Cannot open anime.").with_cause(&err))?;
+        return Err(AniwariError::new("The file does not exist."));
     }
 
-    Ok(())
+    app.opener()
+        .open_path(path.to_string_lossy(), None::<&str>)
+        .map_err(|err| AniwariError::new("Cannot open the video player.").with_cause(&err))
 }

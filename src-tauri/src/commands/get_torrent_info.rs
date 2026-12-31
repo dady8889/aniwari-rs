@@ -1,11 +1,16 @@
 use std::sync::{mpsc, Arc};
 
-use libtorrent_rasterbar_rs::TorrentFlags;
+use libtorrent_rasterbar_rs::{TorrentFlags, TorrentInfo};
 use log::debug;
 use tauri::{Manager, Resource, State, WebviewWindow};
 use tokio::sync::Mutex;
 
-use crate::{error::AniwariError, state::AppState, utils::generate_anime_download_path};
+use crate::{
+    error::AniwariError,
+    session_torrent::wait_until_added,
+    state::{AppState, MetadataLock},
+    utils::generate_anime_download_path,
+};
 
 #[derive(serde::Serialize)]
 pub struct TorrentFileInfo {
@@ -25,6 +30,14 @@ pub struct TorrentInfoOperation {
 }
 
 impl Resource for TorrentInfoOperation {}
+
+/// How waiting for the metadata of a torrent ended.
+enum Lookup {
+    Found(TorrentInfo),
+    Cancelled,
+    /// It was a download, which has been removed.
+    Gone,
+}
 
 #[tauri::command(rename_all = "snake_case")]
 pub async fn init_get_torrent_info(
@@ -62,6 +75,7 @@ pub async fn init_get_torrent_info(
 pub async fn execute_get_torrent_info(
     webview: WebviewWindow,
     state: State<'_, Mutex<AppState>>,
+    metadata_lock: State<'_, MetadataLock>,
     rid: u32,
 ) -> Result<Vec<TorrentFileInfo>, AniwariError> {
     let (magnet_uri, anime_path, cancel_rx) = {
@@ -76,6 +90,7 @@ pub async fn execute_get_torrent_info(
         )
     };
 
+    let _metadata = metadata_lock.0.lock().await;
     let mut state_ref = state.lock().await;
 
     let session = state_ref
@@ -115,6 +130,8 @@ pub async fn execute_get_torrent_info(
         )
         .map_err(|err| AniwariError::new("Cannot add magnet link.").with_cause(&err))?;
 
+    wait_until_added(session, &atp.info_hash).await?;
+
     let was_already_in_session = pre_existing_hashes.contains(&atp.info_hash);
 
     debug!(
@@ -124,64 +141,69 @@ pub async fn execute_get_torrent_info(
         was_already_in_session
     );
 
-    let mut files = Vec::<TorrentFileInfo>::new();
+    if !was_already_in_session {
+        state_ref.metadata_torrent = Some(atp.info_hash.clone());
+    }
+    drop(state_ref);
 
-    loop {
-        // read channel for cancellation requests
-        let rx_lock = cancel_rx.lock().await;
-        if rx_lock.try_recv().is_ok() {
-            drop(rx_lock);
-            debug!(
-                "execute_get_torrent_info: cancelling, rid={}, infohash={}",
-                rid,
-                &atp.info_hash
-            );
-            if !was_already_in_session {
-                session.remove_torrent(&atp.info_hash, false);
-            }
-            let mut resources_table = webview.resources_table();
-            let _ = resources_table.close(rid);
-            return Err(AniwariError::operation_cancelled());
-        }
-        drop(rx_lock);
-
-        // continue with waiting for torrent handle
-        let handles = session.get_torrents();
-        if handles.len() == 0 {
-            debug!(
-                "execute_get_torrent_info: no torrents found yet, rid={}",
-                rid
-            );
-            tokio::time::sleep(std::time::Duration::from_secs(1)).await;
-            continue;
+    let outcome = loop {
+        if cancel_rx.lock().await.try_recv().is_ok() {
+            break Lookup::Cancelled;
         }
 
-        if let Some(found_torrent) = handles.iter().find(|x| x.info_hash == atp.info_hash) {
-            if !was_already_in_session {
-                session.remove_torrent(&found_torrent.info_hash, false);
+        // only locked for a moment, as the metadata can take minutes to arrive
+        {
+            let state_ref = state.lock().await;
+            let session = state_ref
+                .session
+                .as_ref()
+                .ok_or("Session not initialized.")?;
+            let found = session
+                .get_torrents()
+                .into_iter()
+                .find(|torrent| torrent.info_hash == atp.info_hash);
+            if let Some(torrent) = found {
+                break Lookup::Found(torrent);
             }
-
-            for (index, file) in found_torrent.files.iter().enumerate() {
-                files.push(TorrentFileInfo {
-                    index,
-                    name: file.file_name.clone(),
-                    path: file.file_path.clone(),
-                    size: file.file_size,
-                    info_hash: found_torrent.info_hash.clone(),
-                });
+            if !session.get_torrent_handle(&atp.info_hash).is_valid() {
+                break Lookup::Gone;
             }
-
-            break;
         }
 
         tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+    };
+
+    if !was_already_in_session {
+        let mut state_ref = state.lock().await;
+        if let Some(session) = &state_ref.session {
+            session.remove_torrent(&atp.info_hash, false);
+        }
+        state_ref.metadata_torrent = None;
     }
+    let _ = webview.resources_table().close(rid);
 
-    // Clean up the resources
-    let mut resources_table = webview.resources_table();
-    let _ = resources_table.close(rid);
-
-    Ok(files)
+    match outcome {
+        Lookup::Found(torrent) => Ok(torrent
+            .files
+            .into_iter()
+            .enumerate()
+            .map(|(index, file)| TorrentFileInfo {
+                index,
+                name: file.file_name,
+                path: file.file_path,
+                size: file.file_size,
+                info_hash: torrent.info_hash.clone(),
+            })
+            .collect()),
+        Lookup::Cancelled => {
+            debug!(
+                "execute_get_torrent_info: cancelled, rid={}, infohash={}",
+                rid, &atp.info_hash
+            );
+            Err(AniwariError::operation_cancelled())
+        }
+        Lookup::Gone => Err(AniwariError::new("The torrent was removed.")),
+    }
 }
 
 #[tauri::command(rename_all = "snake_case")]

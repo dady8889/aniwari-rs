@@ -2,11 +2,14 @@ use log::info;
 use tauri::State;
 use tokio::sync::Mutex;
 
-use crate::{error::AniwariError, state::AppState};
+use crate::{
+    error::AniwariError, session_torrent::remove_download, state::AppState, stream::StreamServer,
+};
 
 #[tauri::command(rename_all = "snake_case")]
 pub async fn cancel_download(
     state: State<'_, Mutex<AppState>>,
+    streams: State<'_, StreamServer>,
     info_hash: String,
     delete_files: bool,
 ) -> Result<(), AniwariError> {
@@ -17,7 +20,7 @@ pub async fn cancel_download(
         .as_mut()
         .ok_or("Session not initialized.")?;
 
-    session.remove_torrent(&info_hash, delete_files);
+    remove_download(session, &streams, &info_hash, delete_files);
 
     info!(
         "cancel_download: cancelled torrent={}, delete_files={}",

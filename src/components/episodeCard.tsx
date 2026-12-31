@@ -46,6 +46,7 @@ export const EpisodeCard = ({
   paused?: boolean;
   onCancel?: () => void;
   onDelete?: () => void;
+  /** Also given while downloading, if the episode can be streamed. */
   onPlay?: () => void;
   onMarkWatched?: () => void;
 }) => {
@@ -128,9 +129,12 @@ export const EpisodeCard = ({
           {state == "downloading" && (
             <button
               onClick={onCancel}
-              className="cursor-pointer absolute flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-16 w-16 transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
+              className="cursor-pointer absolute top-0 right-0 bg-secondary h-20 w-20 -m-px"
+              style={{
+                clipPath: "polygon(100% 100%, 0 0, 100% 0)",
+              }}
             >
-              <X className="text-secondary-foreground m-auto h-8 w-8" />
+              <X className="absolute text-secondary-foreground top-1 right-1 m-1 h-8 w-8" />
             </button>
           )}
           {(state == "pending" || state == "watched") && (
@@ -173,6 +177,16 @@ export const EpisodeCard = ({
             </Link>
           )}
         </div>
+        {/* always visible, as nothing else tells that it can be watched */}
+        {state == "downloading" && onPlay && (
+          <button
+            aria-label={`Play episode ${episode} while it is downloading`}
+            onClick={onPlay}
+            className="cursor-pointer absolute z-2 flex justify-center m-auto top-1/2 left-1/2 bg-secondary h-16 w-16 transform -translate-x-1/2 -translate-y-1/2 rounded-xl"
+          >
+            <Play className="text-secondary-foreground m-auto h-8 w-8" />
+          </button>
+        )}
         {progress !== undefined && (
           <LiquidProgress progress={progress} paused={paused} />
         )}

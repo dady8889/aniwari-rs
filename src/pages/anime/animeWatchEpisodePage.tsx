@@ -8,10 +8,13 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { useAnimeStore } from "@/hooks/useAnimeStore";
+import { usePlayEpisode } from "@/hooks/usePlayEpisode";
 import { useToast } from "@/hooks/useToast";
-import { openAnime } from "@/lib/tauri";
+import { useTorrentStatus } from "@/hooks/useTorrentStatus";
+import { useUserStore } from "@/hooks/useUserStore";
 import { animeWatchEpisodeRoute } from "@/routes/anime";
-import { EpisodeStore } from "@/services/storeService";
+import { canPlay } from "@/services/playEpisode";
+import { EpisodeStore, finishWatching } from "@/services/storeService";
 import { TOKENS } from "@/services/tokens";
 import { useInjection } from "brandi-react";
 import { Tv, RotateCcw, SkipForward } from "lucide-react";
@@ -25,6 +28,9 @@ const AnimeWatchEpisodePage = () => {
   const { animeId, episodeId } = animeWatchEpisodeRoute.useParams();
   const navigate = animeWatchEpisodeRoute.useNavigate();
   const { animeStore } = useAnimeStore(animeId);
+  const { torrentStatus } = useTorrentStatus();
+  const { offlineMode } = useUserStore();
+  const play = usePlayEpisode(animeId);
   const [nextEpisodeStore, setNextEpisodeStore] = useState<
     EpisodeStore | undefined
   >();
@@ -49,10 +55,11 @@ const AnimeWatchEpisodePage = () => {
     };
   }, [storeService, torrentService, animeId, episodeId]);
 
-  const isNextEpisodeAvailable =
-    nextEpisodeStore?.targetFile !== undefined &&
-    (nextEpisodeStore.state === "pending" ||
-      nextEpisodeStore.state === "watched");
+  const isNextEpisodeAvailable = canPlay(
+    nextEpisodeStore,
+    torrentStatus,
+    offlineMode,
+  );
 
   // best-effort MAL sync; failures must not block the watch flow
   const updateMal = useCallback(async () => {
@@ -78,14 +85,7 @@ const AnimeWatchEpisodePage = () => {
   }, [malService, animeId, toast]);
 
   const handleFinish = useCallback(async () => {
-    const episodeStore = await storeService.getEpisode(animeId, episodeId);
-    if (!episodeStore) {
-      throw new Error("Invalid episode.");
-    }
-
-    episodeStore.state = "watched";
-    episodeStore.whenFinished = new Date();
-    await storeService.setEpisode(episodeStore);
+    await storeService.updateEpisode(animeId, episodeId, finishWatching);
 
     void updateMal();
 
@@ -100,63 +100,12 @@ const AnimeWatchEpisodePage = () => {
     });
   }, [navigate]);
 
-  const handleStartAgain = useCallback(async () => {
-    const vaultPath = (await storeService.getUserStore())?.vaultPath;
-    const episodeStore = await storeService.getEpisode(animeId, episodeId);
-    const animeStore = await storeService.getAnime(animeId);
-
-    if (
-      !vaultPath ||
-      !animeStore ||
-      !episodeStore ||
-      !episodeStore.targetFile
-    ) {
-      throw new Error("Invalid arguments for anime open.");
-    }
-
-    await openAnime(
-      vaultPath,
-      animeId,
-      animeStore.title,
-      episodeStore.targetFile,
-    );
-  }, [storeService, animeId, episodeId]);
-
   const handleNextEpisode = useCallback(async () => {
-    const vaultPath = (await storeService.getUserStore())?.vaultPath;
-    const currentEpisodeStore = await storeService.getEpisode(
-      animeId,
-      episodeId,
-    );
-    const nextEpisodeStore = await storeService.getEpisode(
-      animeId,
-      episodeId + 1,
-    );
-    const animeStore = await storeService.getAnime(animeId);
+    if (!(await play(episodeId + 1))) return;
 
-    if (
-      !vaultPath ||
-      !animeStore ||
-      !nextEpisodeStore ||
-      !nextEpisodeStore.targetFile
-    ) {
-      throw new Error("Invalid arguments for anime open.");
-    }
+    await storeService.updateEpisode(animeId, episodeId, finishWatching);
 
-    if (currentEpisodeStore) {
-      currentEpisodeStore.state = "watched";
-      currentEpisodeStore.whenFinished = new Date();
-      await storeService.setEpisode(currentEpisodeStore);
-
-      void updateMal();
-    }
-
-    await openAnime(
-      vaultPath,
-      animeId,
-      animeStore.title,
-      nextEpisodeStore.targetFile,
-    );
+    void updateMal();
 
     await navigate({
       to: "/anime/$animeId/watch/$episodeId",
@@ -164,7 +113,7 @@ const AnimeWatchEpisodePage = () => {
         episodeId: episodeId + 1,
       },
     });
-  }, [storeService, animeId, episodeId, navigate, updateMal]);
+  }, [play, storeService, animeId, episodeId, navigate, updateMal]);
 
   return (
     <Empty className="w-full">
@@ -197,7 +146,7 @@ const AnimeWatchEpisodePage = () => {
           <Button
             className="cursor-pointer"
             variant="outline"
-            onClick={handleStartAgain}
+            onClick={() => play(episodeId)}
           >
             <RotateCcw />
             Start again

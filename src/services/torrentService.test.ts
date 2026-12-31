@@ -4,7 +4,7 @@ import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { getFinishedMessage } from "@/lib/downloadMessage";
 import type { TorrentState } from "@/lib/tauri";
 import { createInMemoryStoreService } from "./storeBacking";
-import type { EpisodeState } from "./storeService";
+import { type EpisodeState, finishWatching } from "./storeService";
 import { type FinishedDownload, TorrentService } from "./torrentService";
 
 const hadWindow = "window" in globalThis;
@@ -101,6 +101,27 @@ describe("TorrentService.onDownloadsFinished", () => {
     await settle();
 
     expect(finished).toEqual([]);
+  });
+
+  test("an Episode watched while downloading ends up watched", async () => {
+    const { store } = await setup([["a", 1, "downloading"]]);
+    const [episode] = await store.getAnimeEpisodes(1);
+    await store.setEpisode(finishWatching(episode));
+    // the file is not complete yet
+    expect((await store.getEpisode(1, 1))?.state).toBe("downloading");
+
+    await report({ a: "seeding" });
+    await settle();
+    const [finished] = await store.getAnimeEpisodes(1);
+    expect(finished.state).toBe("watched");
+    expect(finished.whenFinished).toBeDefined();
+    expect(finished.watchedEarly).toBeUndefined();
+
+    // downloaded once more, but not watched again
+    await store.setEpisode({ ...finished, state: "downloading" });
+    await report({ a: "seeding" });
+    await settle();
+    expect((await store.getEpisode(1, 1))?.state).toBe("pending");
   });
 
   test("stops after unsubscribing", async () => {

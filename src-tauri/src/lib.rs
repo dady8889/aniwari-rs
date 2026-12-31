@@ -1,4 +1,7 @@
-use crate::state::AppState;
+use crate::{
+    state::{AppState, MetadataLock},
+    stream::StreamServer,
+};
 use log::info;
 use tauri::{Manager, async_runtime};
 use tokio::sync::Mutex;
@@ -6,8 +9,11 @@ use tokio::sync::Mutex;
 mod commands;
 mod error;
 mod logging;
+mod player;
+mod session_torrent;
 mod shutdown;
 mod state;
+mod stream;
 mod utils;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -31,6 +37,8 @@ pub fn run() {
         .setup(|app| {
             info!("run: started version {}", app.package_info().version);
             app.manage(Mutex::new(AppState::default()));
+            app.manage(MetadataLock::default());
+            app.manage(StreamServer::default());
             Ok(())
         })
         .plugin(tauri_plugin_store::Builder::new().build())
@@ -48,6 +56,7 @@ pub fn run() {
             commands::remove_torrent_data::remove_torrent_data,
             commands::init_session::init_session,
             commands::open_anime::open_anime,
+            commands::stream_anime::stream_anime,
             commands::open_anime_folder::has_anime_folder,
             commands::open_anime_folder::open_anime_folder,
             commands::open_log_folder::open_log_folder,

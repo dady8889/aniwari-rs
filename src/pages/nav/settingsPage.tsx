@@ -513,6 +513,27 @@ const SettingsPage = () => {
           />
         </SettingsRow>
         <SettingsRow
+          title="Player for unfinished episodes"
+          htmlFor="stream-player-path"
+          description="Path to the video player that opens episodes which are still downloading. Leave empty to use your default player."
+        >
+          <Input
+            id="stream-player-path"
+            type="text"
+            placeholder="Default player"
+            value={userStore?.streamPlayerPath ?? ""}
+            onChange={(e) =>
+              setSetting(
+                (u) => (u.streamPlayerPath = e.target.value || undefined),
+              )
+            }
+          />
+          <ResetSettingButton
+            setting="player for unfinished episodes"
+            onClick={() => setSetting((u) => (u.streamPlayerPath = undefined))}
+          />
+        </SettingsRow>
+        <SettingsRow
           title="Seed auto-stop"
           htmlFor="seed-auto-stop"
           description="Automatically pause torrents from seeding upon reaching at least the target ratio."

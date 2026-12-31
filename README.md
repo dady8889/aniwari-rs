@@ -3,6 +3,19 @@
 > [!NOTE]
 > More info will be added later.
 
+## Watching while downloading
+
+An episode can be played before it is downloaded: press play on its card. The app sends it to your default video player
+from an address on your computer and downloads the parts that the player needs first. Jumping ahead works as well, after
+a short wait. Another player can be set in the settings.
+
+Windows does not let players from the Microsoft Store, e.g. Media Player or Screenbox, connect to such an address. To
+allow it, run the command that the app shows as administrator. It has this form:
+```ps1
+CheckNetIsolation LoopbackExempt -a -n="<package family name>"
+```
+The player can then connect to any program on your computer. Use `-d` instead of `-a` to take it back.
+
 ## Building
 
 ### Windows

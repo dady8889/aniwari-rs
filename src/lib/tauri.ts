@@ -261,7 +261,28 @@ export const openAnime = (
     relative_path: relativePath,
   }).then(undefined, (err: AniwariError) => {
     console.error(err);
-    throw new Error("Failed to open anime.", {
+    throw new Error(err.message, {
+      cause: err,
+    });
+  });
+
+  return Result.fromAsyncCatching(promise);
+};
+
+/** Plays a file that is still being downloaded. */
+export const streamAnime = (
+  infoHash: string,
+  relativePath: string,
+  playerPath?: string,
+): AsyncResult<void, Error> => {
+  const promise: Promise<void> = invoke("stream_anime", {
+    info_hash: infoHash,
+    relative_path: relativePath,
+    player_path: playerPath,
+  }).then(undefined, (err: AniwariError) => {
+    console.error(err);
+    // the message tells the user what to do, e.g. to choose another player
+    throw new Error(err.message, {
       cause: err,
     });
   });

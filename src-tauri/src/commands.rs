@@ -5,6 +5,7 @@ pub mod init_session;
 pub mod cancel_download;
 pub mod remove_torrent_data;
 pub mod open_anime;
+pub mod stream_anime;
 pub mod open_anime_folder;
 pub mod open_log_folder;
 pub mod pause_torrent;

@@ -5,7 +5,10 @@ use log::info;
 use tauri::State;
 use tokio::sync::Mutex;
 
-use crate::{error::AniwariError, state::AppState, utils::generate_anime_download_path};
+use crate::{
+    error::AniwariError, session_torrent::remove_download, state::AppState, stream::StreamServer,
+    utils::generate_anime_download_path,
+};
 
 /// Rejects paths that are empty, absolute or that could climb out of the anime
 /// folder. Without this check an empty path resolves to the anime folder
@@ -29,6 +32,7 @@ fn validate_relative_path(relative_path: &str) -> Result<&Path, AniwariError> {
 #[tauri::command(rename_all = "snake_case")]
 pub async fn remove_torrent_data(
     state: State<'_, Mutex<AppState>>,
+    streams: State<'_, StreamServer>,
     info_hash: String,
     vault_path: String,
     anime_id: i32,
@@ -52,12 +56,13 @@ pub async fn remove_torrent_data(
         // the torrent is only dropped from the session, its data is deleted by
         // path below; letting libtorrent delete the files would also delete
         // the episodes of a batch torrent that were not asked for
-        session.remove_torrent(&info_hash, false);
+        remove_download(session, &streams, &info_hash, false);
 
         // await a bit so if the torrent has been removed by libtorrent, it is flushed
         tokio::time::sleep(std::time::Duration::from_millis(200)).await;
     }
 
+    streams.file_deleted(&path);
     if path.is_dir() {
         match std::fs::remove_dir_all(&path) {
             Err(err) if err.kind() == ErrorKind::NotFound => (), // OK, path is already empty

@@ -2,7 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { Result } from "typescript-result";
 import type { TorrentState } from "@/lib/tauri";
 import { createInMemoryStoreService } from "./storeBacking";
-import type { EpisodeState, StoreService } from "./storeService";
+import {
+  type EpisodeState,
+  finishWatching,
+  type StoreService,
+} from "./storeService";
 import {
   cancelTorrentDownload,
   clearDownloadedTorrents,
@@ -55,6 +59,22 @@ const cancel = async (
 
 const states = async (store: StoreService) =>
   (await store.getEpisodesByInfoHash(HASH)).map((e) => e.state);
+
+test("an Episode watched while downloading only stays watched with its file", async () => {
+  for (const [progress, state] of [
+    [1, "watched"],
+    [0.4, "prepared"],
+  ] as const) {
+    const store = await storeWithEpisodes([
+      { episodeId: 1, state: "downloading" },
+    ]);
+    const [episode] = await store.getEpisodesByInfoHash(HASH);
+    await store.setEpisode(finishWatching(episode));
+    await cancel(store, "episode", { state: "downloading", progress });
+    expect(await states(store)).toEqual([state]);
+    expect((await store.getEpisode(1, 1))?.whenFinished).toBeDefined();
+  }
+});
 
 describe("cancelling one Episode (watch page)", () => {
   test("a Batch torrent keeps its files, the other Episodes are on disk", async () => {

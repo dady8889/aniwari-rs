@@ -1,6 +1,10 @@
 import { Result } from "typescript-result";
 import type { TorrentState, TorrentStatusEvent } from "@/lib/tauri";
-import type { EpisodeState, EpisodeStore, StoreService } from "./storeService";
+import {
+  finishDownloading,
+  type EpisodeStore,
+  type StoreService,
+} from "./storeService";
 
 /** The last reported status of a torrent in the session. */
 export interface TorrentSnapshot {
@@ -74,17 +78,22 @@ export const cancelTorrentDownload = async ({
     return Result.error(cancelled.error);
   }
 
-  const nextState: EpisodeState =
-    torrent !== undefined && isComplete(torrent) ? "pending" : "prepared";
+  const isDone = torrent !== undefined && isComplete(torrent);
 
   const changed: EpisodeStore[] = [];
-  for (const episode of torrentEpisodes) {
-    if (episode.state !== "downloading") continue;
-    const updated = { ...episode, state: nextState };
-    // one by one: setEpisode rewrites the whole Episode list
-    await storeService.setEpisode(updated);
+  await storeService.updateEpisodes((episode) => {
+    if (
+      episode.torrentInfo?.infoHash !== infoHash ||
+      episode.state !== "downloading"
+    ) {
+      return episode;
+    }
+    const updated: EpisodeStore = isDone
+      ? finishDownloading(episode)
+      : { ...episode, state: "prepared" };
     changed.push(updated);
-  }
+    return updated;
+  });
 
   return Result.ok(changed);
 };

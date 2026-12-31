@@ -1,11 +1,16 @@
-use std::{collections::HashSet, time::Duration};
+use std::collections::HashSet;
 
 use libtorrent_rasterbar_rs::{DownloadPriority, LTSession};
 use log::info;
 use tauri::State;
-use tokio::{sync::Mutex, time::sleep};
+use tokio::sync::Mutex;
 
-use crate::{error::AniwariError, state::AppState, utils::generate_anime_download_path};
+use crate::{
+    error::AniwariError,
+    session_torrent::wait_until_added,
+    state::{AppState, MetadataLock},
+    utils::generate_anime_download_path,
+};
 
 const SKIP: u8 = DownloadPriority::dont_download as u8;
 const NORMAL: u8 = DownloadPriority::default_priority as u8;
@@ -71,16 +76,7 @@ async fn start_download(
         .map_err(|err| AniwariError::new("Cannot add magnet link.").with_cause(&err))?
         .info_hash;
 
-    // the torrent is added asynchronously; the handle must not live across an
-    // await, so it is looked up again every time
-    let mut attempts = 0;
-    while !session.get_torrent_handle(&info_hash).is_valid() {
-        attempts += 1;
-        if attempts > 40 {
-            return Err(AniwariError::new("The torrent could not be added."));
-        }
-        sleep(Duration::from_millis(50)).await;
-    }
+    wait_until_added(session, &info_hash).await?;
     let handle = session.get_torrent_handle(&info_hash);
 
     // libtorrent keeps the priorities until it gets the metadata, so nothing
@@ -96,6 +92,7 @@ async fn start_download(
 #[tauri::command(rename_all = "snake_case")]
 pub async fn begin_download(
     state: State<'_, Mutex<AppState>>,
+    metadata_lock: State<'_, MetadataLock>,
     magnet_uri: String,
     vault_path: String,
     anime_id: i32,
@@ -108,6 +105,7 @@ pub async fn begin_download(
 
     let anime_path = generate_anime_download_path(&vault_path, anime_id, &anime_title)?;
 
+    let _metadata = metadata_lock.0.lock().await;
     let mut state_ref = state.lock().await;
 
     let session = state_ref

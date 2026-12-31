@@ -1,6 +1,6 @@
 import { pauseTorrent, TAURI_EVENTS, TorrentStatusEvent } from "@/lib/tauri";
 import { listen } from "@tauri-apps/api/event";
-import { StoreService } from "./storeService";
+import { type EpisodeStore, finishDownloading, StoreService } from "./storeService";
 import { injected } from "brandi";
 import { TOKENS } from "./tokens";
 
@@ -57,21 +57,18 @@ export class TorrentService {
           ) {
             this._finishing.add(event.info_hash);
             try {
-              const finishedEpisodes = (
-                await this._storeService.getEpisodeList()
-              ).filter(
-                (e) =>
-                  e.torrentInfo?.infoHash === event.info_hash &&
-                  e.state === "downloading" &&
-                  isFileComplete(event, e.targetFile),
-              );
-              // await writes one by one so they are all persisted before
-              // emit() below, and so concurrent setEpisode calls cannot
-              // overwrite each other's read-modify-write of the episode list
-              for (const episode of finishedEpisodes) {
-                episode.state = "pending";
-                await this._storeService.setEpisode(episode);
-              }
+              const finishedEpisodes: EpisodeStore[] = [];
+              await this._storeService.updateEpisodes((episode) => {
+                if (
+                  episode.torrentInfo?.infoHash !== event.info_hash ||
+                  episode.state !== "downloading" ||
+                  !isFileComplete(event, episode.targetFile)
+                ) {
+                  return episode;
+                }
+                finishedEpisodes.push(episode);
+                return finishDownloading(episode);
+              });
               if (finishedEpisodes.length > 0) {
                 finished.push({
                   malId: finishedEpisodes[0].malId,

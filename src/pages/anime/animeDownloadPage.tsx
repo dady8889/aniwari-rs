@@ -215,6 +215,10 @@ const AnimeDownloadPage = (): JSX.Element => {
               targetFile: mapping.relativePath,
             };
           } else {
+            // another download starts from the beginning
+            if (ep.torrentInfo?.infoHash !== batchTorrentInfo?.infoHash) {
+              ep.watchedEarly = undefined;
+            }
             ep.state = "downloading";
             ep.torrentInfo = batchTorrentInfo;
             ep.targetFile = mapping.relativePath;

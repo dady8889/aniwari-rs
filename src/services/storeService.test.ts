@@ -1,7 +1,12 @@
 import { afterAll, afterEach, describe, expect, spyOn, test } from "bun:test";
 import { Result } from "typescript-result";
 import { createInMemoryStoreService } from "./storeBacking";
-import { StoreService } from "./storeService";
+import {
+  type EpisodeStore,
+  finishDownloading,
+  finishWatching,
+  StoreService,
+} from "./storeService";
 
 describe("StoreService (in-memory backing)", () => {
   test("adding an anime also creates its default setting", async () => {
@@ -95,5 +100,70 @@ describe("StoreService.init", () => {
 
     expect(await store.getUserStore()).toEqual({ vaultPath: "D:/Anime" });
     expect(defaultPath).not.toHaveBeenCalled();
+  });
+});
+
+describe("finishing an Episode", () => {
+  const episode = (changes: Partial<EpisodeStore>): EpisodeStore => ({
+    malId: 1,
+    episodeId: 1,
+    state: "unset",
+    ...changes,
+  });
+
+  test("being watched waits for the file", () => {
+    for (const [before, after] of [
+      [{ state: "unset" }, { state: "watched" }],
+      [{ state: "pending" }, { state: "watched" }],
+      [{ state: "watched" }, { state: "watched" }],
+      [{ state: "downloading" }, { state: "downloading", watchedEarly: true }],
+      // the download was cancelled in the meantime
+      [{ state: "prepared" }, { state: "prepared" }],
+      [
+        { state: "prepared", missingState: "pending" },
+        { state: "prepared", missingState: "watched" },
+      ],
+    ] satisfies [Partial<EpisodeStore>, Partial<EpisodeStore>][]) {
+      const watched = finishWatching(episode(before));
+      expect(watched.whenFinished).toBeDefined();
+      expect({ ...watched, whenFinished: undefined }).toEqual({
+        ...episode(after),
+        whenFinished: undefined,
+      });
+    }
+  });
+
+  test("changes at the same time do not undo each other", async () => {
+    const watch = (store: StoreService) =>
+      store.updateEpisode(1, 1, finishWatching);
+    const download = (store: StoreService) =>
+      store.updateEpisodes((e) =>
+        e.state === "downloading" ? finishDownloading(e) : e,
+      );
+    for (const changes of [
+      [watch, download],
+      [download, watch],
+    ]) {
+      const store = createInMemoryStoreService();
+      await store.setEpisode(episode({ state: "downloading" }));
+      await store.setEpisode(episode({ episodeId: 2, state: "downloading" }));
+      await Promise.all(changes.map((change) => change(store)));
+
+      const [first, second] = await store.getAnimeEpisodes(1);
+      expect(first.state).toBe("watched");
+      expect(first.whenFinished).toBeDefined();
+      expect(second.state).toBe("pending");
+    }
+  });
+
+  test("a change that fails does not stop the next one", async () => {
+    const store = createInMemoryStoreService();
+    const failing = store.updateEpisode(1, 1, () => {
+      throw new Error("broken");
+    });
+    const next = store.updateEpisode(1, 1, finishWatching);
+    expect(await failing.catch((e: Error) => e.message)).toBe("broken");
+    await next;
+    expect((await store.getEpisode(1, 1))?.state).toBe("watched");
   });
 });

@@ -30,6 +30,11 @@ export interface UserStore {
   tvModeScale?: number;
   preferredTitleType?: string;
   fullscreenOnTvMode?: boolean;
+  /**
+   * Program that plays episodes which are still downloading; the default video
+   * player if not set.
+   */
+  streamPlayerPath?: string;
   /** Turns off the animations and transitions of the app. */
   reduceAnimations?: boolean;
   /** How the Schedule page shows the week; a grid of cards by default. */
@@ -91,6 +96,11 @@ export interface EpisodeStore {
    * episode is `prepared` because its file has disappeared.
    */
   missingState?: "pending" | "watched";
+  /**
+   * Watched while `downloading`, so the episode becomes `watched` instead of
+   * `pending` once its file is complete. Only set until then.
+   */
+  watchedEarly?: boolean;
 }
 
 /** Whether the episode is watched, even if its file is missing by now. */
@@ -125,12 +135,48 @@ const withWatched = (episode: EpisodeStore, watched: boolean): EpisodeStore => {
     if (episode.targetFile) state = "pending";
     else state = episode.torrentInfo ? "prepared" : "unset";
   }
-  return { ...episode, state, whenFinished: undefined };
+  return {
+    ...episode,
+    state,
+    whenFinished: undefined,
+    watchedEarly: undefined,
+  };
+};
+
+/**
+ * The episode after the user has watched it. If its file is still being
+ * downloaded, the state follows once it is complete.
+ */
+export const finishWatching = (episode: EpisodeStore): EpisodeStore => ({
+  ...withWatched(episode, true),
+  whenFinished: new Date(),
+  watchedEarly: episode.state === "downloading" ? true : undefined,
+  missingState: episode.missingState && "watched",
+});
+
+/** The episode after its file has been downloaded. */
+export const finishDownloading = (episode: EpisodeStore): EpisodeStore => ({
+  ...episode,
+  state: episode.watchedEarly ? "watched" : "pending",
+});
+
+/** Drops what only has a meaning in another state. */
+const normalize = (episode: EpisodeStore): EpisodeStore => {
+  // e.g. downloading the episode again makes the missing file irrelevant
+  if (episode.state !== "prepared" && episode.missingState !== undefined) {
+    episode = { ...episode, missingState: undefined };
+  }
+  if (episode.state !== "downloading" && episode.watchedEarly !== undefined) {
+    episode = { ...episode, watchedEarly: undefined };
+  }
+  return episode;
 };
 
 export class StoreService {
   private _store: KeyValueBacking;
   private _userStore: KeyValueBacking;
+  /** Settles after the last requested change of the episode list. */
+  private _episodeChange: Promise<void> = Promise.resolve();
 
   static getDefaultVaultPath(): AsyncResult<string, Error> {
     return getVideoFolder("Aniwari");
@@ -266,22 +312,48 @@ export class StoreService {
     return episodeList.filter((ep) => ep.malId === malId);
   }
 
-  async setEpisode(episode: EpisodeStore): Promise<void> {
-    // e.g. downloading the episode again makes the missing file irrelevant
-    if (episode.state !== "prepared" && episode.missingState !== undefined) {
-      episode = { ...episode, missingState: undefined };
-    }
+  /**
+   * Changes the episode list. A change reads the whole list and writes it back,
+   * so they run one after another, otherwise they would undo each other.
+   * Nothing is written if `change` returns the same list.
+   */
+  private _changeEpisodes(
+    change: (episodes: EpisodeStore[]) => EpisodeStore[],
+  ): Promise<void> {
+    const result = this._episodeChange.then(async () => {
+      const episodeList = await this.getEpisodeList();
+      const nextList = change(episodeList);
+      if (nextList !== episodeList) {
+        await this._store.set(KEYS.EPISODE_LIST, nextList.map(normalize));
+      }
+    });
+    // a failed change must not stop the following ones
+    this._episodeChange = result.catch(() => undefined);
+    return result;
+  }
 
-    const episodeList = await this.getEpisodeList();
-    const episodeIndex = episodeList.findIndex(
-      (ep) => ep.malId === episode.malId && ep.episodeId === episode.episodeId,
-    );
-    if (episodeIndex < 0) {
-      await this._store.set(KEYS.EPISODE_LIST, [...episodeList, episode]);
-    } else {
-      episodeList[episodeIndex] = episode;
-      await this._store.set(KEYS.EPISODE_LIST, episodeList);
-    }
+  /**
+   * Replaces the stored episode. Prefer `updateEpisode` if it depends on what
+   * is stored, as that may have changed since it was read.
+   */
+  async setEpisode(episode: EpisodeStore): Promise<void> {
+    await this.updateEpisode(episode.malId, episode.episodeId, () => episode);
+  }
+
+  /** Updates one episode, which is `unset` if it is not stored yet. */
+  async updateEpisode(
+    malId: number,
+    episodeId: number,
+    update: (episode: EpisodeStore) => EpisodeStore,
+  ): Promise<void> {
+    await this._changeEpisodes((episodeList) => {
+      const index = episodeList.findIndex(
+        (ep) => ep.malId === malId && ep.episodeId === episodeId,
+      );
+      return index < 0
+        ? [...episodeList, update({ state: "unset", malId, episodeId })]
+        : episodeList.map((ep, i) => (i === index ? update(ep) : ep));
+    });
   }
 
   /**
@@ -291,11 +363,12 @@ export class StoreService {
   async updateEpisodes(
     update: (episode: EpisodeStore) => EpisodeStore,
   ): Promise<void> {
-    const episodeList = await this.getEpisodeList();
-    const nextList = episodeList.map(update);
-    if (nextList.some((episode, i) => episode !== episodeList[i])) {
-      await this._store.set(KEYS.EPISODE_LIST, nextList);
-    }
+    await this._changeEpisodes((episodeList) => {
+      const nextList = episodeList.map(update);
+      return nextList.some((episode, i) => episode !== episodeList[i])
+        ? nextList
+        : episodeList;
+    });
   }
 
   /**
@@ -304,35 +377,36 @@ export class StoreService {
    * Downloads are left alone. Returns how many anime were changed.
    */
   async setWatchedCounts(counts: Map<number, number>): Promise<number> {
-    const episodeList = await this.getEpisodeList();
     const changed = new Set<number>();
     const stored = new Map<number, Set<number>>();
 
-    const nextList = episodeList.map((episode) => {
-      const count = counts.get(episode.malId);
-      if (count === undefined) return episode;
+    // a single write, since every one persists the whole episode list
+    await this._changeEpisodes((episodeList) => {
+      const nextList = episodeList.map((episode) => {
+        const count = counts.get(episode.malId);
+        if (count === undefined) return episode;
 
-      const episodeIds = stored.get(episode.malId) ?? new Set<number>();
-      episodeIds.add(episode.episodeId);
-      stored.set(episode.malId, episodeIds);
+        const episodeIds = stored.get(episode.malId) ?? new Set<number>();
+        episodeIds.add(episode.episodeId);
+        stored.set(episode.malId, episodeIds);
 
-      const watched = episode.episodeId <= count;
-      if (watched !== !!episode.whenFinished) {
-        changed.add(episode.malId);
+        const watched = episode.episodeId <= count;
+        if (watched !== !!episode.whenFinished) {
+          changed.add(episode.malId);
+        }
+        return withWatched(episode, watched);
+      });
+
+      for (const [malId, count] of counts) {
+        for (let episodeId = 1; episodeId <= count; episodeId++) {
+          if (stored.get(malId)?.has(episodeId)) continue;
+          changed.add(malId);
+          nextList.push(withWatched({ state: "unset", malId, episodeId }, true));
+        }
       }
-      return withWatched(episode, watched);
+
+      return nextList;
     });
-
-    for (const [malId, count] of counts) {
-      for (let episodeId = 1; episodeId <= count; episodeId++) {
-        if (stored.get(malId)?.has(episodeId)) continue;
-        changed.add(malId);
-        nextList.push(withWatched({ state: "unset", malId, episodeId }, true));
-      }
-    }
-
-    // a single write, since every set persists the whole episode list
-    await this._store.set(KEYS.EPISODE_LIST, nextList);
     return changed.size;
   }
 
@@ -420,23 +494,23 @@ export class StoreService {
       );
     }
     let watched = 0;
-    const episodeList = (await this.getEpisodeList()).map((episode) => {
-      const isListed = toWatch.get(episode.malId)?.delete(episode.episodeId);
-      if (!isListed || episode.whenFinished) return episode;
-      watched++;
-      return withWatched(episode, true);
-    });
-    for (const [malId, episodeIds] of toWatch) {
-      for (const episodeId of episodeIds) {
+    await this._changeEpisodes((episodes) => {
+      const episodeList = episodes.map((episode) => {
+        const isListed = toWatch.get(episode.malId)?.delete(episode.episodeId);
+        if (!isListed || episode.whenFinished) return episode;
         watched++;
-        episodeList.push(
-          withWatched({ state: "unset", malId, episodeId }, true),
-        );
+        return withWatched(episode, true);
+      });
+      for (const [malId, episodeIds] of toWatch) {
+        for (const episodeId of episodeIds) {
+          watched++;
+          episodeList.push(
+            withWatched({ state: "unset", malId, episodeId }, true),
+          );
+        }
       }
-    }
-    if (watched > 0) {
-      await this._store.set(KEYS.EPISODE_LIST, episodeList);
-    }
+      return watched > 0 ? episodeList : episodes;
+    });
 
     return { added: added.length, watched };
   }

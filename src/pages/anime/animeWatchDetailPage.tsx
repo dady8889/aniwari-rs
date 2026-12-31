@@ -13,14 +13,17 @@ import {
   AnimeSettingStore,
   EpisodeState,
   EpisodeStore,
+  finishWatching,
 } from "@/services/storeService";
 import { useInjection } from "brandi-react";
 import { useCallback, useEffect, useState } from "react";
-import { cancelDownload, openAnime, removeTorrentData } from "@/lib/tauri";
+import { cancelDownload, removeTorrentData } from "@/lib/tauri";
 import { useTorrentStatus } from "@/hooks/useTorrentStatus";
+import { usePlayEpisode } from "@/hooks/usePlayEpisode";
 import { useToast } from "@/hooks/useToast";
 import { useUserStore } from "@/hooks/useUserStore";
 import { resolveEpisodeCount } from "@/lib/offline";
+import { canPlay } from "@/services/playEpisode";
 import { cancelTorrentDownload } from "@/services/torrentCancel";
 import { parseSearchString } from "@/lib/searchString";
 
@@ -40,6 +43,7 @@ const AnimeWatchDetailPage = () => {
   const navigate = animeDetailWatchRoute.useNavigate();
   const { torrentStatus } = useTorrentStatus();
   const { offlineMode } = useUserStore();
+  const play = usePlayEpisode(animeId);
   const [actualEpisodeList, setActualEpisodeList] = useState<Episode[]>([]);
   const [animeSetting, setAnimeSetting] = useState<AnimeSettingStore>({
     malId: animeId,
@@ -187,18 +191,8 @@ const AnimeWatchDetailPage = () => {
 
   const handleMarkWatched = useCallback(
     async (episodeId: number) => {
-      const episodeStore = (await storeService.getEpisode(
-        animeId,
-        episodeId,
-      )) ?? {
-        state: "unset" as EpisodeState,
-        malId: animeId,
-        episodeId,
-      };
-
-      episodeStore.state = "watched";
-      episodeStore.whenFinished = new Date();
-      await storeService.setEpisode(episodeStore);
+      await storeService.updateEpisode(animeId, episodeId, finishWatching);
+      const episodeStore = await storeService.getEpisode(animeId, episodeId);
 
       const actualEpisodeIndex = actualEpisodeList.findIndex(
         (ep) => ep.id === episodeId,
@@ -271,26 +265,8 @@ const AnimeWatchDetailPage = () => {
   );
 
   const handlePlayEpisode = useCallback(
-    async (animeId: number, episodeId: number) => {
-      const vaultPath = (await storeService.getUserStore())?.vaultPath;
-      const episodeStore = await storeService.getEpisode(animeId, episodeId);
-      const animeStore = await storeService.getAnime(animeId);
-
-      if (
-        !vaultPath ||
-        !animeStore ||
-        !episodeStore ||
-        !episodeStore.targetFile
-      ) {
-        throw new Error("Invalid arguments for anime open.");
-      }
-
-      await openAnime(
-        vaultPath,
-        animeId,
-        animeStore.title,
-        episodeStore.targetFile,
-      );
+    async (episodeId: number) => {
+      if (!(await play(episodeId))) return;
 
       await navigate({
         to: "/anime/$animeId/watch/$episodeId",
@@ -299,7 +275,7 @@ const AnimeWatchDetailPage = () => {
         },
       });
     },
-    [],
+    [play, navigate],
   );
 
   useEffect(() => {
@@ -434,8 +410,8 @@ const AnimeWatchDetailPage = () => {
                   )
                 }
                 onPlay={
-                  episode.episodeStore?.targetFile
-                    ? () => handlePlayEpisode(animeId, episode.id)
+                  canPlay(episode.episodeStore, torrentStatus, offlineMode)
+                    ? () => handlePlayEpisode(episode.id)
                     : undefined
                 }
                 onMarkWatched={() => handleMarkWatched(episode.id)}
