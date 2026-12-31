@@ -5,7 +5,7 @@ import {
   formatSeason,
   getAiredEpisodes,
 } from "@/lib/animeInfo";
-import { getAnimeTags } from "@/lib/animeTags";
+import { getAnimeTags, MAX_CARD_TAGS } from "@/lib/animeTags";
 import { cn } from "@/lib/utils";
 import type { AnimeInfo } from "@/services/anime/types";
 
@@ -68,7 +68,7 @@ export const AnimeCardDetails = ({
       `${progress.watched} watched`,
     formatEpisodes(info, progress?.total ?? info.episodes),
   ].filter(Boolean);
-  const tags = getAnimeTags(info);
+  const tags = getAnimeTags(info).slice(0, MAX_CARD_TAGS);
 
   return (
     <div

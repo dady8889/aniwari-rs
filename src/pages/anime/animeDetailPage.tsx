@@ -6,6 +6,7 @@ import { useGetAnime } from "@/hooks/useGetAnime";
 import { useGetEpisodes } from "@/hooks/useGetEpisodes";
 import { usePreferredTitle } from "@/hooks/usePreferredTitle";
 import { useScheduleTimeZone } from "@/hooks/useScheduleTimeZone";
+import { getAnimeTags, MAX_DETAIL_TAGS } from "@/lib/animeTags";
 import { getBroadcastDay } from "@/lib/broadcast";
 import { toWatchlistEntry } from "@/lib/utils";
 import { TOKENS } from "@/services/tokens";
@@ -237,7 +238,7 @@ const AnimeDetailPage = () => {
         </div>
 
         <div className="flex flex-col gap-5 ms-5">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {isFetching ? (
               <>
                 <Skeleton className="h-6 w-16" />
@@ -246,7 +247,9 @@ const AnimeDetailPage = () => {
               </>
             ) : (
               anime &&
-              anime.genres.map((genre) => <Badge key={genre}>{genre}</Badge>)
+              getAnimeTags(anime)
+                .slice(0, MAX_DETAIL_TAGS)
+                .map((tag) => <Badge key={tag}>{tag}</Badge>)
             )}
           </div>
 

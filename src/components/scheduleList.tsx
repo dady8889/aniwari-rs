@@ -5,7 +5,7 @@ import { useTvMode } from "@/contexts/tvModeContext";
 import { useCachedImage } from "@/hooks/useCachedImage";
 import { DAYS_OF_WEEK } from "@/hooks/useGetSchedule";
 import { useGridSize } from "@/hooks/useGridSize";
-import { getAnimeTags } from "@/lib/animeTags";
+import { getAnimeTags, MAX_CARD_TAGS } from "@/lib/animeTags";
 import { packIntoColumns } from "@/lib/masonry";
 import { cn, getTitle } from "@/lib/utils";
 import type { AnimeInfo } from "@/services/anime/types";
@@ -39,7 +39,7 @@ const AnimeRow = ({
   onAdd: (anime: AnimeInfo) => void;
 }) => {
   const { src } = useCachedImage(anime.imageUrl);
-  const tags = getAnimeTags(anime).join(" · ");
+  const tags = getAnimeTags(anime).slice(0, MAX_CARD_TAGS).join(" · ");
 
   return (
     <div className="group relative h-9 overflow-hidden rounded-md text-primary-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-1">
