@@ -20,6 +20,7 @@ export const useCachedImage = (url?: string) => {
     enabled: !!url && isLoaded,
     // the cache folder outlives the app, so the resolved path never goes stale
     staleTime: Infinity,
+    gcTime: Infinity,
   });
 
   if (isPending) {

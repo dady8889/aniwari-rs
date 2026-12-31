@@ -1,8 +1,8 @@
 import { CardContent } from "@/components/animeCard";
+import { CachedImage } from "@/components/cachedImage";
 import { DayHeading } from "@/components/dayHeading";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTvMode } from "@/contexts/tvModeContext";
-import { useCachedImage } from "@/hooks/useCachedImage";
 import { DAYS_OF_WEEK } from "@/hooks/useGetSchedule";
 import { useGridSize } from "@/hooks/useGridSize";
 import { getAnimeTags, MAX_CARD_TAGS } from "@/lib/animeTags";
@@ -11,7 +11,7 @@ import { cn, getTitle } from "@/lib/utils";
 import type { AnimeInfo } from "@/services/anime/types";
 import { Link } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
-import { RefObject, useMemo } from "react";
+import { useMemo, useRef } from "react";
 
 export interface ScheduleDay {
   day: string;
@@ -38,11 +38,10 @@ const AnimeRow = ({
   inWatchlist: boolean;
   onAdd: (anime: AnimeInfo) => void;
 }) => {
-  const { src } = useCachedImage(anime.imageUrl);
   const tags = getAnimeTags(anime).slice(0, MAX_CARD_TAGS).join(" · ");
 
   return (
-    <div className="group relative h-9 overflow-hidden rounded-md text-primary-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-1">
+    <div className="animate-appear group relative h-9 overflow-hidden rounded-md text-primary-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-1">
       <CardContent>
         <Link
           to="/anime/$animeId"
@@ -53,11 +52,11 @@ const AnimeRow = ({
             .join("\n")}
           className="absolute inset-0 flex items-center bg-primary focus-visible:outline-none"
         >
-          <img
+          <CachedImage
             alt=""
-            src={src}
+            url={anime.imageUrl}
             // faces tend to be in the upper part of a cover
-            className="absolute inset-0 h-full w-full object-cover object-[50%_25%] transition-transform duration-300 ease-out motion-safe:group-hover:scale-105 motion-safe:group-has-focus-visible:scale-105"
+            className="absolute inset-0 h-full w-full object-cover object-[50%_25%] motion-safe:group-hover:scale-105 motion-safe:group-has-focus-visible:scale-105"
           />
           <div
             className={cn(
@@ -118,7 +117,6 @@ export const ScheduleList = ({
   preferredTitleType,
   watchlistIds,
   onAdd,
-  scrollRef,
 }: {
   days: ScheduleDay[];
   /** The day to highlight, if any. */
@@ -129,15 +127,14 @@ export const ScheduleList = ({
   watchlistIds: ReadonlySet<number>;
   /** Adds an anime to the watchlist. */
   onAdd: (anime: AnimeInfo) => void;
-  /** The scroll area that the list is in, which gives it its width. */
-  scrollRef: RefObject<HTMLDivElement | null>;
 }) => {
   // The columns are as wide as the cards, so they scale in TV mode as well
   const { cardWidth, cardHeight } = useTvMode();
+  const listRef = useRef<HTMLDivElement>(null);
   const { columns: columnCount } = useGridSize(
     cardWidth + 20,
     cardHeight,
-    scrollRef,
+    listRef,
   );
 
   const columns = useMemo(
@@ -153,7 +150,7 @@ export const ScheduleList = ({
   );
 
   return (
-    <div className="flex gap-5">
+    <div ref={listRef} className="flex gap-5">
       {columns.map((column, index) => (
         <div key={index} className="flex min-w-0 flex-1 flex-col gap-5">
           {column.map(({ day, animeList }) => (

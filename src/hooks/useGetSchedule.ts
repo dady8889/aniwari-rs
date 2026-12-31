@@ -106,6 +106,9 @@ export const useGetSchedule = (
         return fetchAllPages((page) => animeService.getSchedule(page), delayMs);
       });
     },
+    // shown until fresh data arrives, instead of a loading state
+    placeholderData: () =>
+      cacheService.get<AnimeInfo[]>(["schedule", provider, "current"]),
     enabled: isCurrentSeason && isLoaded,
     staleTime: 5 * 60 * 1000,
   });
@@ -125,6 +128,14 @@ export const useGetSchedule = (
         );
       });
     },
+    placeholderData: () =>
+      cacheService.get<AnimeInfo[]>([
+        "schedule",
+        provider,
+        "season",
+        year,
+        season,
+      ]),
     enabled: !isCurrentSeason && isLoaded,
     staleTime: 5 * 60 * 1000,
   });

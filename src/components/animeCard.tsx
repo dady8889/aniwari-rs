@@ -12,9 +12,9 @@ import {
   AnimeCardProgress,
   type WatchProgress,
 } from "./animeCardInfo";
+import { CachedImage } from "./cachedImage";
 import { LiquidProgress } from "./liquidProgress";
 import { Skeleton } from "./ui/skeleton";
-import { useCachedImage } from "@/hooks/useCachedImage";
 import type { AnimeInfo } from "@/services/anime/types";
 
 export const DEFAULT_ANIME_CARD_HEIGHT = 335;
@@ -34,15 +34,19 @@ export const useCardSize = (): React.CSSProperties => {
  * Holds everything inside of a card, whose rounded corners clip it. The opacity
  * makes the browser draw the content as a whole before it is clipped. Otherwise
  * every layer gets its own smoothed edge, and the dark cover shows as a thin
- * line around the light buttons in the corners.
+ * line around the light buttons in the corners. It is dark until the cover loads.
  */
 export const CardContent = ({ children }: { children: ReactNode }) => (
-  <div className="absolute inset-0 opacity-[0.999]">{children}</div>
+  <div className="absolute inset-0 bg-primary opacity-[0.999]">{children}</div>
 );
+
+/** Lets a card pop in when it is first shown. */
+export const cardEntryClassName =
+  "animate-pop-in motion-reduce:animate-appear";
 
 /** The cover, which comes a bit closer while the card is hovered or focused. */
 export const cardImageClassName =
-  "z-0 h-full w-full object-cover bg-primary transition-transform duration-300 ease-out motion-safe:group-hover:scale-105 motion-safe:group-focus-visible:scale-105 motion-safe:group-focus-within:scale-105";
+  "z-0 h-full w-full object-cover motion-safe:group-hover:scale-105 motion-safe:group-focus-visible:scale-105 motion-safe:group-focus-within:scale-105";
 
 /** Darkens the cover of a hovered or focused card to show more on top of it. */
 export const cardOverlayClassName =
@@ -95,7 +99,6 @@ export const AnimeCard = memo(function AnimeCard({
 }) {
   const cardSize = useCardSize();
   const storeService = useInjection(TOKENS.storeService);
-  const { src: imageSrc } = useCachedImage(imageUrl);
   const handleDelete = useCallback(async () => {
     if (!malId) {
       return;
@@ -115,6 +118,7 @@ export const AnimeCard = memo(function AnimeCard({
 
   const cardClassName = cn(
     className,
+    cardEntryClassName,
     "text-primary-foreground relative overflow-hidden rounded-xl group",
   );
   const wrapper = (body: JSX.Element) => (
@@ -155,7 +159,7 @@ export const AnimeCard = memo(function AnimeCard({
 
   return wrapper(
     <>
-      <img className={cardImageClassName} src={imageSrc} />
+      <CachedImage className={cardImageClassName} url={imageUrl} />
       {inWatchlist && (
         <div className="absolute inset-0 bg-green-700/50">
           <span className="sr-only">In your watchlist</span>

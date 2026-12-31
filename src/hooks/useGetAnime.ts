@@ -21,6 +21,9 @@ export const useGetAnime = (id: number) => {
       }
       return cacheService.fetch(key, () => animeService.getAnimeById(id));
     },
+    // shown until fresh data arrives, so that known anime need no loading state
+    placeholderData: () =>
+      cacheService.get<AnimeInfo>(["anime", provider, id]),
     enabled: id > 0 && isLoaded,
   });
 

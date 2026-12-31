@@ -115,7 +115,7 @@ const DownloadsPage = () => {
           </EmptyHeader>
         </Empty>
       ) : (
-        <div className="flex flex-col p-2 pr-5 overflow-hidden flex-1">
+        <div className="animate-appear flex flex-col p-2 pr-5 overflow-hidden flex-1">
           <FloatingNav>
             <PauseNavButton
               paused={isAllPaused}

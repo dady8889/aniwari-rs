@@ -79,6 +79,7 @@ const WatchlistPage = () => {
   const { userStore, isLoaded, offlineMode } = useUserStore();
   const { torrentStatus } = useTorrentStatus();
   const [animeList, setAnimeList] = useState<AnimeListStore[]>([]);
+  const [isListLoaded, setIsListLoaded] = useState(false);
   const [allEpisodes, setAllEpisodes] = useState<EpisodeStore[]>([]);
   const [settingsList, setSettingsList] = useState<AnimeSettingStore[]>([]);
   // The sorting and the filter live in the URL, so they survive navigating back to
@@ -99,6 +100,7 @@ const WatchlistPage = () => {
       setAnimeList(list);
       setSettingsList(settings);
       setAllEpisodes(episodes);
+      setIsListLoaded(true);
     });
   }, [storeService]);
 
@@ -123,17 +125,6 @@ const WatchlistPage = () => {
         cacheService.get<AnimeInfo>(["anime", provider, a.malId]),
       enabled: isLoaded,
       staleTime: 5 * 60 * 1000,
-    })),
-  });
-
-  const watchedCountQueries = useQueries({
-    queries: animeList.map((a) => ({
-      queryKey: ["watchedCount", a.malId],
-      queryFn: async () => {
-        const episodes = await storeService.getAnimeEpisodes(a.malId);
-        return episodes.filter((ep) => !!ep.whenFinished).length;
-      },
-      enabled: a.malId > 0,
     })),
   });
 
@@ -163,11 +154,13 @@ const WatchlistPage = () => {
 
   const watchedCountMap = useMemo(() => {
     const map = new Map<number, number>();
-    animeList.forEach((anime, index) => {
-      map.set(anime.malId, watchedCountQueries[index]?.data ?? 0);
-    });
+    for (const episode of allEpisodes) {
+      if (episode.whenFinished) {
+        map.set(episode.malId, (map.get(episode.malId) ?? 0) + 1);
+      }
+    }
     return map;
-  }, [watchedCountQueries, animeList]);
+  }, [allEpisodes]);
 
   const animeProgressMap = useMemo(() => {
     const map = new Map<number, number>();
@@ -310,6 +303,12 @@ const WatchlistPage = () => {
     [navigate],
   );
 
+  // The list is read within a few frames, the page would only blink if it said
+  // that the watchlist is empty in the meantime
+  if (!isListLoaded) {
+    return null;
+  }
+
   return (
     <>
       {animeList.length === 0 ? (
@@ -395,6 +394,7 @@ const WatchlistPage = () => {
             itemWidth={cardWidth}
             overscan={2}
             restoreScroll
+            getItemKey={(itemIndex) => shownAnimeList.at(itemIndex)?.malId}
             component={(_isLoader, itemIndex) => {
               const anime = shownAnimeList.at(itemIndex);
               if (!anime) {

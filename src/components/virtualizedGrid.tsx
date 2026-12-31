@@ -3,8 +3,93 @@ import { useGridSize } from "@/hooks/useGridSize";
 import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { getGridRowCount } from "@/lib/gridRows";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { PopInOrder } from "./popInOrder";
 import { ScrollArea, ScrollBar } from "./ui/scroll-area";
+
+/** How long after opening the page its rows still pop in one after another. */
+const ENTRY_MS = 300;
+
+/** Holds one item, and keeps the way it appears for as long as it is there. */
+const GridSlot = ({
+  order,
+  followOrder,
+  isMoved,
+  children,
+}: {
+  order: number;
+  /** Whether the order may still change, e.g. as the scroll is restored. */
+  followOrder: boolean;
+  /** Whether the item was already on the page, so it must not pop in again. */
+  isMoved: boolean;
+  children: React.ReactNode;
+}) => {
+  const [keptOrder, setKeptOrder] = useState(order);
+  const [animate, setAnimate] = useState(!isMoved);
+
+  if (followOrder && order !== keptOrder) {
+    setKeptOrder(order);
+  }
+
+  return (
+    <PopInOrder
+      order={keptOrder}
+      animate={animate}
+      onDone={() => setAnimate(false)}
+    >
+      {children}
+    </PopInOrder>
+  );
+};
+
+/** One row of the grid, whose items pop in from left to right. */
+const GridRow = ({
+  rowsBefore,
+  isEntering,
+  columns,
+  style,
+  renderSlot,
+}: {
+  /** Number of visible rows above this one. */
+  rowsBefore: number;
+  /** Whether the page has just been opened. */
+  isEntering: boolean;
+  columns: number;
+  style: React.CSSProperties;
+  renderSlot: (columnIndex: number) => {
+    key: string;
+    isMoved: boolean;
+    content: React.ReactNode;
+  };
+}) => {
+  const isMountedRef = useRef(false);
+  useEffect(() => {
+    isMountedRef.current = true;
+  }, []);
+
+  // A row that is scrolled in doesn't wait for the ones above it, but new items
+  // in rows that are already there come one after another
+  const firstOrder =
+    isEntering || isMountedRef.current ? rowsBefore * columns : 0;
+
+  return (
+    <div className="flex justify-center" style={style}>
+      {Array.from({ length: columns }).map((_, columnIndex) => {
+        const { key, isMoved, content } = renderSlot(columnIndex);
+        return (
+          <GridSlot
+            key={key}
+            order={firstOrder + columnIndex}
+            followOrder={isEntering}
+            isMoved={isMoved}
+          >
+            {content}
+          </GridSlot>
+        );
+      })}
+    </div>
+  );
+};
 
 /**
  * VirtualizedGrid component to render a grid of items with virtualized rows.
@@ -20,6 +105,7 @@ import { ScrollArea, ScrollBar } from "./ui/scroll-area";
  * @param {number} [loadedCount] - Number of items whose data is loaded, if it differs from itemCount.
  * @param {boolean} [restoreScroll] - Return to the last scroll position when the user navigates back to the page.
  * @param {function} [loader] - Optional function to load more items when the user scrolls past the loaded ones.
+ * @param {function} [getItemKey] - Identifies an item. Needed when items can change their index, so they don't pop in again when they move.
  * @param {function} [component] - Optional function to render each slot. Receives a boolean indicating if it's a loader and the item index.
  *   Slots past the last item are rendered as well, to keep the last row aligned.
  *
@@ -35,6 +121,7 @@ export const VirtualizedGrid = ({
   loadedCount = itemCount,
   restoreScroll = false,
   loader,
+  getItemKey = (itemIndex) => itemIndex,
   component,
 }: {
   itemHeight: number;
@@ -46,12 +133,14 @@ export const VirtualizedGrid = ({
   loadedCount?: number;
   restoreScroll?: boolean;
   loader?: () => void;
+  getItemKey?: (itemIndex: number) => React.Key | undefined;
   component?: (isLoader: boolean, itemIndex: number) => React.ReactNode;
 }): JSX.Element => {
   const padding = gap ?? 20;
   const widthWithPadding = itemWidth + padding;
   const heightWithPadding = itemHeight + padding;
 
+  const [openedAt] = useState(() => performance.now());
   const scrollViewPortRef = useRef<HTMLDivElement>(null);
   const { columns, visibleRows } = useGridSize(
     widthWithPadding,
@@ -93,6 +182,33 @@ export const VirtualizedGrid = ({
     loader?.();
   }, [loader, rowVirtualizer.getVirtualItems(), columns, loadedCount]);
 
+  const isEntering = performance.now() - openedAt < ENTRY_MS;
+  const firstVisibleRow = Math.floor(
+    (rowVirtualizer.scrollOffset ?? 0) / heightWithPadding,
+  );
+
+  // The items on the page before this render
+  const shownKeysRef = useRef<ReadonlySet<string>>(new Set());
+  const renderedKeys = new Set<string>();
+  useEffect(() => {
+    shownKeysRef.current = renderedKeys;
+  });
+
+  const renderSlot = (itemIndex: number) => {
+    const isItem = itemIndex < itemCount;
+    const key = isItem
+      ? `item-${getItemKey(itemIndex) ?? itemIndex}`
+      : `slot-${itemIndex}`;
+    const isMoved = isItem && shownKeysRef.current.has(key);
+    if (isItem) renderedKeys.add(key);
+
+    return {
+      key,
+      isMoved,
+      content: component?.(showLoaders && !isItem, itemIndex),
+    };
+  };
+
   return (
     <ScrollArea ref={scrollViewPortRef} gutter className="grow">
       <div
@@ -104,9 +220,11 @@ export const VirtualizedGrid = ({
       >
         {rowVirtualizer.getVirtualItems().map((virtualRow) => {
           return (
-            <div
+            <GridRow
               key={virtualRow.index}
-              className="flex justify-center"
+              rowsBefore={Math.max(0, virtualRow.index - firstVisibleRow)}
+              isEntering={isEntering}
+              columns={columns}
               style={{
                 position: "absolute",
                 top: 0,
@@ -116,19 +234,10 @@ export const VirtualizedGrid = ({
                 transform: `translateY(${virtualRow.start}px)`,
                 gap: `${padding}px`,
               }}
-            >
-              {Array.from({ length: columns }).map((_, colIndex) => {
-                const itemIndex = virtualRow.index * columns + colIndex;
-                return (
-                  <React.Fragment key={itemIndex}>
-                    {component?.(
-                      showLoaders && itemIndex >= itemCount,
-                      itemIndex,
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </div>
+              renderSlot={(columnIndex) =>
+                renderSlot(virtualRow.index * columns + columnIndex)
+              }
+            />
           );
         })}
       </div>

@@ -30,6 +30,8 @@ export interface UserStore {
   tvModeScale?: number;
   preferredTitleType?: string;
   fullscreenOnTvMode?: boolean;
+  /** Turns off all animations and transitions of the app. */
+  reduceAnimations?: boolean;
   /** How the Schedule page shows the week; a grid of cards by default. */
   scheduleView?: ScheduleView;
   /** The time zone of broadcast days; the local one by default. */

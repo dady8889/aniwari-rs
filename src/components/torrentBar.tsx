@@ -27,12 +27,16 @@ export const TorrentBar = ({
   }, [torrent, onChosen]);
 
   return (
-    <div className="flex w-full px-2 items-center hover:bg-secondary-foreground/15 rounded-sm">
+    <div className="animate-appear flex w-full px-2 items-center hover:bg-secondary-foreground/15 rounded-sm">
       <div
         ref={containerRef}
         className="flex-1 overflow-hidden whitespace-nowrap me-3"
       >
-        <span className={isOverflowing ? "hover:marquee" : ""}>
+        <span
+          // readable even when the marquee is turned off
+          title={isOverflowing ? torrent.title : undefined}
+          className={isOverflowing ? "hover:marquee" : ""}
+        >
           {torrent.title}
         </span>
       </div>

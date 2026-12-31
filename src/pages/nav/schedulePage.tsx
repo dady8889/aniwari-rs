@@ -1,6 +1,7 @@
 import { AnimeCard } from "@/components/animeCard";
 import { DayHeading } from "@/components/dayHeading";
 import { ErrorEmpty } from "@/components/errorEmpty";
+import { PopInOrder } from "@/components/popInOrder";
 import { ScheduleList } from "@/components/scheduleList";
 import { ScrollChevrons } from "@/components/scrollChevrons";
 import { TagFilter } from "@/components/tagFilter";
@@ -46,6 +47,9 @@ const SEASON_ORDER: Season[] = ["winter", "spring", "summer", "fall"];
 
 const NO_TAGS: string[] = [];
 
+/** By how many cards each day starts to pop in after the previous one. */
+const DAY_ENTRY_OFFSET = 3;
+
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const DayRow = ({
@@ -57,6 +61,7 @@ const DayRow = ({
   preferredTitleType,
   watchlistIds,
   onAdd,
+  rowIndex,
 }: {
   day: string;
   isToday: boolean;
@@ -66,6 +71,8 @@ const DayRow = ({
   preferredTitleType?: string;
   watchlistIds: ReadonlySet<number>;
   onAdd: (anime: AnimeInfo) => void;
+  /** Position of the day on the page. */
+  rowIndex: number;
 }) => {
   const dragRef = useDragScroll();
   useScrollRestoration(dragRef, day, !isLoading);
@@ -78,17 +85,21 @@ const DayRow = ({
           <div className="flex gap-5 pb-3">
             {isLoading
               ? Array.from({ length: 6 }).map((_, i) => <AnimeCard key={i} />)
-              : animeList.map((anime) => (
-                  <AnimeCard
+              : animeList.map((anime, index) => (
+                  <PopInOrder
                     key={anime.malId}
-                    title={getTitle(anime, { type: preferredTitleType })}
-                    imageUrl={anime.imageUrl}
-                    malId={anime.malId}
-                    info={anime}
-                    hideDay
-                    inWatchlist={watchlistIds.has(anime.malId)}
-                    onAdd={onAdd}
-                  />
+                    order={rowIndex * DAY_ENTRY_OFFSET + index}
+                  >
+                    <AnimeCard
+                      title={getTitle(anime, { type: preferredTitleType })}
+                      imageUrl={anime.imageUrl}
+                      malId={anime.malId}
+                      info={anime}
+                      hideDay
+                      inWatchlist={watchlistIds.has(anime.malId)}
+                      onAdd={onAdd}
+                    />
+                  </PopInOrder>
                 ))}
             {isFetchingMore &&
               Array.from({ length: 3 }).map((_, i) => <AnimeCard key={i} />)}
@@ -361,13 +372,13 @@ const SchedulePage = () => {
             preferredTitleType={userStore?.preferredTitleType}
             watchlistIds={watchlistIds}
             onAdd={handleAdd}
-            scrollRef={scrollRef}
           />
         ) : (
           <div className="space-y-6">
-            {shownDays.map(({ day, animeList }) => (
+            {shownDays.map(({ day, animeList }, index) => (
               <DayRow
                 key={day}
+                rowIndex={index}
                 day={day}
                 isToday={day === today}
                 animeList={animeList}

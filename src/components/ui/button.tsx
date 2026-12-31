@@ -19,7 +19,9 @@ const buttonVariants = cva(
           "cursor-pointer bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
-        nav: "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 [&.active]:bg-secondary [&.active]:text-secondary-foreground [&.active]:shadow-xs [&.active]:hover:bg-secondary/80"
+        // No transition: the background and the text swap their colors, so the
+        // label would vanish halfway, for as long as the opened page renders
+        nav: "transition-none bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 [&.active]:bg-secondary [&.active]:text-secondary-foreground [&.active]:shadow-xs [&.active]:hover:bg-secondary/80"
       },
       size: {
         default: "h-9 px-4 py-2",

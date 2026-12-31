@@ -5,11 +5,11 @@ import { useCallback, useMemo, useState } from "react";
 import { useUserStore } from "@/hooks/useUserStore";
 import { dedupeByMalId } from "@/lib/utils";
 
-export const useSearchAnime = () => {
+export const useSearchAnime = (initialName = "") => {
   const animeService = useInjection(TOKENS.animeService);
   const { userStore, isLoaded, offlineMode } = useUserStore();
   const provider = userStore?.apiProvider ?? "jikan";
-  const [searchName, setSearchName] = useState("");
+  const [searchName, setSearchName] = useState(initialName);
 
   const {
     data,

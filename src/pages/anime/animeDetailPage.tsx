@@ -17,6 +17,7 @@ import { OpenFolderNavButton } from "@/components/nav/openFolderNavButton";
 import { ReturnNavButton } from "@/components/nav/returnNavButton";
 import { FloatingNav } from "@/components/nav/floatingNav";
 import { useCardSize } from "@/components/animeCard";
+import { CachedImage } from "@/components/cachedImage";
 import { RemoveNavButton } from "@/components/nav/removeNavButton";
 import { AddNavButton } from "@/components/nav/addNavButton";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
@@ -26,7 +27,6 @@ import { animeDetailRoute } from "@/routes/anime";
 import { useAnimeStore } from "@/hooks/useAnimeStore";
 import { useWatchedCount } from "@/hooks/useWatchedCount";
 import { OfflineError } from "@/lib/offline";
-import { useCachedImage } from "@/hooks/useCachedImage";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -151,8 +151,9 @@ const AnimeDetailPage = () => {
   const { animeId } = animeDetailRoute.useParams();
   const { anime, error, isFetching, offlineCacheMiss, retry } =
     useGetAnime(animeId);
-  const { src: imageSrc } = useCachedImage(anime?.imageUrl);
-  const { animeStore } = useAnimeStore(animeId);
+  // cached data is shown while it is being refreshed
+  const isLoading = isFetching && !anime;
+  const { animeStore, isLoaded: isStoreLoaded } = useAnimeStore(animeId);
   const { watchedCount } = useWatchedCount(animeId);
   const { preferredTitle } = usePreferredTitle(anime);
   const timeZone = useScheduleTimeZone();
@@ -168,14 +169,16 @@ const AnimeDetailPage = () => {
     () => buildEpisodeRows(anime, episodes),
     [anime, episodes],
   );
-  const [alreadyAdded, setAlreadyAdded] = useState(false);
+  // set once the user adds or removes the anime here
+  const [addedByUser, setAddedByUser] = useState<boolean>();
+  const alreadyAdded = addedByUser ?? !!animeStore;
 
   const handleAddToList = useCallback(async () => {
     if (!anime) {
       return;
     }
     await storeService.addAnimeToList(toWatchlistEntry(anime));
-    setAlreadyAdded(true);
+    setAddedByUser(true);
   }, [anime]);
 
   const handleRemoveFromList = useCallback(async () => {
@@ -183,12 +186,8 @@ const AnimeDetailPage = () => {
       return;
     }
     await storeService.removeAnimeFromList(anime.malId);
-    setAlreadyAdded(false);
+    setAddedByUser(false);
   }, [anime]);
-
-  useEffect(() => {
-    setAlreadyAdded(!!animeStore);
-  }, [animeStore]);
 
   useEffect(() => {
     // a failed page is only requested again by the user, otherwise it would be
@@ -211,26 +210,32 @@ const AnimeDetailPage = () => {
     />
   ) : (
     <ScrollArea className="pl-26 overflow-hidden">
-      <FloatingNav>
-        <ReturnNavButton />
-        {alreadyAdded ? (
-          <RemoveNavButton onClick={handleRemoveFromList} />
-        ) : (
-          <AddNavButton onClick={handleAddToList} />
-        )}
-        {alreadyAdded && <OpenFolderNavButton animeId={animeId} />}
-        <LinkNavButton link={anime?.url ?? ""} />
-      </FloatingNav>
+      {/* The buttons depend on whether the anime is in the watchlist */}
+      {isStoreLoaded && (
+        <FloatingNav>
+          <ReturnNavButton />
+          {alreadyAdded ? (
+            <RemoveNavButton onClick={handleRemoveFromList} />
+          ) : (
+            <AddNavButton onClick={handleAddToList} />
+          )}
+          {alreadyAdded && <OpenFolderNavButton animeId={animeId} />}
+          <LinkNavButton link={anime?.url ?? ""} />
+        </FloatingNav>
+      )}
 
       {/* Spacer */}
       <div className="h-[20vh]" />
 
       <div className="grid grid-flow-row grid-cols-[minmax(auto,600px)_auto] gap-5 mr-5 self-center justify-self-center">
         <div className="col-span-2">
-          {isFetching || preferredTitle === undefined ? (
+          {isLoading ? (
             <Skeleton className="w-3/4 h-10 m-5" />
+          ) : preferredTitle === undefined ? (
+            // keeps the place of the title until the preference is read
+            <p className="text-3xl align-baseline m-5">&nbsp;</p>
           ) : (
-            <p className="text-shadow-sm shadow-secondary text-3xl align-baseline m-5">
+            <p className="animate-appear text-shadow-sm shadow-secondary text-3xl align-baseline m-5">
               {preferredTitle}
             </p>
           )}
@@ -239,7 +244,7 @@ const AnimeDetailPage = () => {
 
         <div className="flex flex-col gap-5 ms-5">
           <div className="flex flex-wrap gap-2">
-            {isFetching ? (
+            {isLoading ? (
               <>
                 <Skeleton className="h-6 w-16" />
                 <Skeleton className="h-6 w-16" />
@@ -249,11 +254,15 @@ const AnimeDetailPage = () => {
               anime &&
               getAnimeTags(anime)
                 .slice(0, MAX_DETAIL_TAGS)
-                .map((tag) => <Badge key={tag}>{tag}</Badge>)
+                .map((tag) => (
+                  <Badge key={tag} className="animate-appear">
+                    {tag}
+                  </Badge>
+                ))
             )}
           </div>
 
-          {isFetching ? (
+          {isLoading ? (
             <div className="grid grid-flow-row grid-cols-[auto_1fr] gap-x-5 gap-y-1">
               <Skeleton className="h-5 w-24" />
               <Skeleton className="h-5 w-16" />
@@ -264,7 +273,7 @@ const AnimeDetailPage = () => {
             </div>
           ) : (
             anime && (
-              <div className="grid grid-flow-row grid-cols-[auto_1fr] gap-x-5 gap-y-1 text-sm">
+              <div className="animate-appear grid grid-flow-row grid-cols-[auto_1fr] gap-x-5 gap-y-1 text-sm">
                 <p className="text-muted-foreground">Episodes</p>
                 <p>
                   {watchedCount} watched /{" "}
@@ -284,13 +293,13 @@ const AnimeDetailPage = () => {
             )
           )}
 
-          {isFetching ? (
+          {isLoading ? (
             <>
               <Skeleton className="h-75 w-full" />
               <Skeleton className="h-32 w-1/2" />
             </>
           ) : (
-            <>
+            <div className="animate-appear flex flex-col gap-5">
               <p className="text-ellipsis text-balance">
                 {anime && anime.synopsis}
               </p>
@@ -304,16 +313,20 @@ const AnimeDetailPage = () => {
                     </React.Fragment>
                   ))}
               </div>
-            </>
+            </div>
           )}
         </div>
 
         <div className="flex">
-          {isFetching ? (
+          {isLoading ? (
             <Skeleton style={cardSize} />
           ) : (
             anime && (
-              <img className="rounded-xl" style={cardSize} src={imageSrc} />
+              <CachedImage
+                className="rounded-xl"
+                style={cardSize}
+                url={anime.imageUrl}
+              />
             )
           )}
         </div>
@@ -347,7 +360,7 @@ const AnimeDetailPage = () => {
             </p>
           ) : (
             <>
-              <div className="grid grid-cols-[auto_1fr_auto] gap-x-5 gap-y-1 text-sm mb-10">
+              <div className="animate-appear grid grid-cols-[auto_1fr_auto] gap-x-5 gap-y-1 text-sm mb-10">
                 <p className="text-muted-foreground font-medium">#</p>
                 <p className="text-muted-foreground font-medium">Title</p>
                 <p className="text-muted-foreground font-medium text-right">

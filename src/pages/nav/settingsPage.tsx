@@ -360,8 +360,13 @@ const SettingsPage = () => {
     }
   }, [malService, storeService, queryClient, toast]);
 
+  // Otherwise the controls would show the defaults first
+  if (!userStore) {
+    return null;
+  }
+
   return (
-    <div className="flex flex-col flex-1 overflow-hidden">
+    <div className="animate-appear flex flex-col flex-1 overflow-hidden">
       <ScrollArea className="flex-1 [&>[data-radix-scroll-area-viewport]>div]:block!">
         <div className="@container mx-auto flex max-w-3xl flex-col gap-8 p-5">
           <SettingsSection title="Storage">
@@ -733,6 +738,20 @@ const SettingsPage = () => {
                   <SelectItem value="jst">Japan (JST)</SelectItem>
                 </SelectContent>
               </Select>
+            </SettingsRow>
+            <SettingsRow
+              title="Reduce animations"
+              htmlFor="reduce-animations"
+              compact
+              description="Turns off all animations in the app, so everything appears and changes instantly."
+            >
+              <Switch
+                id="reduce-animations"
+                checked={userStore?.reduceAnimations ?? false}
+                onCheckedChange={(checked) =>
+                  setSetting((u) => (u.reduceAnimations = checked))
+                }
+              />
             </SettingsRow>
             <SettingsRow
               title="TV Mode scale"

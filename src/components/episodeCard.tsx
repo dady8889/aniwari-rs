@@ -1,16 +1,17 @@
 import { cn } from "@/lib/utils";
 import {
   CardContent,
+  cardEntryClassName,
   cardImageClassName,
   cardOverlayClassName,
   useCardSize,
 } from "./animeCard";
+import { CachedImage } from "./cachedImage";
 import { LiquidProgress } from "./liquidProgress";
 import { Skeleton } from "./ui/skeleton";
 import { Link } from "@tanstack/react-router";
 import { Check, Download, Play, Settings, Trash2, X } from "lucide-react";
 import { EpisodeState } from "@/services/storeService";
-import { useCachedImage } from "@/hooks/useCachedImage";
 
 export const EpisodeCard = ({
   malId,
@@ -46,7 +47,6 @@ export const EpisodeCard = ({
   onMarkWatched?: () => void;
 }) => {
   const cardSize = useCardSize();
-  const { src: imageSrc } = useCachedImage(imageUrl);
 
   if (!episode) {
     return (
@@ -65,12 +65,13 @@ export const EpisodeCard = ({
     <div
       className={cn(
         className,
+        cardEntryClassName,
         "text-primary-foreground relative overflow-hidden rounded-xl group",
       )}
       style={cardSize}
     >
       <CardContent>
-        <img className={cardImageClassName} src={imageSrc} />
+        <CachedImage className={cardImageClassName} url={imageUrl} />
         <div
           className={cn(
             tintClass,
@@ -174,7 +175,7 @@ export const EpisodeCard = ({
           EP {episode}
         </p>
         {title ? (
-          <p className="absolute text-shadow-sm shadow-primary text-xl text-center z-0 bottom-0 left-0 right-0 p-5">
+          <p className="animate-appear absolute text-shadow-sm shadow-primary text-xl text-center z-0 bottom-0 left-0 right-0 p-5">
             {title}
           </p>
         ) : (

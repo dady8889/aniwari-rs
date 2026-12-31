@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useLayoutEffect, useState } from "react";
 
 // Hook to dynamically calculate how many columns and rows fit into the container
 export const useGridSize = (
@@ -9,7 +9,10 @@ export const useGridSize = (
   const [columns, setColumns] = useState(3);
   const [visibleRows, setVisibleRows] = useState(0);
 
-  useEffect(() => {
+  // Layout effect, so the grid is never painted with a wrong number of columns.
+  // The referenced element can't be a parent of the component using this, as its
+  // ref would not be set yet.
+  useLayoutEffect(() => {
     const refNode = sizeReference.current;
     const updateSize = () => {
       let width = window.innerWidth;

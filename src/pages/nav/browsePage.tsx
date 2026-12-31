@@ -1,5 +1,5 @@
 import { Input } from "@/components/ui/input";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback } from "react";
 import { AnimeCard } from "@/components/animeCard";
 import { useTvMode } from "@/contexts/tvModeContext";
 import { useDebouncedCallback } from "use-debounce";
@@ -21,7 +21,6 @@ import { browseRoute } from "@/routes/nav";
 
 const BrowsePage = () => {
   const { cardHeight, cardWidth } = useTvMode();
-  const searchInputFieldRef = useRef<HTMLInputElement>(null);
   const navigate = browseRoute.useNavigate();
   const searchParams = browseRoute.useSearch();
   const {
@@ -34,7 +33,8 @@ const BrowsePage = () => {
     retry,
     reset,
     offlineMode,
-  } = useSearchAnime();
+    // the search is still in the URL when the user navigates back
+  } = useSearchAnime(searchParams.searchText);
   const searchDebounced = useDebouncedCallback(search, 500);
   const { userStore } = useUserStore();
   const { watchlistIds, addToWatchlist } = useWatchlist();
@@ -52,20 +52,6 @@ const BrowsePage = () => {
     } else {
       reset();
     }
-  }, []);
-
-  const handleInit = useCallback(() => {
-    if (searchParams.searchText) {
-      if (searchInputFieldRef.current) {
-        searchInputFieldRef.current.value = searchParams.searchText;
-      }
-      search(searchParams.searchText);
-    }
-  }, [searchParams]);
-
-  // UseEffect to update search text when user navigates back
-  useEffect(() => {
-    void handleInit();
   }, []);
 
   return offlineMode ? (
@@ -86,7 +72,7 @@ const BrowsePage = () => {
   ) : (
     <div className="flex flex-col grow p-5 overflow-hidden">
       <Input
-        ref={searchInputFieldRef}
+        defaultValue={searchParams.searchText}
         className="mb-5"
         placeholder="Search anime..."
         onChange={async (e) => handleSearchTextChange(e.target.value)}
@@ -98,6 +84,7 @@ const BrowsePage = () => {
         itemCount={animeList.length}
         overscan={2}
         restoreScroll
+        getItemKey={(itemIndex) => animeList.at(itemIndex)?.malId}
         showLoaders={isFetching || searchDebounced.isPending() || hasNextPage}
         loader={() => {
           if (hasNextPage && !isFetching) {

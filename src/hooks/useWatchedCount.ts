@@ -12,6 +12,8 @@ export const useWatchedCount = (malId: number) => {
       return episodes.filter((ep) => !!ep.whenFinished).length;
     },
     enabled: malId > 0,
+    // other pages mark episodes as watched, so it is read whenever a page opens
+    staleTime: 0,
   });
 
   return { watchedCount: watchedCount ?? 0 };

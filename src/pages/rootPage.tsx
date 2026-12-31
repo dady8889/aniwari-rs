@@ -4,6 +4,7 @@ import { TvModeProvider } from "@/contexts/tvModeContext";
 import { useUpdateNotification } from "@/hooks/useAppUpdate";
 import { useDownloadNotifications } from "@/hooks/useDownloadNotifications";
 import { useEpisodeFileCheck } from "@/hooks/useEpisodeFileCheck";
+import { useReduceAnimations } from "@/hooks/useReduceAnimations";
 import { Outlet } from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 
@@ -11,6 +12,7 @@ const RootPage = () => {
   useDownloadNotifications();
   useEpisodeFileCheck();
   useUpdateNotification();
+  useReduceAnimations();
 
   return (
     <TvModeProvider>

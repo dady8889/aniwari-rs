@@ -43,6 +43,7 @@ const AnimeSettingsPage = () => {
     malId: animeId,
     mappingType: "single",
   });
+  const [isLoaded, setIsLoaded] = useState(false);
   const [isCleaning, setIsCleaning] = useState(false);
 
   const handleCleanupFiles = useCallback(async () => {
@@ -103,11 +104,17 @@ const AnimeSettingsPage = () => {
       if (x) {
         setAnimeSetting(x);
       }
+      setIsLoaded(true);
     });
   }, [storeService]);
 
+  // Otherwise the controls would show the defaults first
+  if (!isLoaded) {
+    return null;
+  }
+
   return (
-    <div>
+    <div className="animate-appear">
       <FloatingNav>
         <ReturnNavButton />
       </FloatingNav>

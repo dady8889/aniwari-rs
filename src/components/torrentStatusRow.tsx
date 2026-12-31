@@ -121,7 +121,11 @@ export const TorrentStatusRow = ({
           ref={containerRef}
           className="flex-1 overflow-hidden whitespace-nowrap"
         >
-          <span className={isOverflowing ? "hover:marquee" : ""}>{title}</span>
+          <span
+            // readable even when the marquee is turned off
+            title={isOverflowing ? title : undefined}
+            className={isOverflowing ? "hover:marquee" : ""}
+          >{title}</span>
         </div>
         <div className="flex items-center text-center">
           <p className="min-w-15">
