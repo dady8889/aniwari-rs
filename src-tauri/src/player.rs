@@ -15,6 +15,7 @@ mod windows;
 #[derive(Debug, PartialEq)]
 enum Player {
     /// The path of a program.
+    #[cfg(windows)]
     Program(String),
     /// An app from the Microsoft Store, by its application user model ID.
     #[cfg(windows)]
@@ -23,18 +24,18 @@ enum Player {
     Unknown,
 }
 
-/// Plays the stream of the `video` in the player with the given path, or else in
-/// the one that opens such files by default. May block.
+/// Plays the stream of the `video` in the player that opens such files by
+/// default. May block.
 pub fn play_stream<R: Runtime>(
     app: &AppHandle<R>,
-    player_path: Option<&str>,
     video: &Path,
     url: &str,
 ) -> Result<(), AniwariError> {
-    let player = configured_player(player_path).unwrap_or_else(|| default_player(video));
+    let player = default_player(video);
     info!("play_stream: opening in {player:?}");
 
     let opened = match player {
+        #[cfg(windows)]
         Player::Program(path) => app.opener().open_url(url, Some(path)),
         #[cfg(windows)]
         Player::StoreApp(app_id) => {
@@ -48,13 +49,6 @@ pub fn play_stream<R: Runtime>(
         }
     };
     opened.map_err(|err| AniwariError::new("Cannot open the video player.").with_cause(&err))
-}
-
-fn configured_player(path: Option<&str>) -> Option<Player> {
-    // a path copied in the file explorer of Windows is in quotes
-    path.map(|path| path.trim().trim_matches('"'))
-        .filter(|path| !path.is_empty())
-        .map(|path| Player::Program(path.into()))
 }
 
 #[cfg(windows)]
@@ -94,19 +88,6 @@ fn playlist_content(video: &Path, url: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_configured_player_comes_without_quotes() {
-        let player = Some(Player::Program("C:/Program Files/mpv.exe".into()));
-        assert_eq!(configured_player(Some("C:/Program Files/mpv.exe")), player);
-        assert_eq!(
-            configured_player(Some(" \"C:/Program Files/mpv.exe\" ")),
-            player
-        );
-        for nothing in [None, Some(""), Some("  "), Some("\"\"")] {
-            assert_eq!(configured_player(nothing), None);
-        }
-    }
 
     #[test]
     fn a_type_that_nothing_opens_has_no_player() {

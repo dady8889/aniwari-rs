@@ -23,7 +23,6 @@ const setup = async (
   const storeService = createInMemoryStoreService();
   await storeService.setUserStore({
     vaultPath: "D:/Anime",
-    streamPlayerPath: "C:/mpv.exe",
     offlineMode,
   });
   await storeService.addAnimeToList({ malId: 1, title: "Show", imageUrl: "" });
@@ -54,7 +53,7 @@ describe("playEpisode", () => {
     const { play, calls } = await setup(episode());
     await play();
     expect(calls).toEqual([
-      ["stream", "hash", "01.mkv", "C:/mpv.exe"],
+      ["stream", "hash", "01.mkv"],
     ]);
   });
 

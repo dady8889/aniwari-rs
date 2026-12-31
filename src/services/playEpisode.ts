@@ -62,11 +62,7 @@ export const playEpisode = async ({
 
   const source = episode && getSource(episode, userStore?.offlineMode ?? false);
   if (source?.type === "stream") {
-    return await stream(
-      source.infoHash,
-      source.targetFile,
-      userStore?.streamPlayerPath,
-    );
+    return await stream(source.infoHash, source.targetFile);
   }
   if (source?.type === "file" && userStore?.vaultPath && anime) {
     return await open(

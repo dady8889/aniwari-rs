@@ -273,15 +273,13 @@ export const openAnime = (
 export const streamAnime = (
   infoHash: string,
   relativePath: string,
-  playerPath?: string,
 ): AsyncResult<void, Error> => {
   const promise: Promise<void> = invoke("stream_anime", {
     info_hash: infoHash,
     relative_path: relativePath,
-    player_path: playerPath,
   }).then(undefined, (err: AniwariError) => {
     console.error(err);
-    // the message tells the user what to do, e.g. to choose another player
+    // the message tells the user what to do, e.g. to allow the player
     throw new Error(err.message, {
       cause: err,
     });

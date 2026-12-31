@@ -70,8 +70,7 @@ pub fn open_in_store_app(app_id: &str, playlist: &Path) -> Result<(), AniwariErr
     if !is_exempt(family) && !is_unrestricted(app_id) {
         return Err(AniwariError::new(&format!(
             "Windows does not let your video player ({family}) play episodes that are still \
-             downloading. Choose another player in the settings, or allow it by running this as \
-             administrator: CheckNetIsolation LoopbackExempt -a -n=\"{family}\""
+             downloading. To allow it, run this as administrator: CheckNetIsolation LoopbackExempt -a -n=\"{family}\""
         )));
     }
     activate(app_id, playlist)

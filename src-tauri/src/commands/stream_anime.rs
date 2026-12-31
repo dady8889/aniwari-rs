@@ -21,7 +21,6 @@ pub async fn stream_anime<R: Runtime>(
     streams: State<'_, StreamServer>,
     info_hash: String,
     relative_path: String,
-    player_path: Option<String>,
 ) -> Result<(), AniwariError> {
     let file = {
         let state = state.lock().await;
@@ -49,7 +48,7 @@ pub async fn stream_anime<R: Runtime>(
 
     // starting a program can block, and COM must not be set up on the threads
     // of the runtime
-    spawn_blocking(move || play_stream(&app, player_path.as_deref(), &path, &url))
+    spawn_blocking(move || play_stream(&app, &path, &url))
         .await
         .map_err(|err| AniwariError::new("Cannot open the video player.").with_cause(&err))?
 }

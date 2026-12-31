@@ -30,11 +30,6 @@ export interface UserStore {
   tvModeScale?: number;
   preferredTitleType?: string;
   fullscreenOnTvMode?: boolean;
-  /**
-   * Program that plays episodes which are still downloading; the default video
-   * player if not set.
-   */
-  streamPlayerPath?: string;
   /** Turns off the animations and transitions of the app. */
   reduceAnimations?: boolean;
   /** How the Schedule page shows the week; a grid of cards by default. */
