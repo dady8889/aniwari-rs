@@ -2,6 +2,7 @@
 import "./lib/logForwarding";
 import React from "react";
 import ReactDOM from "react-dom/client";
+import "@fontsource-variable/inter";
 import "./main.css";
 import { RouterProvider } from "@tanstack/react-router";
 import router from "./router";
