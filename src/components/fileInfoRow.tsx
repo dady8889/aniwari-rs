@@ -8,6 +8,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "./ui/select";
+import { cn } from "@/lib/utils";
+import { listRowClassName } from "./section";
 import { FileMappingStore } from "@/services/storeService";
 
 const FileInfoRowInner = ({
@@ -37,10 +39,10 @@ const FileInfoRowInner = ({
   );
 
   return (
-    <div className="animate-appear flex w-full pe-2 items-center">
+    <div className={cn(listRowClassName, "animate-appear h-full")}>
       <div
         ref={containerRef}
-        className="flex-1 overflow-hidden whitespace-nowrap me-5"
+        className="flex-1 overflow-hidden whitespace-nowrap me-3"
       >
         <span className={isOverflowing ? "hover:marquee" : ""}>{file}</span>
       </div>
@@ -54,7 +56,7 @@ const FileInfoRowInner = ({
             }
           }}
         >
-          <SelectTrigger>
+          <SelectTrigger className="w-36">
             <SelectValue placeholder="Select episode" />
           </SelectTrigger>
           <SelectContent>

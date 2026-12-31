@@ -1,5 +1,7 @@
-import { FloatingNav } from "@/components/nav/floatingNav";
 import { ReturnNavButton } from "@/components/nav/returnNavButton";
+import { ScrollPage } from "@/components/page";
+import { Section } from "@/components/section";
+import { ResetSettingButton, SettingsRow } from "@/components/settingsLayout";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,7 +15,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -27,7 +28,7 @@ import { AnimeSettingStore } from "@/services/storeService";
 import { removeTorrentData } from "@/lib/tauri";
 import { Link } from "@tanstack/react-router";
 import { useInjection } from "brandi-react";
-import { Download, FolderSearch, RotateCcw, Trash2 } from "lucide-react";
+import { Download, FolderSearch, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { useAnimeStore } from "@/hooks/useAnimeStore";
@@ -114,204 +115,196 @@ const AnimeSettingsPage = () => {
   }
 
   return (
-    <div className="animate-appear">
-      <FloatingNav>
-        <ReturnNavButton />
-      </FloatingNav>
-      <div className="grid grid-cols-2 justify-self-center items-center p-5 max-w-3xl gap-5 border-b">
-        <div>
-          <Label variant="settingHeader">Mapping type</Label>
-          <p className="text-sm">
-            Specify whether to search torrent per episode {"("}single mode{")"}.
-            In case of batch mode, a mapping of files and episodes must be setup
-            by the user.
-          </p>
-        </div>
-        <Select
-          value={animeSetting?.mappingType ?? "single"}
-          onValueChange={async (x) => {
-            setAnimeSetting({
-              ...animeSetting,
-              mappingType:
-                x === "single" ? "single" : x === "batch" ? "batch" : "single",
-            });
-            await saveSettingsDebounced();
-          }}
+    <ScrollPage className="animate-appear" nav={<ReturnNavButton />}>
+      <Section title="Torrents">
+        <SettingsRow
+          title="Mapping type"
+          htmlFor="mapping-type"
+          description="Specify whether to search torrent per episode (single mode). In case of batch mode, a mapping of files and episodes must be setup by the user."
         >
-          <SelectTrigger>
-            <SelectValue placeholder="Choose mapping" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="single">Single</SelectItem>
-            <SelectItem value="batch">Batch</SelectItem>
-          </SelectContent>
-        </Select>
-
-        {animeSetting?.mappingType === "batch" && (
-          <>
-            <div>
-              <Label variant="settingHeader">Batch magnet URI</Label>
-              <p className="text-sm">
-                Select a torrent containing all episodes to download at once,
-                setup episode mapping afterwards.
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Input
-                type="text"
-                value={
-                  animeSetting.batchTorrentInfo?.title ?? "Choose torrent..."
-                }
-                readOnly
-              />
+          <Select
+            value={animeSetting.mappingType}
+            onValueChange={async (x) => {
+              setAnimeSetting({
+                ...animeSetting,
+                mappingType: x === "batch" ? "batch" : "single",
+              });
+              await saveSettingsDebounced();
+            }}
+          >
+            <SelectTrigger id="mapping-type">
+              <SelectValue placeholder="Choose mapping" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="single">Single</SelectItem>
+              <SelectItem value="batch">Batch</SelectItem>
+            </SelectContent>
+          </Select>
+        </SettingsRow>
+        {animeSetting.mappingType === "batch" && (
+          <SettingsRow
+            title="Batch magnet URI"
+            htmlFor="batch-torrent"
+            description="Select a torrent containing all episodes to download at once, setup episode mapping afterwards."
+          >
+            <Input
+              id="batch-torrent"
+              type="text"
+              value={
+                animeSetting.batchTorrentInfo?.title ?? "Choose torrent..."
+              }
+              readOnly
+            />
+            <Button
+              className="shrink-0"
+              variant="outline"
+              size="icon"
+              title="Choose torrent"
+              aria-label="Choose torrent"
+              asChild
+            >
               <Link
                 to="/anime/$animeId/search/{-$episodeId}"
                 params={{ animeId }}
                 search={{
                   searchText: animeSetting.searchString
-                    ? parseBatchSearchString(
-                        animeSetting.searchString,
-                      )
+                    ? parseBatchSearchString(animeSetting.searchString)
                     : `${animeStore?.title}`,
                   isBatch: true,
                 }}
               >
-                <Button className="cursor-pointer" variant="outline">
-                  <FolderSearch />
-                </Button>
+                <FolderSearch />
               </Link>
-              {animeSetting.batchTorrentInfo && (
+            </Button>
+            {animeSetting.batchTorrentInfo && (
+              <Button
+                className="shrink-0"
+                variant="outline"
+                size="icon"
+                title="Map files to episodes"
+                aria-label="Map files to episodes"
+                asChild
+              >
                 <Link
                   to="/anime/$animeId/download/{-$episodeId}"
                   params={{ animeId }}
-                  search={{
-                    isBatch: true,
-                  }}
+                  search={{ isBatch: true }}
                 >
-                  <Button className="cursor-pointer" variant="outline">
-                    <Download />
-                  </Button>
+                  <Download />
                 </Link>
-              )}
-            </div>
-          </>
+              </Button>
+            )}
+          </SettingsRow>
         )}
-
-        <div>
-          <Label variant="settingHeader">Search title template</Label>
-          <p className="text-sm">
-            Default anime title used for searching episodes on Nyaa. Use
-            specific syntax to alter episode count formatting.
-          </p>
-        </div>
-        <div className="flex gap-1">
+        <SettingsRow
+          title="Search title template"
+          htmlFor="search-template"
+          description="Default anime title used for searching episodes on Nyaa. Use specific syntax to alter episode count formatting."
+        >
           <Input
+            id="search-template"
             type="text"
-            value={animeSetting?.searchString ?? ""}
+            value={animeSetting.searchString ?? ""}
             onChange={async (x) => {
               setAnimeSetting({
                 ...animeSetting,
-                searchString: x.target?.value,
+                searchString: x.target.value,
               });
               await saveSettingsDebounced();
             }}
           />
-          <Button
-            className="cursor-pointer"
-            variant="outline"
+          <ResetSettingButton
+            setting="search title template"
             onClick={resetSearchString}
-          >
-            <RotateCcw />
-          </Button>
-        </div>
-        <div>
-          <Label variant="settingHeader">Episode count override</Label>
-          <p className="text-sm">
-            Override the episode count fetched from the API. Leave empty to use
-            the fetched count.
-          </p>
-        </div>
-        <Input
-          type="number"
-          min={1}
-          placeholder={anime?.episodes?.toString() ?? "Unknown"}
-          value={animeSetting?.episodeCountOverride?.toString() ?? ""}
-          onChange={async (x) => {
-            const val = x.target.value;
-            setAnimeSetting({
-              ...animeSetting,
-              episodeCountOverride: val === "" ? undefined : parseInt(val, 10),
-            });
-            await saveSettingsDebounced();
-          }}
-        />
+          />
+        </SettingsRow>
+      </Section>
 
-        <div>
-          <Label variant="settingHeader">Preferred title</Label>
-          <p className="text-sm">
-            Set preferred title for this anime. Pick from MAL titles or use
-            Custom to write your own.
-          </p>
-        </div>
-        <div className="flex flex-col gap-2">
-          <Select
-            value={animeSetting?.preferredTitleType ?? "inherit"}
-            onValueChange={async (x) => {
+      <Section title="Metadata">
+        <SettingsRow
+          title="Episode count override"
+          htmlFor="episode-count"
+          description="Override the episode count fetched from the API. Leave empty to use the fetched count."
+        >
+          <Input
+            id="episode-count"
+            type="number"
+            min={1}
+            placeholder={anime?.episodes?.toString() ?? "Unknown"}
+            value={animeSetting.episodeCountOverride?.toString() ?? ""}
+            onChange={async (x) => {
+              const val = x.target.value;
               setAnimeSetting({
                 ...animeSetting,
-                preferredTitleType: x === "inherit" ? undefined : x,
-                customTitle:
-                  x !== "Custom" ? undefined : animeSetting?.customTitle,
+                episodeCountOverride:
+                  val === "" ? undefined : parseInt(val, 10),
               });
               await saveSettingsDebounced();
             }}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="Use global default" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="inherit">Use global default</SelectItem>
-              {[...new Map(anime?.titles.map((t) => [t.type, t])).values()].map(
-                (t) => (
-                  <SelectItem key={t.type} value={t.type}>
-                    {t.title}
-                  </SelectItem>
-                ),
-              )}
-              <SelectItem value="Custom">Custom</SelectItem>
-            </SelectContent>
-          </Select>
-          {animeSetting?.preferredTitleType === "Custom" && (
-            <Input
-              type="text"
-              placeholder="Enter custom title..."
-              value={animeSetting.customTitle ?? ""}
-              onChange={async (x) => {
+          />
+        </SettingsRow>
+        <SettingsRow
+          title="Preferred title"
+          htmlFor="preferred-title"
+          description="Set preferred title for this anime. Pick from MAL titles or use Custom to write your own."
+        >
+          <div className="flex w-full min-w-0 flex-col gap-2">
+            <Select
+              value={animeSetting.preferredTitleType ?? "inherit"}
+              onValueChange={async (x) => {
                 setAnimeSetting({
                   ...animeSetting,
-                  customTitle: x.target.value,
+                  preferredTitleType: x === "inherit" ? undefined : x,
+                  customTitle:
+                    x !== "Custom" ? undefined : animeSetting.customTitle,
                 });
                 await saveSettingsDebounced();
               }}
-            />
-          )}
-        </div>
+            >
+              <SelectTrigger id="preferred-title">
+                <SelectValue placeholder="Use global default" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="inherit">Use global default</SelectItem>
+                {[
+                  ...new Map(anime?.titles.map((t) => [t.type, t])).values(),
+                ].map((t) => (
+                  <SelectItem key={t.type} value={t.type}>
+                    {t.title}
+                  </SelectItem>
+                ))}
+                <SelectItem value="Custom">Custom</SelectItem>
+              </SelectContent>
+            </Select>
+            {animeSetting.preferredTitleType === "Custom" && (
+              <Input
+                type="text"
+                placeholder="Enter custom title..."
+                aria-label="Custom title"
+                value={animeSetting.customTitle ?? ""}
+                onChange={async (x) => {
+                  setAnimeSetting({
+                    ...animeSetting,
+                    customTitle: x.target.value,
+                  });
+                  await saveSettingsDebounced();
+                }}
+              />
+            )}
+          </div>
+        </SettingsRow>
+      </Section>
 
-        <div>
-          <Label variant="settingHeader">Clean up files</Label>
-          <p className="text-sm">
-            Delete all related torrents and downloaded files for this anime.
-          </p>
-        </div>
-        <div>
+      <Section title="Storage">
+        <SettingsRow
+          title="Clean up files"
+          description="Delete all related torrents and downloaded files for this anime."
+        >
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button
-                className="cursor-pointer"
-                variant="destructive"
-                disabled={isCleaning}
-              >
+              <Button variant="destructive" disabled={isCleaning}>
                 <Trash2 />
+                Cleanup
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
@@ -330,9 +323,9 @@ const AnimeSettingsPage = () => {
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
-        </div>
-      </div>
-    </div>
+        </SettingsRow>
+      </Section>
+    </ScrollPage>
   );
 };
 

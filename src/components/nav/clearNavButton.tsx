@@ -13,7 +13,7 @@ export const ClearNavButton = ({
 }): JSX.Element => {
   return (
     <FloatingNavButton onClick={onClick} title={title} disabled={disabled}>
-      <BrushCleaning size={32} />
+      <BrushCleaning className="size-8" />
     </FloatingNavButton>
   );
 };

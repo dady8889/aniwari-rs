@@ -15,8 +15,8 @@ export const ReturnNavButton = ({
   }, [router]);
 
   return router.history.canGoBack() ? (
-    <FloatingNavButton onClick={onClick ?? goBack}>
-      <ArrowLeft size={32} />
+    <FloatingNavButton onClick={onClick ?? goBack} title="Back">
+      <ArrowLeft className="size-8" />
     </FloatingNavButton>
   ) : (
     <></>

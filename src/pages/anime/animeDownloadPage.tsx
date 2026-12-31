@@ -3,6 +3,7 @@ import { ConfirmNavButton } from "@/components/nav/confirmNavButton";
 import { FileInfoRow } from "@/components/fileInfoRow";
 import { FloatingNav } from "@/components/nav/floatingNav";
 import { ReturnNavButton } from "@/components/nav/returnNavButton";
+import { Page } from "@/components/page";
 import {
   Empty,
   EmptyHeader,
@@ -264,21 +265,22 @@ const AnimeDownloadPage = (): JSX.Element => {
   ) : isFetching || itemList.length == 0 ? (
     <SpinnerEmpty />
   ) : (
-    <div className="flex flex-col pl-26 pr-5 py-5 overflow-hidden">
-      <FloatingNav>
-        <ReturnNavButton />
-        <ConfirmNavButton onClick={handleConfirm} />
-      </FloatingNav>
-
+    <Page
+      nav={
+        <>
+          <ReturnNavButton />
+          <ConfirmNavButton onClick={handleConfirm} />
+        </>
+      }
+    >
       <VirtualizedTable
         className="flex-1"
-        itemHeight={32}
         itemCount={itemList.length}
         overscan={2}
         forceRows={(rows) => (isFetching ? rows + 10 : rows)}
         component={(isLoaderRow, index) => {
           if (isLoaderRow) {
-            return <Skeleton className="h-8 w-full" />;
+            return <Skeleton className="mx-4 h-6 w-full" />;
           } else {
             const fileInfo = itemList.at(index);
             return fileInfo ? (
@@ -290,12 +292,12 @@ const AnimeDownloadPage = (): JSX.Element => {
                 onEpisodeSelected={handleRowChanged}
               />
             ) : (
-              <Skeleton className="h-8 w-full" />
+              <Skeleton className="mx-4 h-6 w-full" />
             );
           }
         }}
       />
-    </div>
+    </Page>
   );
 };
 

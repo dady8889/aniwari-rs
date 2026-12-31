@@ -1,6 +1,7 @@
 import { ClearNavButton } from "@/components/nav/clearNavButton";
-import { FloatingNav } from "@/components/nav/floatingNav";
 import { PauseNavButton } from "@/components/nav/pauseNavButton";
+import { Page } from "@/components/page";
+import { panelClassName } from "@/components/section";
 import { TorrentStatusRow } from "@/components/torrentStatusRow";
 import {
   Empty,
@@ -14,11 +15,12 @@ import { useToast } from "@/hooks/useToast";
 import { useTorrentStatus } from "@/hooks/useTorrentStatus";
 import { useUserStore } from "@/hooks/useUserStore";
 import { cancelDownload, pauseTorrent, resumeTorrent } from "@/lib/tauri";
+import { cn } from "@/lib/utils";
 import { TOKENS } from "@/services/tokens";
 import { clearDownloadedTorrents, isDownloaded } from "@/services/torrentCancel";
 import { useInjection } from "brandi-react";
 import { Coffee, WifiOff } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 const DownloadsPage = () => {
   const storeService = useInjection(TOKENS.storeService);
@@ -26,7 +28,8 @@ const DownloadsPage = () => {
   const { torrentStatus: reportedTorrents } = useTorrentStatus();
   const { offlineMode } = useUserStore();
   const [isClearing, setIsClearing] = useState(false);
-  const [isPausing, setIsPausing] = useState(false);
+  // not a state, as disabling the button for a split second makes it blink
+  const isPausingRef = useRef(false);
   // the session reports its torrents once a second, so the cleared ones are
   // hidden until the next report
   const [cleared, setCleared] = useState<string[]>([]);
@@ -38,7 +41,8 @@ const DownloadsPage = () => {
   const isAllPaused = torrentStatus.every((torrent) => torrent.paused);
 
   const handlePauseAll = useCallback(async () => {
-    setIsPausing(true);
+    if (isPausingRef.current) return;
+    isPausingRef.current = true;
     // a torrent waiting in the queue is reported as paused as well, so all of
     // them are paused, otherwise the queue would start the next one
     const results = await Promise.all(
@@ -46,7 +50,7 @@ const DownloadsPage = () => {
         isAllPaused ? resumeTorrent(info_hash) : pauseTorrent(info_hash),
       ),
     );
-    setIsPausing(false);
+    isPausingRef.current = false;
 
     const errors = results.flatMap((r) => (r.ok ? [] : [r.error]));
     if (errors.length > 0) {
@@ -93,9 +97,31 @@ const DownloadsPage = () => {
   }, [torrentStatus, storeService, toast]);
 
   return (
-    <>
+    <Page
+      nav={
+        torrentStatus.length > 0 ? (
+          <>
+            <PauseNavButton
+              paused={isAllPaused}
+              title={isAllPaused ? "Resume all torrents" : "Pause all torrents"}
+              onClick={handlePauseAll}
+            />
+            <ClearNavButton
+              title="Clear completed downloads (keeps the files)"
+              onClick={handleClear}
+              disabled={isClearing || !torrentStatus.some(isDownloaded)}
+            />
+          </>
+        ) : undefined
+      }
+    >
       {offlineMode && (
-        <div className="flex items-center gap-2 m-2 p-2 rounded-md border text-sm text-muted-foreground">
+        <div
+          className={cn(
+            panelClassName,
+            "flex items-center gap-2 px-4 py-3 text-sm text-muted-foreground",
+          )}
+        >
           <WifiOff className="size-4 shrink-0" />
           Torrenting is stopped while offline mode is enabled. Downloaded
           episodes stay playable.
@@ -115,40 +141,29 @@ const DownloadsPage = () => {
           </EmptyHeader>
         </Empty>
       ) : (
-        <div className="animate-appear flex flex-col p-2 pr-5 overflow-hidden flex-1">
-          <FloatingNav>
-            <PauseNavButton
-              paused={isAllPaused}
-              title={isAllPaused ? "Resume all torrents" : "Pause all torrents"}
-              onClick={handlePauseAll}
-              disabled={isPausing}
-            />
-            <ClearNavButton
-              title="Clear completed downloads (keeps the files)"
-              onClick={handleClear}
-              disabled={isClearing || !torrentStatus.some(isDownloaded)}
-            />
-          </FloatingNav>
-          <ScrollArea gutter className="h-full">
-            <div className="flex flex-col">
-              {torrentStatus.map((torrent) => (
-                <TorrentStatusRow
-                  key={torrent.info_hash}
-                  title={torrent.name}
-                  progress={torrent.progress}
-                  state={torrent.state}
-                  infoHash={torrent.info_hash}
-                  paused={torrent.paused}
-                  seedRatio={torrent.seed_ratio}
-                  fileProgress={torrent.file_progress}
-                />
-              ))}
-            </div>
-            <ScrollBar orientation="vertical" />
-          </ScrollArea>
-        </div>
+        <ScrollArea
+          gutter
+          // long names would make the content wider than the page
+          className="animate-appear flex-1 [&>[data-radix-scroll-area-viewport]>div]:block!"
+        >
+          <div className={cn(panelClassName, "divide-y overflow-hidden")}>
+            {torrentStatus.map((torrent) => (
+              <TorrentStatusRow
+                key={torrent.info_hash}
+                title={torrent.name}
+                progress={torrent.progress}
+                state={torrent.state}
+                infoHash={torrent.info_hash}
+                paused={torrent.paused}
+                seedRatio={torrent.seed_ratio}
+                fileProgress={torrent.file_progress}
+              />
+            ))}
+          </div>
+          <ScrollBar orientation="vertical" />
+        </ScrollArea>
       )}
-    </>
+    </Page>
   );
 };
 

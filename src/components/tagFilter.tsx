@@ -37,7 +37,7 @@ export const TagFilter = ({
       <PopoverTrigger asChild>
         <Button
           variant="outline"
-          className="w-52 justify-between bg-transparent px-3 font-normal"
+          className="w-52 justify-between px-3 font-normal"
         >
           <span
             className={cn(

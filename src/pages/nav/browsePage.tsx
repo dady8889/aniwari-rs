@@ -4,6 +4,7 @@ import { AnimeCard } from "@/components/animeCard";
 import { useTvMode } from "@/contexts/tvModeContext";
 import { useDebouncedCallback } from "use-debounce";
 import { useSearchAnime } from "@/hooks/useSearchAnime";
+import { Page } from "@/components/page";
 import { VirtualizedGrid } from "@/components/virtualizedGrid";
 import { getTitle } from "@/lib/utils";
 import { useUserStore } from "@/hooks/useUserStore";
@@ -70,10 +71,9 @@ const BrowsePage = () => {
   ) : error ? (
     <ErrorEmpty error={error} onRetry={retry} isRetrying={isFetching} />
   ) : (
-    <div className="flex flex-col grow p-5 overflow-hidden">
+    <Page>
       <Input
         defaultValue={searchParams.searchText}
-        className="mb-5"
         placeholder="Search anime..."
         onChange={async (e) => handleSearchTextChange(e.target.value)}
       />
@@ -112,7 +112,7 @@ const BrowsePage = () => {
           }
         }}
       />
-    </div>
+    </Page>
   );
 };
 

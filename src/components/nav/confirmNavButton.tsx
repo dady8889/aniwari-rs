@@ -8,8 +8,8 @@ export const ConfirmNavButton = ({
   onClick?: () => void;
 }): JSX.Element => {
   return (
-    <FloatingNavButton onClick={onClick}>
-      <Check size={32} />
+    <FloatingNavButton onClick={onClick} title="Start download">
+      <Check className="size-8" />
     </FloatingNavButton>
   );
 };

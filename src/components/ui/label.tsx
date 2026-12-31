@@ -10,7 +10,6 @@ const labelVariants = cva(
     variants: {
       variant: {
         default: "text-sm font-medium",
-        settingHeader: "text-lg font-bold",
       },
     },
     defaultVariants: {

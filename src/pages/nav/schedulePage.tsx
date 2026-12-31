@@ -1,4 +1,5 @@
 import { AnimeCard } from "@/components/animeCard";
+import { Page } from "@/components/page";
 import { DayHeading } from "@/components/dayHeading";
 import { ErrorEmpty } from "@/components/errorEmpty";
 import { PopInOrder } from "@/components/popInOrder";
@@ -305,8 +306,8 @@ const SchedulePage = () => {
   }
 
   return (
-    <div className="flex flex-col p-5 overflow-hidden">
-      <div className="flex flex-row justify-end gap-2 mb-5">
+    <Page>
+      <div className="flex flex-row justify-end gap-2">
         <TagFilter
           tags={availableTags}
           selected={selectedTags}
@@ -374,7 +375,7 @@ const SchedulePage = () => {
             onAdd={handleAdd}
           />
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-5">
             {shownDays.map(({ day, animeList }, index) => (
               <DayRow
                 key={day}
@@ -392,7 +393,7 @@ const SchedulePage = () => {
           </div>
         )}
       </ScrollArea>
-    </div>
+    </Page>
   );
 };
 

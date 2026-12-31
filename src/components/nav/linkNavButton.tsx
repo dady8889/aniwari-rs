@@ -9,8 +9,8 @@ export const LinkNavButton = ({ link }: { link: string }): JSX.Element => {
     await openUrl(link);
   }, [link]);
   return (
-    <FloatingNavButton onClick={handleOpenLink}>
-      <Link size={32} />
+    <FloatingNavButton onClick={handleOpenLink} title="Open website">
+      <Link className="size-8" />
     </FloatingNavButton>
   );
 };

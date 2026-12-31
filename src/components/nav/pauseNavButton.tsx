@@ -6,17 +6,15 @@ export const PauseNavButton = ({
   paused,
   onClick,
   title,
-  disabled,
 }: {
   /** Whether the button resumes instead of pausing. */
   paused: boolean;
   onClick?: () => void;
   title?: string;
-  disabled?: boolean;
 }): JSX.Element => {
   return (
-    <FloatingNavButton onClick={onClick} title={title} disabled={disabled}>
-      {paused ? <Play size={32} /> : <Pause size={32} />}
+    <FloatingNavButton onClick={onClick} title={title}>
+      {paused ? <Play className="size-8" /> : <Pause className="size-8" />}
     </FloatingNavButton>
   );
 };

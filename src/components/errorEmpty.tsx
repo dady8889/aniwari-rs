@@ -1,4 +1,5 @@
-import { Frown, RotateCcw } from "lucide-react";
+import { OfflineError } from "@/lib/offline";
+import { Frown, RotateCcw, WifiOff } from "lucide-react";
 import {
   Empty,
   EmptyHeader,
@@ -30,6 +31,10 @@ export const ErrorEmpty = ({
   onRetry?: () => void;
   isRetrying?: boolean;
 }) => {
+  const isOffline = [error, ...(errors ?? [])].some(
+    (e) => e instanceof OfflineError,
+  );
+
   return (
     <Empty>
       <FloatingNav>
@@ -37,9 +42,15 @@ export const ErrorEmpty = ({
       </FloatingNav>
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <Frown className="size-8" />
+          {isOffline ? (
+            <WifiOff className="size-8" />
+          ) : (
+            <Frown className="size-8" />
+          )}
         </EmptyMedia>
-        <EmptyTitle>Error</EmptyTitle>
+        <EmptyTitle>
+          {isOffline ? "Offline mode is enabled" : "Error"}
+        </EmptyTitle>
         <EmptyDescription>
           <ScrollArea>
             {error && <ErrorExplain error={error} />}

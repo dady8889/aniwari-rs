@@ -1,5 +1,6 @@
 import { AnimeCard } from "@/components/animeCard";
 import { useTvMode } from "@/contexts/tvModeContext";
+import { Page } from "@/components/page";
 import { VirtualizedGrid } from "@/components/virtualizedGrid";
 import {
   Empty,
@@ -163,7 +164,7 @@ const WatchlistPage = () => {
   }, [allEpisodes]);
 
   const animeProgressMap = useMemo(() => {
-    const map = new Map<number, number>();
+    const map = new Map<number, { progress: number; paused: boolean }>();
     if (torrentStatus.length === 0) return map;
 
     const downloadingByAnime = new Map<number, { infoHash: string }[]>();
@@ -180,16 +181,20 @@ const WatchlistPage = () => {
       // allEpisodes is a snapshot from mount time, so an episode may still be
       // marked "downloading" after its torrent completed; trust the live
       // torrent state to decide whether the download is still running
-      const progresses = uniqueHashes.flatMap(hash => {
+      const torrents = uniqueHashes.flatMap(hash => {
         const torrent = torrentStatus.find(t => t.info_hash === hash);
         return torrent &&
           torrent.state !== "finished" &&
           torrent.state !== "seeding"
-          ? [torrent.progress]
+          ? [torrent]
           : [];
       });
-      if (progresses.length > 0) {
-        map.set(malId, progresses.reduce((a, b) => a + b, 0) / progresses.length);
+      if (torrents.length > 0) {
+        map.set(malId, {
+          progress:
+            torrents.reduce((sum, t) => sum + t.progress, 0) / torrents.length,
+          paused: torrents.every((t) => t.paused),
+        });
       }
     }
 
@@ -325,7 +330,7 @@ const WatchlistPage = () => {
           </EmptyHeader>
         </Empty>
       ) : (
-        <div className="flex flex-col p-5 gap-4 overflow-hidden">
+        <Page>
           <div className="flex justify-end items-center gap-2">
             <Select
               value={filter}
@@ -407,7 +412,8 @@ const WatchlistPage = () => {
                   imageUrl={anime.imageUrl}
                   malId={anime.malId}
                   watchable={true}
-                  progress={animeProgressMap.get(anime.malId)}
+                  progress={animeProgressMap.get(anime.malId)?.progress}
+                  paused={animeProgressMap.get(anime.malId)?.paused}
                   info={animeMetaMap.get(anime.malId)}
                   watchProgress={{
                     watched: watchedCountMap.get(anime.malId) ?? 0,
@@ -420,7 +426,7 @@ const WatchlistPage = () => {
               );
             }}
           />
-        </div>
+        </Page>
       )}
     </>
   );

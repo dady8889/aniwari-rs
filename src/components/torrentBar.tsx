@@ -1,9 +1,11 @@
 import type { JSX } from "react";
 import { Torrent } from "@/services/nyaaService";
-import { ArrowDown, ArrowUp, Link, Star } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Link } from "lucide-react";
 import { Button } from "./ui/button";
 import { useCallback, useRef } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { cn } from "@/lib/utils";
+import { listRowClassName } from "./section";
 import { useOverflow } from "@/hooks/useOverflow";
 
 export const TorrentBar = ({
@@ -27,7 +29,13 @@ export const TorrentBar = ({
   }, [torrent, onChosen]);
 
   return (
-    <div className="animate-appear flex w-full px-2 items-center hover:bg-secondary-foreground/15 rounded-sm">
+    <div
+      className={cn(
+        listRowClassName,
+        // the padding makes room for the button on the right edge
+        "animate-appear relative h-full pr-14",
+      )}
+    >
       <div
         ref={containerRef}
         className="flex-1 overflow-hidden whitespace-nowrap me-3"
@@ -36,27 +44,43 @@ export const TorrentBar = ({
           {torrent.title}
         </span>
       </div>
-      <div className="flex items-center">
-        <div className="flex mr-1 bg-secondary rounded-md">
-          <Button size={"sm"} variant="secondary" onClick={handleChooseTorrent}>
-            {chosen ? <Star className="fill-accent-foreground" /> : <Star />}
-            Choose
-          </Button>
-          <Button size={"sm"} variant="secondary" onClick={handleOpenLink}>
-            <Link />
-            Browse
-          </Button>
-        </div>
-        <p className="min-w-20 text-center">{torrent.sizeString}</p>
-        <p className="min-w-12 flex">
-          <ArrowUp />
+      <div className="flex items-center gap-1">
+        <Button
+          size={"sm"}
+          variant="secondary"
+          title="Open website"
+          aria-label="Open website"
+          onClick={handleOpenLink}
+        >
+          <Link />
+        </Button>
+        <p className="min-w-20 text-center tabular-nums">
+          {torrent.sizeString}
+        </p>
+        <p className="min-w-14 flex items-center gap-1 tabular-nums">
+          <ArrowUp className="size-4" />
           {torrent.seeders}
         </p>
-        <p className="min-w-12 flex">
-          <ArrowDown />
+        <p className="min-w-14 flex items-center gap-1 tabular-nums">
+          <ArrowDown className="size-4" />
           {torrent.leechers}
         </p>
       </div>
+      {/* Always visible, as there is no hover on a touchscreen */}
+      <button
+        onClick={handleChooseTorrent}
+        title="Choose torrent"
+        aria-label={`Choose ${torrent.title}`}
+        aria-pressed={chosen}
+        className={cn(
+          "absolute inset-y-0 right-0 flex w-12 cursor-pointer items-center justify-center focus-visible:outline-2 focus-visible:-outline-offset-4",
+          chosen
+            ? "bg-primary text-primary-foreground"
+            : "bg-secondary text-secondary-foreground",
+        )}
+      >
+        <Check className="size-5" />
+      </button>
     </div>
   );
 };

@@ -11,8 +11,11 @@ import { Button } from "./ui/button";
 import { ChevronDown, ChevronRight, Pause, Play, Trash2 } from "lucide-react";
 import { TOKENS } from "@/services/tokens";
 import { useInjection } from "brandi-react";
+import { cn } from "@/lib/utils";
+import { listRowClassName } from "./section";
+import { Progress } from "./ui/progress";
 import { TorrentFileRow } from "./torrentFileRow";
-import { cancelTorrentDownload } from "@/services/torrentCancel";
+import { cancelTorrentDownload, isDownloaded } from "@/services/torrentCancel";
 import { useToast } from "@/hooks/useToast";
 
 const convertState = (status: TorrentState): string => {
@@ -104,9 +107,9 @@ export const TorrentStatusRow = ({
   const hasFiles = fileProgress.length > 0;
 
   return (
-    <div className="flex flex-col">
+    <div className="@container flex flex-col">
       <div
-        className="flex w-full min-h-12 items-center gap-2 px-4 rounded-sm hover:bg-secondary-foreground/15 cursor-pointer"
+        className={cn(listRowClassName, hasFiles && "cursor-pointer")}
         onClick={() => hasFiles && setExpanded((prev) => !prev)}
       >
         <div className="w-4 shrink-0">
@@ -123,16 +126,20 @@ export const TorrentStatusRow = ({
         >
           <span className={isOverflowing ? "hover:marquee" : ""}>{title}</span>
         </div>
-        <div className="flex items-center text-center">
-          <p className="min-w-15">
-            {state == "seeding" ? ratioText : progressText}
-          </p>
-        </div>
-        <div className="flex items-center text-center">
-          <p className="min-w-20">{stateString}</p>
-        </div>
+        {/* The name needs the space in a narrow window, the percentage stays */}
+        {!isDownloaded({ state }) && (
+          <Progress
+            className="hidden h-1.5 w-24 shrink-0 @2xl:block"
+            value={progress * 100}
+          />
+        )}
+        {/* The files below use the same columns, see `TorrentFileRow` */}
+        <p className="w-15 shrink-0 text-right tabular-nums">
+          {state == "seeding" ? ratioText : progressText}
+        </p>
+        <p className="w-26 shrink-0 text-center leading-tight">{stateString}</p>
         <div
-          className="flex mr-1 bg-secondary rounded-md gap-1"
+          className="flex w-21 shrink-0 bg-secondary rounded-md gap-1"
           onClick={(e) => e.stopPropagation()}
         >
           <Button
@@ -165,7 +172,7 @@ export const TorrentStatusRow = ({
         </div>
       </div>
       {expanded && (
-        <div className="flex flex-col gap-1 py-1 pl-10 pr-4">
+        <div className="flex flex-col gap-1 py-2 pl-10 pr-4">
           {fileProgress.map((file, index) => (
             <TorrentFileRow
               key={file.path}

@@ -67,6 +67,7 @@ export const AnimeCard = memo(function AnimeCard({
   className,
   watchable,
   progress,
+  paused,
   onDelete,
   hidden,
   onToggleHidden,
@@ -82,6 +83,8 @@ export const AnimeCard = memo(function AnimeCard({
   className?: string;
   watchable?: boolean;
   progress?: number;
+  /** Whether the download is paused. */
+  paused?: boolean;
   onDelete?: (malId: number) => Promise<void>;
   /** Whether the anime is hidden from the watchlist. */
   hidden?: boolean;
@@ -166,7 +169,9 @@ export const AnimeCard = memo(function AnimeCard({
         </div>
       )}
       <div className="absolute top-0 left-0 h-full w-full bg-linear-to-t from-primary via-primary/50 via-40% to-transparent to-75%"></div>
-      {progress !== undefined && <LiquidProgress progress={progress} />}
+      {progress !== undefined && (
+        <LiquidProgress progress={progress} paused={paused} />
+      )}
       {watchable ? (
         <Link to="/anime/$animeId" params={{ animeId: malId }}>
           {titleText}

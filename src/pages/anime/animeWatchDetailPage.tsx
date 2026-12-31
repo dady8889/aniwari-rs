@@ -1,9 +1,9 @@
 import { useTvMode } from "@/contexts/tvModeContext";
 import { EpisodeCard } from "@/components/episodeCard";
 import { ErrorEmpty } from "@/components/errorEmpty";
-import { FloatingNav } from "@/components/nav/floatingNav";
 import { OpenFolderNavButton } from "@/components/nav/openFolderNavButton";
 import { ReturnNavButton } from "@/components/nav/returnNavButton";
+import { Page } from "@/components/page";
 import { VirtualizedGrid } from "@/components/virtualizedGrid";
 import { useGetAnime } from "@/hooks/useGetAnime";
 import { useGetEpisodes } from "@/hooks/useGetEpisodes";
@@ -368,18 +368,20 @@ const AnimeWatchDetailPage = () => {
       isRetrying={isFetchingAnime || isFetchingEpisodes}
     />
   ) : (
-    <div className="flex flex-col grow p-5 overflow-hidden">
-      <FloatingNav>
-        <ReturnNavButton
-          onClick={async () => {
-            await navigate({
-              to: "/watchlist",
-            });
-          }}
-        />
-        <OpenFolderNavButton animeId={animeId} />
-      </FloatingNav>
-
+    <Page
+      nav={
+        <>
+          <ReturnNavButton
+            onClick={async () => {
+              await navigate({
+                to: "/watchlist",
+              });
+            }}
+          />
+          <OpenFolderNavButton animeId={animeId} />
+        </>
+      }
+    >
       <VirtualizedGrid
         itemCount={actualEpisodeList.length}
         itemHeight={cardHeight}
@@ -418,6 +420,7 @@ const AnimeWatchDetailPage = () => {
                 key={episode.id}
                 watched={episode.episodeStore?.whenFinished !== undefined}
                 progress={episode.episodeStore?.state === "downloading" ? episodeProgress : undefined}
+                paused={torrent?.paused}
                 onCancel={() =>
                   handleCancelDownload(
                     episode.episodeStore?.torrentInfo?.infoHash,
@@ -463,7 +466,7 @@ const AnimeWatchDetailPage = () => {
           }
         }}
       />
-    </div>
+    </Page>
   );
 };
 

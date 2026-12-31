@@ -1,6 +1,6 @@
 import { ErrorEmpty } from "@/components/errorEmpty";
-import { FloatingNav } from "@/components/nav/floatingNav";
 import { ReturnNavButton } from "@/components/nav/returnNavButton";
+import { Page } from "@/components/page";
 import { TorrentBar } from "@/components/torrentBar";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -129,21 +129,15 @@ const AnimeMagnetSearchPage = () => {
   ) : error ? (
     <ErrorEmpty error={error} onRetry={retry} />
   ) : (
-    <div className="flex flex-col p-5 overflow-hidden">
-      <FloatingNav>
-        <ReturnNavButton />
-      </FloatingNav>
-
+    <Page nav={<ReturnNavButton />}>
       <Input
         ref={searchInputFieldRef}
-        className="mb-5"
         placeholder="Search Nyaa..."
         onChange={async (e) => handleSearchTextChange(e.target.value)}
       />
 
       <VirtualizedTable
         className="flex-1"
-        itemHeight={32}
         itemCount={itemList.length}
         overscan={2}
         forceRows={(rows) =>
@@ -160,7 +154,7 @@ const AnimeMagnetSearchPage = () => {
         }}
         component={(isLoaderRow, index) => {
           if (isLoaderRow) {
-            return <Skeleton className="h-8 w-full" />;
+            return <Skeleton className="mx-4 h-6 w-full" />;
           } else {
             const torrent = itemList.at(index);
             return torrent ? (
@@ -171,12 +165,12 @@ const AnimeMagnetSearchPage = () => {
                 onChosen={onChosenCallback}
               />
             ) : (
-              <Skeleton className="h-8 w-full" />
+              <Skeleton className="mx-4 h-6 w-full" />
             );
           }
         }}
       />
-    </div>
+    </Page>
   );
 };
 

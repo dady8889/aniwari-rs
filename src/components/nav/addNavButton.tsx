@@ -8,8 +8,8 @@ export const AddNavButton = ({
   onClick?: () => void;
 }): JSX.Element => {
   return (
-    <FloatingNavButton onClick={onClick}>
-      <Plus size={32} />
+    <FloatingNavButton onClick={onClick} title="Add to watchlist">
+      <Plus className="size-8" />
     </FloatingNavButton>
   );
 };

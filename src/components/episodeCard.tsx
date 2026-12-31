@@ -24,6 +24,7 @@ export const EpisodeCard = ({
   imageUrl,
   magnetUri,
   progress,
+  paused,
   onCancel,
   onDelete,
   onPlay,
@@ -41,6 +42,8 @@ export const EpisodeCard = ({
   imageUrl?: string;
   magnetUri?: string;
   progress?: number;
+  /** Whether the download is paused. */
+  paused?: boolean;
   onCancel?: () => void;
   onDelete?: () => void;
   onPlay?: () => void;
@@ -170,7 +173,9 @@ export const EpisodeCard = ({
             </Link>
           )}
         </div>
-        {progress !== undefined && <LiquidProgress progress={progress} />}
+        {progress !== undefined && (
+          <LiquidProgress progress={progress} paused={paused} />
+        )}
         <p className="absolute text-shadow-sm shadow-primary text-xl text-center z-0 top-0 left-0 right-0 p-5">
           EP {episode}
         </p>

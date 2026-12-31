@@ -8,19 +8,19 @@ import { usePreferredTitle } from "@/hooks/usePreferredTitle";
 import { useScheduleTimeZone } from "@/hooks/useScheduleTimeZone";
 import { getAnimeTags, MAX_DETAIL_TAGS } from "@/lib/animeTags";
 import { getBroadcastDay } from "@/lib/broadcast";
-import { toWatchlistEntry } from "@/lib/utils";
+import { cn, toWatchlistEntry } from "@/lib/utils";
 import { TOKENS } from "@/services/tokens";
 import { useInjection } from "brandi-react";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AnimeInfo, EpisodeInfo } from "@/services/anime/types";
 import { OpenFolderNavButton } from "@/components/nav/openFolderNavButton";
 import { ReturnNavButton } from "@/components/nav/returnNavButton";
-import { FloatingNav } from "@/components/nav/floatingNav";
+import { ScrollPage } from "@/components/page";
+import { infoRowClassName, Section } from "@/components/section";
 import { useCardSize } from "@/components/animeCard";
 import { CachedImage } from "@/components/cachedImage";
 import { RemoveNavButton } from "@/components/nav/removeNavButton";
 import { AddNavButton } from "@/components/nav/addNavButton";
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { LinkNavButton } from "@/components/nav/linkNavButton";
 import { ErrorEmpty } from "@/components/errorEmpty";
 import { animeDetailRoute } from "@/routes/anime";
@@ -102,7 +102,10 @@ const buildEpisodeRows = (
 
   // Anchor predictions on the last known episode, else the series start date.
   const anchor = known.length
-    ? { number: known[known.length - 1].number, date: known[known.length - 1].date }
+    ? {
+        number: known[known.length - 1].number,
+        date: known[known.length - 1].date,
+      }
     : anime?.airedFrom
       ? (() => {
           const from = parseDate(anime.airedFrom);
@@ -111,7 +114,9 @@ const buildEpisodeRows = (
       : null;
 
   const predict = (n: number): Date | null =>
-    anchor ? new Date(anchor.date.getTime() + interval * (n - anchor.number)) : null;
+    anchor
+      ? new Date(anchor.date.getTime() + interval * (n - anchor.number))
+      : null;
 
   const totalEpisodes =
     anime?.episodes && anime.episodes > listed.length
@@ -209,117 +214,98 @@ const AnimeDetailPage = () => {
       isRetrying={isFetching}
     />
   ) : (
-    <ScrollArea className="pl-26 overflow-hidden">
-      {/* The buttons depend on whether the anime is in the watchlist */}
-      {isStoreLoaded && (
-        <FloatingNav>
-          <ReturnNavButton />
-          {alreadyAdded ? (
-            <RemoveNavButton onClick={handleRemoveFromList} />
-          ) : (
-            <AddNavButton onClick={handleAddToList} />
-          )}
-          {alreadyAdded && <OpenFolderNavButton animeId={animeId} />}
-          <LinkNavButton link={anime?.url ?? ""} />
-        </FloatingNav>
-      )}
-
-      {/* Spacer */}
-      <div className="h-[20vh]" />
-
-      <div className="grid grid-flow-row grid-cols-[minmax(auto,600px)_auto] gap-5 mr-5 self-center justify-self-center">
-        <div className="col-span-2">
-          {isLoading ? (
-            <Skeleton className="w-3/4 h-10 m-5" />
-          ) : preferredTitle === undefined ? (
-            // keeps the place of the title until the preference is read
-            <p className="text-3xl align-baseline m-5">&nbsp;</p>
-          ) : (
-            <p className="animate-appear text-shadow-sm shadow-secondary text-3xl align-baseline m-5">
-              {preferredTitle}
-            </p>
-          )}
-          <Separator orientation="horizontal" />
-        </div>
-
-        <div className="flex flex-col gap-5 ms-5">
-          <div className="flex flex-wrap gap-2">
-            {isLoading ? (
-              <>
-                <Skeleton className="h-6 w-16" />
-                <Skeleton className="h-6 w-16" />
-                <Skeleton className="h-6 w-16" />
-              </>
+    <ScrollPage
+      className="max-w-4xl"
+      nav={
+        // The buttons depend on whether the anime is in the watchlist
+        isStoreLoaded && (
+          <>
+            <ReturnNavButton />
+            {alreadyAdded ? (
+              <RemoveNavButton onClick={handleRemoveFromList} />
             ) : (
-              anime &&
-              getAnimeTags(anime)
-                .slice(0, MAX_DETAIL_TAGS)
-                .map((tag) => (
-                  <Badge key={tag} className="animate-appear">
-                    {tag}
-                  </Badge>
-                ))
+              <AddNavButton onClick={handleAddToList} />
+            )}
+            {alreadyAdded && <OpenFolderNavButton animeId={animeId} />}
+            <LinkNavButton link={anime?.url ?? ""} />
+          </>
+        )
+      }
+    >
+      <div className="flex flex-col gap-5">
+        {isLoading ? (
+          <Skeleton className="w-3/4 h-9" />
+        ) : preferredTitle === undefined ? (
+          // keeps the place of the title until the preference is read
+          <p className="text-3xl font-bold">&nbsp;</p>
+        ) : (
+          <h1 className="animate-appear text-3xl font-bold">
+            {preferredTitle}
+          </h1>
+        )}
+        <Separator orientation="horizontal" />
+
+        <div className="flex gap-8">
+          <div className="flex min-w-0 flex-1 flex-col gap-5">
+            <div className="flex flex-wrap gap-2">
+              {isLoading ? (
+                <>
+                  <Skeleton className="h-6 w-16" />
+                  <Skeleton className="h-6 w-16" />
+                  <Skeleton className="h-6 w-16" />
+                </>
+              ) : (
+                anime &&
+                getAnimeTags(anime)
+                  .slice(0, MAX_DETAIL_TAGS)
+                  .map((tag) => (
+                    <Badge key={tag} className="animate-appear">
+                      {tag}
+                    </Badge>
+                  ))
+              )}
+            </div>
+
+            {isLoading ? (
+              <div className="grid grid-flow-row grid-cols-[auto_1fr] gap-x-5 gap-y-1">
+                <Skeleton className="h-5 w-24" />
+                <Skeleton className="h-5 w-16" />
+                <Skeleton className="h-5 w-24" />
+                <Skeleton className="h-5 w-20" />
+                <Skeleton className="h-5 w-24" />
+                <Skeleton className="h-5 w-28" />
+              </div>
+            ) : (
+              anime && (
+                <div className="animate-appear grid grid-flow-row grid-cols-[auto_1fr] gap-x-5 gap-y-1 text-sm">
+                  <p className="text-muted-foreground">Episodes</p>
+                  <p>
+                    {watchedCount} watched /{" "}
+                    {anime.episodes != null ? anime.episodes : "?"} total
+                  </p>
+                  <p className="text-muted-foreground">Season</p>
+                  <p>
+                    {anime.season
+                      ? `${anime.season.charAt(0).toUpperCase()}${anime.season.slice(1)} ${anime.year}`
+                      : anime.year
+                        ? String(anime.year)
+                        : "—"}
+                  </p>
+                  <p className="text-muted-foreground">Broadcast</p>
+                  <p>{getBroadcastDay(anime, timeZone) ?? "—"}</p>
+                </div>
+              )
+            )}
+
+            {isLoading ? (
+              <Skeleton className="h-75 w-full" />
+            ) : (
+              <p className="animate-appear">{anime?.synopsis}</p>
             )}
           </div>
 
           {isLoading ? (
-            <div className="grid grid-flow-row grid-cols-[auto_1fr] gap-x-5 gap-y-1">
-              <Skeleton className="h-5 w-24" />
-              <Skeleton className="h-5 w-16" />
-              <Skeleton className="h-5 w-24" />
-              <Skeleton className="h-5 w-20" />
-              <Skeleton className="h-5 w-24" />
-              <Skeleton className="h-5 w-28" />
-            </div>
-          ) : (
-            anime && (
-              <div className="animate-appear grid grid-flow-row grid-cols-[auto_1fr] gap-x-5 gap-y-1 text-sm">
-                <p className="text-muted-foreground">Episodes</p>
-                <p>
-                  {watchedCount} watched /{" "}
-                  {anime.episodes != null ? anime.episodes : "?"} total
-                </p>
-                <p className="text-muted-foreground">Season</p>
-                <p>
-                  {anime.season
-                    ? `${anime.season.charAt(0).toUpperCase()}${anime.season.slice(1)} ${anime.year}`
-                    : anime.year
-                      ? String(anime.year)
-                      : "—"}
-                </p>
-                <p className="text-muted-foreground">Broadcast</p>
-                <p>{getBroadcastDay(anime, timeZone) ?? "—"}</p>
-              </div>
-            )
-          )}
-
-          {isLoading ? (
-            <>
-              <Skeleton className="h-75 w-full" />
-              <Skeleton className="h-32 w-1/2" />
-            </>
-          ) : (
-            <div className="animate-appear flex flex-col gap-5">
-              <p className="text-ellipsis text-balance">
-                {anime && anime.synopsis}
-              </p>
-              <h2 className="text-xl text-left">Alternative names</h2>
-              <div className="grid grid-flow-row grid-cols-[auto_1fr] gap-x-5">
-                {anime &&
-                  anime.titles.map((title) => (
-                    <React.Fragment key={title.type + title.title}>
-                      <p>{title.type}</p>
-                      <p>{title.title}</p>
-                    </React.Fragment>
-                  ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="flex">
-          {isLoading ? (
-            <Skeleton style={cardSize} />
+            <Skeleton className="rounded-xl" style={cardSize} />
           ) : (
             anime && (
               <CachedImage
@@ -330,81 +316,92 @@ const AnimeDetailPage = () => {
             )
           )}
         </div>
-
-        <div className="col-span-2 flex flex-col gap-3 mt-8 ms-5 me-5">
-          <h2 className="text-xl text-left">Episodes</h2>
-          <Separator orientation="horizontal" />
-
-          {episodesError ? (
-            <div className="flex items-center gap-3 text-sm text-muted-foreground">
-              Episode list is unavailable.
-              <Button
-                className="cursor-pointer"
-                variant="outline"
-                size="sm"
-                onClick={retryEpisodes}
-                disabled={isFetchingEpisodes}
-              >
-                {isFetchingEpisodes ? "Retrying..." : "Retry"}
-              </Button>
-            </div>
-          ) : episodeRows.length === 0 && isFetchingEpisodes ? (
-            <div className="flex flex-col gap-2">
-              <Skeleton className="h-8 w-full" />
-              <Skeleton className="h-8 w-full" />
-              <Skeleton className="h-8 w-full" />
-            </div>
-          ) : episodeRows.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No episodes listed yet.
-            </p>
-          ) : (
-            <>
-              <div className="animate-appear grid grid-cols-[auto_1fr_auto] gap-x-5 gap-y-1 text-sm mb-10">
-                <p className="text-muted-foreground font-medium">#</p>
-                <p className="text-muted-foreground font-medium">Title</p>
-                <p className="text-muted-foreground font-medium text-right">
-                  Air date
-                </p>
-                {episodeRows.map((row) => (
-                  <React.Fragment key={row.number}>
-                    <p className="text-muted-foreground tabular-nums">
-                      {row.number}
-                    </p>
-                    <p className="flex items-center gap-2">
-                      <span className={row.title ? "" : "text-muted-foreground"}>
-                        {row.title ||
-                          (row.predicted ? "Not disclosed" : "—")}
-                      </span>
-                      {row.filler && <Badge variant="secondary">Filler</Badge>}
-                      {row.recap && <Badge variant="secondary">Recap</Badge>}
-                    </p>
-                    <p
-                      className={`tabular-nums whitespace-nowrap text-right ${
-                        row.predicted ? "italic text-muted-foreground" : ""
-                      }`}
-                    >
-                      {row.predicted && row.date ? "~ " : ""}
-                      {formatDate(row.date)}
-                    </p>
-                  </React.Fragment>
-                ))}
-              </div>
-
-              {isFetchingEpisodes && hasMoreEpisodes && (
-                <div className="flex flex-col gap-2">
-                  <Skeleton className="h-8 w-full" />
-                  <Skeleton className="h-8 w-full" />
-                  <Skeleton className="h-8 w-full" />
-                </div>
-              )}
-            </>
-          )}
-        </div>
       </div>
 
-      <ScrollBar orientation="vertical" />
-    </ScrollArea>
+      {anime && anime.titles.length > 0 && (
+        <Section title="Alternative names">
+          {anime.titles.map((title) => (
+            <div
+              key={title.type + title.title}
+              className={cn(infoRowClassName, "animate-appear flex gap-5")}
+            >
+              <p className="w-20 shrink-0 text-muted-foreground">
+                {title.type}
+              </p>
+              <p>{title.title}</p>
+            </div>
+          ))}
+        </Section>
+      )}
+
+      <Section title="Episodes">
+        {episodesError ? (
+          <div className="flex items-center justify-between gap-3 px-4 py-3 text-sm text-muted-foreground">
+            Episode list is unavailable.
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={retryEpisodes}
+              disabled={isFetchingEpisodes}
+            >
+              {isFetchingEpisodes ? "Retrying..." : "Retry"}
+            </Button>
+          </div>
+        ) : episodeRows.length === 0 && !isFetchingEpisodes ? (
+          <p className={cn(infoRowClassName, "text-muted-foreground")}>
+            No episodes listed yet.
+          </p>
+        ) : (
+          <>
+            {episodeRows.length > 0 && (
+              <div
+                className={cn(
+                  infoRowClassName,
+                  "flex gap-5 font-medium text-muted-foreground",
+                )}
+              >
+                <p className="w-8 shrink-0">#</p>
+                <p className="flex-1">Title</p>
+                <p>Air date</p>
+              </div>
+            )}
+            {episodeRows.map((row) => (
+              <div
+                key={row.number}
+                className={cn(infoRowClassName, "animate-appear flex gap-5")}
+              >
+                <p className="w-8 shrink-0 text-muted-foreground tabular-nums">
+                  {row.number}
+                </p>
+                <p className="flex min-w-0 flex-1 items-center gap-2">
+                  <span className={row.title ? "" : "text-muted-foreground"}>
+                    {row.title || (row.predicted ? "Not disclosed" : "—")}
+                  </span>
+                  {row.filler && <Badge variant="secondary">Filler</Badge>}
+                  {row.recap && <Badge variant="secondary">Recap</Badge>}
+                </p>
+                <p
+                  className={cn(
+                    "tabular-nums whitespace-nowrap text-right",
+                    row.predicted && "italic text-muted-foreground",
+                  )}
+                >
+                  {row.predicted && row.date ? "~ " : ""}
+                  {formatDate(row.date)}
+                </p>
+              </div>
+            ))}
+            {isFetchingEpisodes &&
+              (episodeRows.length === 0 || hasMoreEpisodes) &&
+              Array.from({ length: 3 }).map((_, i) => (
+                <div key={i} className={infoRowClassName}>
+                  <Skeleton className="h-5 w-full" />
+                </div>
+              ))}
+          </>
+        )}
+      </Section>
+    </ScrollPage>
   );
 };
 

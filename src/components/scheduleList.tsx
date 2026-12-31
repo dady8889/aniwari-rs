@@ -21,7 +21,7 @@ export interface ScheduleDay {
 const LOADING_ROWS = 6;
 
 /** Height of the name of a day and the gap between days, in rows. */
-const DAY_HEADER_ROWS = 1.5;
+const DAY_HEADER_ROWS = 1.8;
 
 /**
  * A slice of the cover with the title over it, and the tags on hover. It is
@@ -152,7 +152,7 @@ export const ScheduleList = ({
   return (
     <div ref={listRef} className="flex gap-5">
       {columns.map((column, index) => (
-        <div key={index} className="flex min-w-0 flex-1 flex-col gap-5">
+        <div key={index} className="flex min-w-0 flex-1 flex-col gap-8">
           {column.map(({ day, animeList }) => (
             <section key={day}>
               <DayHeading day={day} isToday={day === today} />

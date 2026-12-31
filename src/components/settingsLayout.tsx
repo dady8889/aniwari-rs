@@ -2,29 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { RotateCcw } from "lucide-react";
-import { ReactNode, useId } from "react";
-
-/** A headline followed by a card holding the related `SettingsRow`s. */
-export const SettingsSection = ({
-  title,
-  children,
-}: {
-  title: string;
-  children: ReactNode;
-}) => {
-  const headingId = useId();
-
-  return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-3">
-      <h2 id={headingId} className="text-xl font-bold">
-        {title}
-      </h2>
-      <div className="divide-y rounded-lg border bg-card text-card-foreground shadow-xs">
-        {children}
-      </div>
-    </section>
-  );
-};
+import type { ReactNode } from "react";
 
 /**
  * One setting: its name and description next to its control. The control moves

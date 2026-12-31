@@ -22,6 +22,8 @@ interface TvModeContextValue {
   toggle: () => void;
   cardHeight: number;
   cardWidth: number;
+  /** How much bigger everything is; 1 outside of TV mode. */
+  tvScale: number;
   tvFontSize: number;
   setTvFontSize: (size?: number) => void;
 }
@@ -33,6 +35,7 @@ const TvModeContext = createContext<TvModeContextValue>({
   },
   cardHeight: DEFAULT_ANIME_CARD_HEIGHT,
   cardWidth: DEFAULT_ANIME_CARD_WIDTH,
+  tvScale: 1,
   tvFontSize: DEFAULT_TV_MODE_FONT_SIZE,
   setTvFontSize: () => {
     /* empty */
@@ -93,13 +96,9 @@ export const TvModeProvider = ({ children }: { children: ReactNode }) => {
     });
   }, [setTvMode, userStore?.fullscreenOnTvMode]);
 
-  const tvScale = tvFontSize / BASE_FONT_SIZE;
-  const cardHeight = tvMode
-    ? Math.round(DEFAULT_ANIME_CARD_HEIGHT * tvScale)
-    : DEFAULT_ANIME_CARD_HEIGHT;
-  const cardWidth = tvMode
-    ? Math.round(DEFAULT_ANIME_CARD_WIDTH * tvScale)
-    : DEFAULT_ANIME_CARD_WIDTH;
+  const tvScale = tvMode ? tvFontSize / BASE_FONT_SIZE : 1;
+  const cardHeight = Math.round(DEFAULT_ANIME_CARD_HEIGHT * tvScale);
+  const cardWidth = Math.round(DEFAULT_ANIME_CARD_WIDTH * tvScale);
 
   const contextValue = useMemo(
     () => ({
@@ -107,10 +106,11 @@ export const TvModeProvider = ({ children }: { children: ReactNode }) => {
       toggle,
       cardHeight,
       cardWidth,
+      tvScale,
       tvFontSize,
       setTvFontSize,
     }),
-    [tvMode, toggle, cardHeight, cardWidth, tvFontSize, setTvFontSize],
+    [tvMode, toggle, cardHeight, cardWidth, tvScale, tvFontSize, setTvFontSize],
   );
 
   return (

@@ -78,35 +78,39 @@ export const TorrentFileRow = ({
   );
 
   return (
-    <div className="flex items-center gap-3 text-xs text-muted-foreground">
+    <div className="flex items-center gap-2 text-xs text-muted-foreground">
       <span className={cn("flex-1 truncate", isSkipped && "line-through")}>
         {file.path}
       </span>
-      <Progress className="w-24 h-1.5" value={file.progress * 100} />
-      <span className="min-w-12 text-right">
+      <Progress className="w-24 h-1.5 shrink-0" value={file.progress * 100} />
+      <span className="w-15 shrink-0 text-right tabular-nums">
         {parseFloat((file.progress * 100).toFixed(1))} %
       </span>
-      {hasPriority && (
-        <Select
-          value={priority.toString()}
-          onValueChange={handleChange}
-          disabled={disabled || isComplete}
-        >
-          <SelectTrigger
-            className="h-7 w-24 px-2 py-1 text-xs"
-            aria-label={`Priority of ${file.path}`}
+      {/* The state of the torrent is here in its own row */}
+      <span className="hidden w-26 shrink-0 @2xl:block" />
+      <div className="w-21 shrink-0">
+        {hasPriority && (
+          <Select
+            value={priority.toString()}
+            onValueChange={handleChange}
+            disabled={disabled || isComplete}
           >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {PRIORITY_OPTIONS.map(({ value, label }) => (
-              <SelectItem key={value} value={value.toString()}>
-                {label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      )}
+            <SelectTrigger
+              className="h-7 px-2 py-1 text-xs"
+              aria-label={`Priority of ${file.path}`}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {PRIORITY_OPTIONS.map(({ value, label }) => (
+                <SelectItem key={value} value={value.toString()}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </div>
     </div>
   );
 };

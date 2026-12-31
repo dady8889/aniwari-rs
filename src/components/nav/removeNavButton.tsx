@@ -8,8 +8,8 @@ export const RemoveNavButton = ({
   onClick?: () => void;
 }): JSX.Element => {
   return (
-    <FloatingNavButton onClick={onClick}>
-      <Trash2 size={32} />
+    <FloatingNavButton onClick={onClick} title="Remove from watchlist">
+      <Trash2 className="size-8" />
     </FloatingNavButton>
   );
 };

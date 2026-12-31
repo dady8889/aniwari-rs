@@ -63,7 +63,7 @@ export const OpenFolderNavButton = ({
 
   return folder ? (
     <FloatingNavButton onClick={handleClick} title="Open folder">
-      <FolderOpen size={32} />
+      <FolderOpen className="size-8" />
     </FloatingNavButton>
   ) : null;
 };

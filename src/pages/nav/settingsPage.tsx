@@ -10,11 +10,9 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { AppUpdateRow } from "@/components/appUpdateRow";
-import {
-  ResetSettingButton,
-  SettingsRow,
-  SettingsSection,
-} from "@/components/settingsLayout";
+import { ScrollPage } from "@/components/page";
+import { Section } from "@/components/section";
+import { ResetSettingButton, SettingsRow } from "@/components/settingsLayout";
 import {
   ExportWatchlistButton,
   ImportWatchlistButton,
@@ -28,7 +26,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
 import { DEFAULT_TV_MODE_FONT_SIZE, useTvMode } from "@/contexts/tvModeContext";
 import {
@@ -366,491 +363,487 @@ const SettingsPage = () => {
   }
 
   return (
-    <div className="animate-appear flex flex-col flex-1 overflow-hidden">
-      <ScrollArea className="flex-1 [&>[data-radix-scroll-area-viewport]>div]:block!">
-        <div className="@container mx-auto flex max-w-3xl flex-col gap-8 p-5">
-          <SettingsSection title="Storage">
-            <SettingsRow
-              title="Vault path"
-              htmlFor="vault-path"
-              description="Path to the directory where torrents are downloaded and played from."
+    <ScrollPage className="animate-appear">
+      <Section title="Storage">
+        <SettingsRow
+          title="Vault path"
+          htmlFor="vault-path"
+          description="Path to the directory where torrents are downloaded and played from."
+        >
+          <Input
+            id="vault-path"
+            type="text"
+            value={userStore?.vaultPath ?? ""}
+            onChange={(e) =>
+              setSetting((u) => (u.vaultPath = e.target.value))
+            }
+          />
+          <ResetSettingButton
+            setting="vault path"
+            onClick={handleResetVaultPath}
+          />
+        </SettingsRow>
+        <SettingsRow
+          title="Cleanup watched episodes"
+          description="Deletes the downloaded files and stops seeding torrents of all episodes you have already watched. Batch torrents are kept until every episode they contain is watched."
+        >
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                className="cursor-pointer"
+                variant="destructive"
+                disabled={isCleaning}
+              >
+                <Trash2 />
+                Cleanup
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This will permanently delete the downloaded files and
+                  torrents of all watched episodes. This action cannot be
+                  undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleCleanupWatched}>
+                  Continue
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </SettingsRow>
+      </Section>
+
+      <Section title="Watchlist">
+        <SettingsRow
+          title="Export watchlist"
+          description="Copies your anime, their settings and your watched episodes as one short code. Downloads and accounts are not included."
+        >
+          <ExportWatchlistButton />
+        </SettingsRow>
+        <SettingsRow
+          title="Import watchlist"
+          description="Adds the anime and watched episodes from a code to your watchlist."
+        >
+          <ImportWatchlistButton />
+        </SettingsRow>
+      </Section>
+
+      <Section title="Downloads and seeding">
+        <SettingsRow
+          title="Max. download speed"
+          htmlFor="max-download-speed"
+          description="Sets the maximum download speed per whole session in kBps."
+        >
+          <Input
+            id="max-download-speed"
+            type="number"
+            placeholder="Unlimited"
+            value={userStore?.maxDownloadSpeed ?? ""}
+            step={1000}
+            min={0}
+            onChange={(e) =>
+              setSetting(
+                (u) => (u.maxDownloadSpeed = parseFloat(e.target.value)),
+              )
+            }
+          />
+          <ResetSettingButton
+            setting="max. download speed"
+            onClick={() =>
+              setSetting((u) => (u.maxDownloadSpeed = undefined))
+            }
+          />
+        </SettingsRow>
+        <SettingsRow
+          title="Max. upload speed"
+          htmlFor="max-upload-speed"
+          description="Sets the maximum upload speed per whole session in kBps."
+        >
+          <Input
+            id="max-upload-speed"
+            type="number"
+            placeholder="Unlimited"
+            value={userStore?.maxUploadSpeed ?? ""}
+            step={1000}
+            min={0}
+            onChange={(e) =>
+              setSetting(
+                (u) => (u.maxUploadSpeed = parseFloat(e.target.value)),
+              )
+            }
+          />
+          <ResetSettingButton
+            setting="max. upload speed"
+            onClick={() =>
+              setSetting((u) => (u.maxUploadSpeed = undefined))
+            }
+          />
+        </SettingsRow>
+        <SettingsRow
+          title="Max. concurrent downloads"
+          htmlFor="max-concurrent-downloads"
+          description="How many torrents may download at the same time. The rest wait in a queue until a slot frees up. Set to 0 to download everything at once."
+        >
+          <Input
+            id="max-concurrent-downloads"
+            type="number"
+            placeholder={`${DEFAULT_MAX_CONCURRENT_DOWNLOADS}`}
+            value={userStore?.maxConcurrentDownloads ?? ""}
+            step={1}
+            min={0}
+            onChange={(e) =>
+              setSetting((u) => {
+                const value = parseInt(e.target.value, 10);
+                u.maxConcurrentDownloads = isNaN(value)
+                  ? undefined
+                  : Math.max(0, value);
+              })
+            }
+          />
+          <ResetSettingButton
+            setting="max. concurrent downloads"
+            onClick={() =>
+              setSetting((u) => (u.maxConcurrentDownloads = undefined))
+            }
+          />
+        </SettingsRow>
+        <SettingsRow
+          title="Seed auto-stop"
+          htmlFor="seed-auto-stop"
+          description="Automatically pause torrents from seeding upon reaching at least the target ratio."
+        >
+          <Input
+            id="seed-auto-stop"
+            type="number"
+            placeholder="Never"
+            value={userStore?.maxSeedRatio ?? ""}
+            step={0.1}
+            min={0}
+            onChange={(e) =>
+              setSetting(
+                (u) => (u.maxSeedRatio = parseFloat(e.target.value)),
+              )
+            }
+          />
+          <ResetSettingButton
+            setting="seed auto-stop"
+            onClick={() => setSetting((u) => (u.maxSeedRatio = undefined))}
+          />
+        </SettingsRow>
+      </Section>
+
+      <Section title="Online services">
+        <SettingsRow
+          title="Offline mode"
+          htmlFor="offline-mode"
+          compact
+          description={
+            <>
+              Stops all API requests to the metadata provider, Nyaa and
+              MyAnimeList, and pauses torrent downloading and seeding. Only
+              cached information and thumbnails are shown; anime without a
+              known episode count fall back to the episode count override,
+              or {DEFAULT_OFFLINE_EPISODE_COUNT} episodes.
+            </>
+          }
+        >
+          <Switch
+            id="offline-mode"
+            checked={userStore?.offlineMode ?? false}
+            onCheckedChange={(checked) =>
+              setSetting((u) => (u.offlineMode = checked))
+            }
+          />
+        </SettingsRow>
+        <SettingsRow
+          title="Metadata provider"
+          htmlFor="metadata-provider"
+          description="API used to fetch anime information. Jikan (MyAnimeList) offers the richest episode data; AniList uses Kitsu as a fallback for episode titles."
+        >
+          <Select
+            value={userStore?.apiProvider ?? "jikan"}
+            onValueChange={(x) =>
+              setSetting(
+                (u) =>
+                  (u.apiProvider = x === "anilist" ? "anilist" : undefined),
+              )
+            }
+          >
+            <SelectTrigger id="metadata-provider">
+              <SelectValue placeholder="Jikan (MyAnimeList)" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="jikan">Jikan (MyAnimeList)</SelectItem>
+              <SelectItem value="anilist">AniList (+ Kitsu)</SelectItem>
+            </SelectContent>
+          </Select>
+        </SettingsRow>
+        <SettingsRow
+          title="Custom API URL"
+          htmlFor="custom-api-url"
+          description="Overrides the base URL of the selected metadata provider, e.g. a self-hosted Jikan instance. Leave empty to use the default API."
+        >
+          <Input
+            id="custom-api-url"
+            type="text"
+            placeholder={
+              apiProvider === "anilist"
+                ? "https://graphql.anilist.co"
+                : DEFAULT_JIKAN_URL
+            }
+            value={userStore?.apiCustomUrls?.[apiProvider] ?? ""}
+            onChange={(e) => setCustomApiUrl(e.target.value.trim())}
+          />
+          <ResetSettingButton
+            setting="custom API URL"
+            onClick={() => setCustomApiUrl(undefined)}
+          />
+        </SettingsRow>
+        <SettingsRow
+          title="MyAnimeList integration"
+          description="Connect your MyAnimeList account to automatically update your anime list as you watch episodes."
+        >
+          {userStore?.malUsername ? (
+            <>
+              <p className="min-w-0 grow text-sm wrap-break-word">
+                Connected as{" "}
+                <span className="font-medium">{userStore.malUsername}</span>
+              </p>
+              <Button
+                className="cursor-pointer"
+                variant="outline"
+                disabled={malBusy}
+                onClick={handleMalLogout}
+              >
+                <LogOut />
+                Logout
+              </Button>
+            </>
+          ) : userStore?.offlineMode ? (
+            <p className="text-sm text-muted-foreground">
+              Unavailable in offline mode.
+            </p>
+          ) : (
+            <Button
+              className="cursor-pointer"
+              disabled={malBusy}
+              onClick={handleMalLogin}
             >
-              <Input
-                id="vault-path"
-                type="text"
-                value={userStore?.vaultPath ?? ""}
-                onChange={(e) =>
-                  setSetting((u) => (u.vaultPath = e.target.value))
-                }
-              />
-              <ResetSettingButton
-                setting="vault path"
-                onClick={handleResetVaultPath}
-              />
-            </SettingsRow>
-            <SettingsRow
-              title="Cleanup watched episodes"
-              description="Deletes the downloaded files and stops seeding torrents of all episodes you have already watched. Batch torrents are kept until every episode they contain is watched."
-            >
+              <LogIn />
+              Login
+            </Button>
+          )}
+        </SettingsRow>
+        {userStore?.malUsername && (
+          <SettingsRow
+            title="Import watched episodes"
+            description="Loads the watched episode counts from MyAnimeList for the anime in your watchlist, replacing the progress stored in Aniwari."
+          >
+            {userStore.offlineMode ? (
+              <p className="text-sm text-muted-foreground">
+                Unavailable in offline mode.
+              </p>
+            ) : (
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button
                     className="cursor-pointer"
-                    variant="destructive"
-                    disabled={isCleaning}
+                    variant="outline"
+                    disabled={malBusy}
                   >
-                    <Trash2 />
-                    Cleanup
+                    <Download />
+                    Import
                   </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
-                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                    <AlertDialogTitle>
+                      Replace your local progress?
+                    </AlertDialogTitle>
                     <AlertDialogDescription>
-                      This will permanently delete the downloaded files and
-                      torrents of all watched episodes. This action cannot be
-                      undone.
+                      The watched episodes of every anime that is also on
+                      your MyAnimeList will be overwritten, even if you have
+                      watched more episodes in Aniwari. Downloaded files are
+                      kept. This action cannot be undone.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleCleanupWatched}>
-                      Continue
+                    <AlertDialogAction onClick={handleMalImport}>
+                      Import
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
-            </SettingsRow>
-          </SettingsSection>
+            )}
+          </SettingsRow>
+        )}
+      </Section>
 
-          <SettingsSection title="Watchlist">
-            <SettingsRow
-              title="Export watchlist"
-              description="Copies your anime, their settings and your watched episodes as one short code. Downloads and accounts are not included."
-            >
-              <ExportWatchlistButton />
-            </SettingsRow>
-            <SettingsRow
-              title="Import watchlist"
-              description="Adds the anime and watched episodes from a code to your watchlist."
-            >
-              <ImportWatchlistButton />
-            </SettingsRow>
-          </SettingsSection>
-
-          <SettingsSection title="Downloads and seeding">
-            <SettingsRow
-              title="Max. download speed"
-              htmlFor="max-download-speed"
-              description="Sets the maximum download speed per whole session in kBps."
-            >
-              <Input
-                id="max-download-speed"
-                type="number"
-                placeholder="Unlimited"
-                value={userStore?.maxDownloadSpeed ?? ""}
-                step={1000}
-                min={0}
-                onChange={(e) =>
-                  setSetting(
-                    (u) => (u.maxDownloadSpeed = parseFloat(e.target.value)),
-                  )
-                }
-              />
-              <ResetSettingButton
-                setting="max. download speed"
-                onClick={() =>
-                  setSetting((u) => (u.maxDownloadSpeed = undefined))
-                }
-              />
-            </SettingsRow>
-            <SettingsRow
-              title="Max. upload speed"
-              htmlFor="max-upload-speed"
-              description="Sets the maximum upload speed per whole session in kBps."
-            >
-              <Input
-                id="max-upload-speed"
-                type="number"
-                placeholder="Unlimited"
-                value={userStore?.maxUploadSpeed ?? ""}
-                step={1000}
-                min={0}
-                onChange={(e) =>
-                  setSetting(
-                    (u) => (u.maxUploadSpeed = parseFloat(e.target.value)),
-                  )
-                }
-              />
-              <ResetSettingButton
-                setting="max. upload speed"
-                onClick={() =>
-                  setSetting((u) => (u.maxUploadSpeed = undefined))
-                }
-              />
-            </SettingsRow>
-            <SettingsRow
-              title="Max. concurrent downloads"
-              htmlFor="max-concurrent-downloads"
-              description="How many torrents may download at the same time. The rest wait in a queue until a slot frees up. Set to 0 to download everything at once."
-            >
-              <Input
-                id="max-concurrent-downloads"
-                type="number"
-                placeholder={`${DEFAULT_MAX_CONCURRENT_DOWNLOADS}`}
-                value={userStore?.maxConcurrentDownloads ?? ""}
-                step={1}
-                min={0}
-                onChange={(e) =>
-                  setSetting((u) => {
-                    const value = parseInt(e.target.value, 10);
-                    u.maxConcurrentDownloads = isNaN(value)
-                      ? undefined
-                      : Math.max(0, value);
-                  })
-                }
-              />
-              <ResetSettingButton
-                setting="max. concurrent downloads"
-                onClick={() =>
-                  setSetting((u) => (u.maxConcurrentDownloads = undefined))
-                }
-              />
-            </SettingsRow>
-            <SettingsRow
-              title="Seed auto-stop"
-              htmlFor="seed-auto-stop"
-              description="Automatically pause torrents from seeding upon reaching at least the target ratio."
-            >
-              <Input
-                id="seed-auto-stop"
-                type="number"
-                placeholder="Never"
-                value={userStore?.maxSeedRatio ?? ""}
-                step={0.1}
-                min={0}
-                onChange={(e) =>
-                  setSetting(
-                    (u) => (u.maxSeedRatio = parseFloat(e.target.value)),
-                  )
-                }
-              />
-              <ResetSettingButton
-                setting="seed auto-stop"
-                onClick={() => setSetting((u) => (u.maxSeedRatio = undefined))}
-              />
-            </SettingsRow>
-          </SettingsSection>
-
-          <SettingsSection title="Online services">
-            <SettingsRow
-              title="Offline mode"
-              htmlFor="offline-mode"
-              compact
-              description={
-                <>
-                  Stops all API requests to the metadata provider, Nyaa and
-                  MyAnimeList, and pauses torrent downloading and seeding. Only
-                  cached information and thumbnails are shown; anime without a
-                  known episode count fall back to the episode count override,
-                  or {DEFAULT_OFFLINE_EPISODE_COUNT} episodes.
-                </>
+      <Section title="Display">
+        <SettingsRow
+          title="Preferred title type"
+          htmlFor="preferred-title-type"
+          description="Default title language used when displaying anime titles."
+        >
+          <Select
+            value={userStore?.preferredTitleType ?? "default"}
+            onValueChange={(x) =>
+              setSetting(
+                (u) =>
+                  (u.preferredTitleType = x === "default" ? undefined : x),
+              )
+            }
+          >
+            <SelectTrigger id="preferred-title-type">
+              <SelectValue placeholder="Default" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="default">Default</SelectItem>
+              <SelectItem value="English">English</SelectItem>
+              <SelectItem value="Japanese">Japanese</SelectItem>
+              <SelectItem value="Synonym">Synonym</SelectItem>
+            </SelectContent>
+          </Select>
+        </SettingsRow>
+        <SettingsRow
+          title="Schedule time zone"
+          htmlFor="schedule-time-zone"
+          description="Anime are listed under the day they air on in this time zone. A late night in Japan is often still the day before elsewhere."
+        >
+          <Select
+            value={userStore?.scheduleTimeZone ?? DEFAULT_SCHEDULE_TIME_ZONE}
+            onValueChange={(x) =>
+              setSetting(
+                (u) =>
+                  (u.scheduleTimeZone = x === "jst" ? "jst" : undefined),
+              )
+            }
+          >
+            <SelectTrigger id="schedule-time-zone">
+              <SelectValue placeholder="Local time" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="local">Local time</SelectItem>
+              <SelectItem value="jst">Japan (JST)</SelectItem>
+            </SelectContent>
+          </Select>
+        </SettingsRow>
+        <SettingsRow
+          title="Reduce animations"
+          htmlFor="reduce-animations"
+          compact
+          description="Turns off the animations in the app, so everything appears and changes instantly."
+        >
+          <Switch
+            id="reduce-animations"
+            checked={userStore?.reduceAnimations ?? false}
+            onCheckedChange={(checked) =>
+              setSetting((u) => (u.reduceAnimations = checked))
+            }
+          />
+        </SettingsRow>
+        <SettingsRow
+          title="TV Mode scale"
+          htmlFor="tv-mode-scale"
+          description="Layout will scale according to the value in this field. The number represents the default font size in pixels."
+        >
+          <Input
+            id="tv-mode-scale"
+            type="number"
+            placeholder={`${DEFAULT_TV_MODE_FONT_SIZE}`}
+            value={userStore?.tvModeScale ?? ""}
+            step={1}
+            min={8}
+            max={70}
+            onChange={async (e) => {
+              const value = parseInt(e.target.value);
+              setUserStore((prev) => {
+                return { ...prev, tvModeScale: value } as UserStore;
+              });
+              if (
+                value >= parseInt(e.target.min) &&
+                value <= parseInt(e.target.max)
+              ) {
+                await setSetting((u) => (u.tvModeScale = value));
               }
-            >
-              <Switch
-                id="offline-mode"
-                checked={userStore?.offlineMode ?? false}
-                onCheckedChange={(checked) =>
-                  setSetting((u) => (u.offlineMode = checked))
-                }
-              />
-            </SettingsRow>
-            <SettingsRow
-              title="Metadata provider"
-              htmlFor="metadata-provider"
-              description="API used to fetch anime information. Jikan (MyAnimeList) offers the richest episode data; AniList uses Kitsu as a fallback for episode titles."
-            >
-              <Select
-                value={userStore?.apiProvider ?? "jikan"}
-                onValueChange={(x) =>
-                  setSetting(
-                    (u) =>
-                      (u.apiProvider = x === "anilist" ? "anilist" : undefined),
-                  )
-                }
-              >
-                <SelectTrigger id="metadata-provider">
-                  <SelectValue placeholder="Jikan (MyAnimeList)" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="jikan">Jikan (MyAnimeList)</SelectItem>
-                  <SelectItem value="anilist">AniList (+ Kitsu)</SelectItem>
-                </SelectContent>
-              </Select>
-            </SettingsRow>
-            <SettingsRow
-              title="Custom API URL"
-              htmlFor="custom-api-url"
-              description="Overrides the base URL of the selected metadata provider, e.g. a self-hosted Jikan instance. Leave empty to use the default API."
-            >
-              <Input
-                id="custom-api-url"
-                type="text"
-                placeholder={
-                  apiProvider === "anilist"
-                    ? "https://graphql.anilist.co"
-                    : DEFAULT_JIKAN_URL
-                }
-                value={userStore?.apiCustomUrls?.[apiProvider] ?? ""}
-                onChange={(e) => setCustomApiUrl(e.target.value.trim())}
-              />
-              <ResetSettingButton
-                setting="custom API URL"
-                onClick={() => setCustomApiUrl(undefined)}
-              />
-            </SettingsRow>
-            <SettingsRow
-              title="MyAnimeList integration"
-              description="Connect your MyAnimeList account to automatically update your anime list as you watch episodes."
-            >
-              {userStore?.malUsername ? (
-                <>
-                  <p className="min-w-0 grow text-sm wrap-break-word">
-                    Connected as{" "}
-                    <span className="font-medium">{userStore.malUsername}</span>
-                  </p>
-                  <Button
-                    className="cursor-pointer"
-                    variant="outline"
-                    disabled={malBusy}
-                    onClick={handleMalLogout}
-                  >
-                    <LogOut />
-                    Logout
-                  </Button>
-                </>
-              ) : userStore?.offlineMode ? (
-                <p className="text-sm text-muted-foreground">
-                  Unavailable in offline mode.
-                </p>
-              ) : (
-                <Button
-                  className="cursor-pointer"
-                  disabled={malBusy}
-                  onClick={handleMalLogin}
-                >
-                  <LogIn />
-                  Login
-                </Button>
-              )}
-            </SettingsRow>
-            {userStore?.malUsername && (
-              <SettingsRow
-                title="Import watched episodes"
-                description="Loads the watched episode counts from MyAnimeList for the anime in your watchlist, replacing the progress stored in Aniwari."
-              >
-                {userStore.offlineMode ? (
-                  <p className="text-sm text-muted-foreground">
-                    Unavailable in offline mode.
-                  </p>
-                ) : (
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button
-                        className="cursor-pointer"
-                        variant="outline"
-                        disabled={malBusy}
-                      >
-                        <Download />
-                        Import
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>
-                          Replace your local progress?
-                        </AlertDialogTitle>
-                        <AlertDialogDescription>
-                          The watched episodes of every anime that is also on
-                          your MyAnimeList will be overwritten, even if you have
-                          watched more episodes in Aniwari. Downloaded files are
-                          kept. This action cannot be undone.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleMalImport}>
-                          Import
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                )}
-              </SettingsRow>
-            )}
-          </SettingsSection>
+            }}
+            onBlur={async (e) => {
+              if (
+                userStore?.tvModeScale &&
+                userStore?.tvModeScale >= parseInt(e.target.min) &&
+                userStore?.tvModeScale &&
+                userStore?.tvModeScale <= parseInt(e.target.max)
+              ) {
+                setTvFontSize(userStore?.tvModeScale);
+              } else {
+                setTvFontSize(undefined);
+                await setSetting((u) => (u.tvModeScale = undefined));
+              }
+            }}
+          />
+          <ResetSettingButton
+            setting="TV Mode scale"
+            onClick={async () => {
+              setTvFontSize(undefined);
+              await setSetting((u) => (u.tvModeScale = undefined));
+            }}
+          />
+        </SettingsRow>
+        <SettingsRow
+          title="Fullscreen on TV Mode"
+          htmlFor="fullscreen-on-tv-mode"
+          compact
+          description="Automatically enter or exit fullscreen when toggling TV Mode. Use F11 to toggle fullscreen at any time."
+        >
+          <Switch
+            id="fullscreen-on-tv-mode"
+            checked={userStore?.fullscreenOnTvMode ?? false}
+            onCheckedChange={(checked) =>
+              setSetting((u) => (u.fullscreenOnTvMode = checked))
+            }
+          />
+        </SettingsRow>
+      </Section>
 
-          <SettingsSection title="Display">
-            <SettingsRow
-              title="Preferred title type"
-              htmlFor="preferred-title-type"
-              description="Default title language used when displaying anime titles."
-            >
-              <Select
-                value={userStore?.preferredTitleType ?? "default"}
-                onValueChange={(x) =>
-                  setSetting(
-                    (u) =>
-                      (u.preferredTitleType = x === "default" ? undefined : x),
-                  )
-                }
-              >
-                <SelectTrigger id="preferred-title-type">
-                  <SelectValue placeholder="Default" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="default">Default</SelectItem>
-                  <SelectItem value="English">English</SelectItem>
-                  <SelectItem value="Japanese">Japanese</SelectItem>
-                  <SelectItem value="Synonym">Synonym</SelectItem>
-                </SelectContent>
-              </Select>
-            </SettingsRow>
-            <SettingsRow
-              title="Schedule time zone"
-              htmlFor="schedule-time-zone"
-              description="Anime are listed under the day they air on in this time zone. A late night in Japan is often still the day before elsewhere."
-            >
-              <Select
-                value={userStore?.scheduleTimeZone ?? DEFAULT_SCHEDULE_TIME_ZONE}
-                onValueChange={(x) =>
-                  setSetting(
-                    (u) =>
-                      (u.scheduleTimeZone = x === "jst" ? "jst" : undefined),
-                  )
-                }
-              >
-                <SelectTrigger id="schedule-time-zone">
-                  <SelectValue placeholder="Local time" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="local">Local time</SelectItem>
-                  <SelectItem value="jst">Japan (JST)</SelectItem>
-                </SelectContent>
-              </Select>
-            </SettingsRow>
-            <SettingsRow
-              title="Reduce animations"
-              htmlFor="reduce-animations"
-              compact
-              description="Turns off the animations in the app, so everything appears and changes instantly."
-            >
-              <Switch
-                id="reduce-animations"
-                checked={userStore?.reduceAnimations ?? false}
-                onCheckedChange={(checked) =>
-                  setSetting((u) => (u.reduceAnimations = checked))
-                }
-              />
-            </SettingsRow>
-            <SettingsRow
-              title="TV Mode scale"
-              htmlFor="tv-mode-scale"
-              description="Layout will scale according to the value in this field. The number represents the default font size in pixels."
-            >
-              <Input
-                id="tv-mode-scale"
-                type="number"
-                placeholder={`${DEFAULT_TV_MODE_FONT_SIZE}`}
-                value={userStore?.tvModeScale ?? ""}
-                step={1}
-                min={8}
-                max={70}
-                onChange={async (e) => {
-                  const value = parseInt(e.target.value);
-                  setUserStore((prev) => {
-                    return { ...prev, tvModeScale: value } as UserStore;
-                  });
-                  if (
-                    value >= parseInt(e.target.min) &&
-                    value <= parseInt(e.target.max)
-                  ) {
-                    await setSetting((u) => (u.tvModeScale = value));
-                  }
-                }}
-                onBlur={async (e) => {
-                  if (
-                    userStore?.tvModeScale &&
-                    userStore?.tvModeScale >= parseInt(e.target.min) &&
-                    userStore?.tvModeScale &&
-                    userStore?.tvModeScale <= parseInt(e.target.max)
-                  ) {
-                    setTvFontSize(userStore?.tvModeScale);
-                  } else {
-                    setTvFontSize(undefined);
-                    await setSetting((u) => (u.tvModeScale = undefined));
-                  }
-                }}
-              />
-              <ResetSettingButton
-                setting="TV Mode scale"
-                onClick={async () => {
-                  setTvFontSize(undefined);
-                  await setSetting((u) => (u.tvModeScale = undefined));
-                }}
-              />
-            </SettingsRow>
-            <SettingsRow
-              title="Fullscreen on TV Mode"
-              htmlFor="fullscreen-on-tv-mode"
-              compact
-              description="Automatically enter or exit fullscreen when toggling TV Mode. Use F11 to toggle fullscreen at any time."
-            >
-              <Switch
-                id="fullscreen-on-tv-mode"
-                checked={userStore?.fullscreenOnTvMode ?? false}
-                onCheckedChange={(checked) =>
-                  setSetting((u) => (u.fullscreenOnTvMode = checked))
-                }
-              />
-            </SettingsRow>
-          </SettingsSection>
+      <Section title="Application">
+        <AppUpdateRow />
+        <SettingsRow
+          title="Log files"
+          description="Record what the app does, to help find the cause of a problem. They contain the names of torrents and folders, so look through them before sharing."
+        >
+          <Button
+            className="cursor-pointer"
+            variant="outline"
+            onClick={handleOpenLogs}
+          >
+            <FolderOpen />
+            Open folder
+          </Button>
+        </SettingsRow>
+      </Section>
 
-          <SettingsSection title="Application">
-            <AppUpdateRow />
-            <SettingsRow
-              title="Log files"
-              description="Record what the app does, to help find the cause of a problem. They contain the names of torrents and folders, so look through them before sharing."
-            >
-              <Button
-                className="cursor-pointer"
-                variant="outline"
-                onClick={handleOpenLogs}
-              >
-                <FolderOpen />
-                Open folder
-              </Button>
-            </SettingsRow>
-          </SettingsSection>
-
-          <p className="flex justify-center gap-2 text-sm text-muted-foreground">
-            {version && (
-              <>
-                <span>aniwari-rs v{version}</span>
-                <span aria-hidden>·</span>
-              </>
-            )}
-            <button
-              className="flex cursor-pointer items-center gap-1 underline-offset-4 hover:text-foreground hover:underline"
-              onClick={() => openUrl(REPOSITORY_URL)}
-            >
-              GitHub
-              <ExternalLink className="size-3.5" />
-            </button>
-          </p>
-        </div>
-      </ScrollArea>
-    </div>
+      <p className="flex justify-center gap-2 text-sm text-muted-foreground">
+        {version && (
+          <>
+            <span>aniwari-rs v{version}</span>
+            <span aria-hidden>·</span>
+          </>
+        )}
+        <button
+          className="flex cursor-pointer items-center gap-1 underline-offset-4 hover:text-foreground hover:underline"
+          onClick={() => openUrl(REPOSITORY_URL)}
+        >
+          GitHub
+          <ExternalLink className="size-3.5" />
+        </button>
+      </p>
+    </ScrollPage>
   );
 };
 
