@@ -743,7 +743,7 @@ const SettingsPage = () => {
               title="Reduce animations"
               htmlFor="reduce-animations"
               compact
-              description="Turns off all animations in the app, so everything appears and changes instantly."
+              description="Turns off the animations in the app, so everything appears and changes instantly."
             >
               <Switch
                 id="reduce-animations"

@@ -127,7 +127,8 @@
 
 /*
   The "Reduce animations" setting. The covers must not even jump to their hover
-  size, so `motion-safe` follows the setting as well.
+  size, so `motion-safe` follows the setting as well. Spinners keep turning, as
+  the app would look stuck, and so does the marquee, which makes names readable.
 */
 @custom-variant motion-safe {
   @media (prefers-reduced-motion: no-preference) {
@@ -139,7 +140,7 @@
 
 html.reduce-animations {
   &,
-  & *,
+  & *:not(.animate-spin, [class*="marquee"]),
   & *::before,
   & *::after {
     animation: none !important;

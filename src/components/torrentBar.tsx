@@ -32,11 +32,7 @@ export const TorrentBar = ({
         ref={containerRef}
         className="flex-1 overflow-hidden whitespace-nowrap me-3"
       >
-        <span
-          // readable even when the marquee is turned off
-          title={isOverflowing ? torrent.title : undefined}
-          className={isOverflowing ? "hover:marquee" : ""}
-        >
+        <span className={isOverflowing ? "hover:marquee" : ""}>
           {torrent.title}
         </span>
       </div>

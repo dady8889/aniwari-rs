@@ -1,7 +1,7 @@
 import { useUserStore } from "@/hooks/useUserStore";
 import { useLayoutEffect } from "react";
 
-/** Turns off all animations of the app, if the user wants so. See `main.css`. */
+/** Turns off the animations of the app, if the user wants so. See `main.css`. */
 export const useReduceAnimations = () => {
   const { userStore, isLoaded } = useUserStore();
   // Nothing moves until the setting is read, so it applies from the first frame

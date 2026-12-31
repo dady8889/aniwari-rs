@@ -42,13 +42,7 @@ const FileInfoRowInner = ({
         ref={containerRef}
         className="flex-1 overflow-hidden whitespace-nowrap me-5"
       >
-        <span
-          // readable even when the marquee is turned off
-          title={isOverflowing ? file : undefined}
-          className={isOverflowing ? "hover:marquee" : ""}
-        >
-          {file}
-        </span>
+        <span className={isOverflowing ? "hover:marquee" : ""}>{file}</span>
       </div>
       <div className="flex items-center">
         <Select
