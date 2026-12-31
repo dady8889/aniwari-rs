@@ -19,6 +19,7 @@ import { useCallback, useEffect, useState } from "react";
 
 const AnimeWatchEpisodePage = () => {
   const storeService = useInjection(TOKENS.storeService);
+  const torrentService = useInjection(TOKENS.torrentService);
   const malService = useInjection(TOKENS.malService);
   const { toast } = useToast();
   const { animeId, episodeId } = animeWatchEpisodeRoute.useParams();
@@ -29,10 +30,24 @@ const AnimeWatchEpisodePage = () => {
   >();
 
   useEffect(() => {
-    void storeService
-      .getEpisode(animeId, episodeId + 1)
-      .then(setNextEpisodeStore);
-  }, [storeService, animeId, episodeId]);
+    let isStale = false;
+
+    const loadNextEpisode = async () => {
+      const episode = await storeService.getEpisode(animeId, episodeId + 1);
+      if (!isStale) setNextEpisodeStore(episode);
+    };
+
+    void loadNextEpisode();
+    // the next episode can finish downloading while this one is being watched
+    const unsubscribe = torrentService.onDownloadsFinished(
+      () => void loadNextEpisode(),
+    );
+
+    return () => {
+      isStale = true;
+      unsubscribe();
+    };
+  }, [storeService, torrentService, animeId, episodeId]);
 
   const isNextEpisodeAvailable =
     nextEpisodeStore?.targetFile !== undefined &&
